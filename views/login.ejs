@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" id="htmlTag" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoWayki Cloud | Iniciar Sesión</title>
+  <link rel="icon" type="image/svg+xml" href="/images/logo.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gowayki: { 500: '#FF6B00', 600: '#E65100' }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    /* MODO AMOLED DARK */
+    .dark body {
+      background: radial-gradient(circle at 50% -10%, #1f0b00 0%, #05050a 50%, #000000 100%);
+      color: #f3f4f6;
+    }
+    .dark .liquid-glass {
+      background: rgba(18, 18, 22, 0.55);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 50px 100px -20px rgba(0,0,0,0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+    }
+    .dark .input-field {
+      background: rgba(0, 0, 0, 0.6);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    /* MODO APPLE LIGHT */
+    html:not(.dark) body {
+      background: radial-gradient(circle at 50% -20%, #ffe8d6 0%, #f4f5f9 50%, #e2e8f0 100%);
+      color: #1d1d1f;
+    }
+    html:not(.dark) .liquid-glass {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 40px 80px -15px rgba(230, 81, 0, 0.12), 0 15px 35px -5px rgba(0, 0, 0, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 1);
+    }
+    html:not(.dark) .input-field {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(0, 0, 0, 0.12);
+      color: #1d1d1f;
+    }
+
+    .glow-gowayki {
+      box-shadow: 0 0 60px -10px rgba(255, 107, 0, 0.38);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+
+  <!-- Luces de Fondo Dinámicas -->
+  <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-orange-500/20 rounded-full blur-[150px] pointer-events-none"></div>
+
+  <!-- Botón de Conmutador de Tema (Dark / Light) Top Right -->
+  <div class="absolute top-6 right-6 z-50">
+    <button id="themeToggleBtn" onclick="toggleTheme()" class="liquid-glass px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-xs font-bold transition-all transform active:scale-95 shadow-md">
+      <span id="themeIcon">🌙</span>
+      <span id="themeLabel">AMOLED Dark</span>
+    </button>
+  </div>
+
+  <!-- Card Principal de Login Apple Liquid Glass -->
+  <main class="w-full max-w-md liquid-glass rounded-[36px] p-8 sm:p-11 z-10 glow-gowayki relative transition-all duration-300">
+    
+    <!-- Branding Header + Logo Prominente -->
+    <div class="flex flex-col items-center text-center mb-8">
+      
+      <!-- Contenedor del Logo de Gran Tamaño con Glow Interno -->
+      <div class="w-32 h-32 rounded-3xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/30 p-3 mb-5 flex items-center justify-center shadow-2xl backdrop-blur-xl relative group">
+        <div class="absolute inset-0 bg-orange-500/20 rounded-3xl blur-xl group-hover:blur-2xl transition-all"></div>
+        <img src="/images/logo.svg" alt="GoWayki Logo" class="w-full h-full object-contain relative z-10 drop-shadow-xl transform group-hover:scale-105 transition-transform duration-300">
+      </div>
+
+      <h1 class="text-3xl font-extrabold tracking-tight">GoWayki Cloud</h1>
+      <p class="text-xs text-orange-500 font-bold uppercase tracking-widest mt-1">IoT Enterprise Platform</p>
+    </div>
+
+    <!-- Alerta de Error -->
+    <% if (error) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-500 text-xs flex items-center gap-3 backdrop-blur-md font-medium">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <!-- Formulario de Inicio de Sesión -->
+    <form action="/login" method="POST" class="space-y-5">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Usuario de Acceso</label>
+        <input type="text" name="username" required placeholder="sebastian_admin" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all font-mono">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Contraseña</label>
+        <input type="password" name="password" required placeholder="••••••••" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all font-mono">
+      </div>
+
+      <button type="submit" class="w-full py-4 px-6 rounded-2xl font-extrabold text-sm tracking-wider bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:brightness-110 text-white transition-all duration-300 shadow-xl shadow-orange-500/30 active:scale-95 flex items-center justify-center gap-2 mt-3">
+        <span>ACCEDER AL DASHBOARD</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+      </button>
+    </form>
+
+    <footer class="mt-8 pt-5 border-t border-black/10 dark:border-white/10 text-center text-[11px] opacity-60 font-mono">
+      SSL Encrypted • Azure GoWaykiTEC
+    </footer>
+  </main>
+
+  <script>
+    function applyTheme(isDark) {
+      const html = document.getElementById('htmlTag');
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+
+      if (isDark) {
+        html.classList.add('dark');
+        icon.innerText = '🌙';
+        label.innerText = 'AMOLED Dark';
+        localStorage.setItem('theme', 'dark');
+      } else {
+        html.classList.remove('dark');
+        icon.innerText = '☀️';
+        label.innerText = 'Apple Light';
+        localStorage.setItem('theme', 'light');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.getElementById('htmlTag').classList.contains('dark');
+      applyTheme(!isDark);
+    }
+
+    // Cargar preferencia guardada
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+      applyTheme(false);
+    } else {
+      applyTheme(true);
+    }
+  </script>
+</body>
+</html>
