@@ -1,6 +1,6 @@
 # 🦊 GoWayki Cloud IoT Enterprise — Azure Platform (`v1.0.0`)
 
-Plataforma de infraestructura IoT desplegada en una máquina virtual Azure con Ubuntu 24.04. Diseñada para supervisar sensores analógicos y controlar actuadores en tiempo real mediante MQTT sobre TLS (MQTTS), con una interfaz web inspirada en Apple macOS Liquid Glass.
+Plataforma de infraestructura IoT desplegada en una máquina virtual Azure con Ubuntu 24.04. Diseñada para supervisar sensores analógicos y controlar actuadores en tiempo real mediante MQTT sobre TLS (MQTTS), con una interfaz web inspirada en Apple
 
 ---
 
