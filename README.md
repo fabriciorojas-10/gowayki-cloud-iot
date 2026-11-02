@@ -177,7 +177,7 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 
 - MQTT solo por TLS (8883) hacia afuera, sin acceso anónimo.
 - El dashboard no guarda contraseñas: cada sesión se autentica en Mosquitto con las credenciales del usuario.
-- Secretos fuera del repositorio (`.env`, `secrets.h` en `.gitignore`).
+- `.env` fuera del repositorio. `secrets.h` del ESP32 sí está incluido (Wi-Fi y usuario MQTT del grupo) para cargar el firmware sin configurar nada: cambiar esas claves después de la presentación.
 - Los mensajes MQTT se muestran como texto en la consola web (no se interpretan como HTML).
 - Las versiones anteriores de `server.js` tenían credenciales escritas en el código: **cambiar esas claves** en Mosquitto y en cualquier servicio donde se hayan reutilizado.
 - Restringir puertos con el firewall (22, 80, 443, 8883).
