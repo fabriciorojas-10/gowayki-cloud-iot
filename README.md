@@ -165,7 +165,7 @@ Pide usuario y clave MQTT, se conecta por TLS al 8883, muestra el potenciómetro
 
 1. Arduino IDE → placa **ESP32 Dev Module** (core esp32 de Espressif).
 2. Gestor de librerías → instalar **PubSubClient** (Nick O'Leary).
-3. Copiar `secrets.example.h` como `secrets.h` y completar Wi-Fi y usuario MQTT del ESP32.
+3. `secrets.h` ya trae el Wi-Fi del grupo (`gowayki-wifi`) y el usuario MQTT; cambiarlo si se usa otra red u otro usuario.
 4. Compilar, cargar y abrir el Monitor Serie a **115200 baudios**.
 5. Escribir el nombre del alumno (10 s) y verificar `[MQTT] ... OK (TLS)`.
 
