@@ -1,0 +1,171 @@
+/*
+ * GoWayki Cloud Hub — Firmware ESP32 DevKit V1
+ *
+ * - Potenciómetro  GPIO 34 -> casa/potenciometro (0-100 %)
+ * - Sensor MQ-2    GPIO 35 -> casa/humo (RAW 0-4095)
+ * - LED / Relé     GPIO 23 <- casa/led (ON/OFF), confirma en casa/led/estado
+ * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
+ *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
+ * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
+ *
+ * Conexión MQTTS (TLS) al puerto 8883, verificando el certificado del bróker.
+ * Librería necesaria: PubSubClient (Nick O'Leary) desde el Gestor de Librerías.
+ * Antes de compilar: copiar secrets.example.h como secrets.h y completarlo.
+ */
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
+#include "secrets.h"
+#include "root_ca.h"
+
+// La mayoría de módulos relé se activan con LOW; un LED directo, con HIGH.
+#define SALIDA_ACTIVA_EN_BAJO false
+
+const int PIN_POT  = 34;
+const int PIN_MQ2  = 35;
+const int PIN_LED  = 23;
+const int PIN_RX2  = 16;
+const int PIN_TX2  = 17;
+
+const char* T_POT     = "casa/potenciometro";
+const char* T_HUMO    = "casa/humo";
+const char* T_LED     = "casa/led";
+const char* T_LED_EST = "casa/led/estado";
+const char* T_STATUS  = "casa/status";
+const char* T_ALUMNO  = "casa/alumno";
+const char* T_MENSAJE = "casa/mensaje";
+const char* T_UART    = "casa/uart";
+
+WiFiClientSecure net;
+PubSubClient mqtt(net);
+
+String alumno = ALUMNO;
+String lineaUart;
+bool ledOn = false;
+int ultimoPct = -1;
+unsigned long tPot = 0, tHumo = 0, tPotForzado = 0;
+
+int leerAdc(int pin) {
+  long suma = 0;
+  for (int i = 0; i < 8; i++) suma += analogRead(pin);
+  return suma / 8;
+}
+
+void aplicarLed(bool on) {
+  ledOn = on;
+  digitalWrite(PIN_LED, (on != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
+  mqtt.publish(T_LED_EST, on ? "ON" : "OFF", true);
+  Serial.printf("[LED] GPIO %d -> %s\n", PIN_LED, on ? "ON" : "OFF");
+}
+
+void callback(char* topic, byte* payload, unsigned int len) {
+  String msg;
+  for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
+  msg.trim();
+
+  if (strcmp(topic, T_LED) == 0) {
+    if (msg == "ON" || msg == "OFF") aplicarLed(msg == "ON");
+  } else if (strcmp(topic, T_MENSAJE) == 0) {
+    Serial.printf("[MQTT] casa/mensaje: %s\n", msg.c_str());
+    Serial2.println(msg);  // reenvío a la segunda placa por UART2
+  }
+}
+
+void conectarWiFi() {
+  Serial.printf("[WiFi] Conectando a %s", WIFI_SSID);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print("."); }
+  Serial.printf("\n[WiFi] OK, IP %s\n", WiFi.localIP().toString().c_str());
+}
+
+void conectarMQTT() {
+  while (!mqtt.connected()) {
+    if (WiFi.status() != WL_CONNECTED) conectarWiFi();
+    String id = "esp32-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+    Serial.printf("[MQTT] Conectando a %s:%d como %s... ", MQTT_HOST, MQTT_PORT, MQTT_USER);
+    if (mqtt.connect(id.c_str(), MQTT_USER, MQTT_PASS, T_STATUS, 1, true, "OFFLINE")) {
+      Serial.println("OK (TLS)");
+      mqtt.publish(T_STATUS, "ONLINE", true);
+      mqtt.publish(T_ALUMNO, alumno.c_str(), true);
+      mqtt.subscribe(T_LED, 1);
+      mqtt.subscribe(T_MENSAJE, 1);
+      ultimoPct = -1;  // fuerza a publicar la lectura actual
+    } else {
+      // rc 5 = usuario/clave incorrectos; rc -2 = sin conexión TCP/TLS
+      Serial.printf("fallo rc=%d, reintento en 3 s\n", mqtt.state());
+      delay(3000);
+    }
+  }
+}
+
+// Permite escribir el nombre del alumno en el Monitor Serie al arrancar
+void pedirAlumno() {
+  Serial.printf("\nEscribe tu nombre y pulsa Enter (10 s) [%s]: ", alumno.c_str());
+  unsigned long t0 = millis();
+  String linea;
+  while (millis() - t0 < 10000) {
+    if (Serial.available()) {
+      char c = Serial.read();
+      if (c == '\n' || c == '\r') { if (linea.length()) break; }
+      else linea += c;
+    }
+  }
+  linea.trim();
+  if (linea.length()) alumno = linea;
+  Serial.printf("\n[ALUMNO] %s\n", alumno.c_str());
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(9600, SERIAL_8N1, PIN_RX2, PIN_TX2);
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);  // arranca apagado
+  analogReadResolution(12);
+
+  pedirAlumno();
+  conectarWiFi();
+
+  net.setCACert(ROOT_CA);
+  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setCallback(callback);
+  mqtt.setBufferSize(1024);
+  mqtt.setKeepAlive(30);
+}
+
+void loop() {
+  if (!mqtt.connected()) conectarMQTT();
+  mqtt.loop();
+
+  unsigned long ahora = millis();
+
+  // Potenciómetro: publica al cambiar (cada 150 ms) y como mínimo cada 5 s
+  if (ahora - tPot >= 150) {
+    tPot = ahora;
+    int pct = map(leerAdc(PIN_POT), 0, 4095, 0, 100);
+    if (pct != ultimoPct || ahora - tPotForzado >= 5000) {
+      ultimoPct = pct;
+      tPotForzado = ahora;
+      mqtt.publish(T_POT, String(pct).c_str(), true);
+      Serial.printf("[POT] %d %%\n", pct);
+    }
+  }
+
+  // MQ-2: cada segundo
+  if (ahora - tHumo >= 1000) {
+    tHumo = ahora;
+    mqtt.publish(T_HUMO, String(leerAdc(PIN_MQ2)).c_str());
+  }
+
+  // UART2 -> MQTT (líneas que envía la segunda placa)
+  while (Serial2.available()) {
+    char c = Serial2.read();
+    if (c == '\n') {
+      lineaUart.trim();
+      if (lineaUart.length()) mqtt.publish(T_UART, lineaUart.c_str());
+      lineaUart = "";
+    } else if (lineaUart.length() < 200) {
+      lineaUart += c;
+    }
+  }
+}

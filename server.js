@@ -1,109 +1,311 @@
+const http = require('http');
+const crypto = require('crypto');
+const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const mqtt = require('mqtt');
-const path = require('path');
+const { Server } = require('socket.io');
 
-const app = express();
-const PORT = 3000;
-
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
-
-app.use(session({
-  secret: 'GoWayki_Cloud_Secret_2026',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { maxAge: 24 * 60 * 60 * 1000 }
-}));
-
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-
-function requireAuth(req, res, next) {
-  if (req.session && req.session.authenticated) {
-    return next();
-  }
-  res.redirect('/login');
+// Variables de entorno desde .env (Node 20.12+). Sin .env se usan los valores por defecto.
+if (typeof process.loadEnvFile === 'function') {
+  try { process.loadEnvFile(path.join(__dirname, '.env')); } catch { /* sin .env */ }
 }
 
-let iotState = { 
-  potenciometro: 0, 
-  ledState: 'OFF',
-  espStatus: 'OFFLINE',
-  lastSeen: 'Sin conexión'
+const PORT = Number(process.env.PORT) || 3000;
+const MQTT_URL = process.env.MQTT_URL || 'mqtts://172-214-154-175.sslip.io:8883';
+const MQTT_REJECT_UNAUTHORIZED = process.env.MQTT_REJECT_UNAUTHORIZED !== 'false';
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const IDLE_MINUTES = Number(process.env.IDLE_MINUTES) || 30;
+
+// Tópicos del sistema (firmware ESP32)
+const T = {
+  pot: 'casa/potenciometro',
+  humo: 'casa/humo',
+  led: 'casa/led',
+  ledEstado: 'casa/led/estado',
+  status: 'casa/status',
+  alumno: 'casa/alumno',
+  mensaje: 'casa/mensaje'
 };
+const SYSTEM_TOPICS = [T.pot, T.humo, T.led, T.ledEstado, T.status, T.alumno];
+const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'grupo/#'];
 
-// Conexión interna del backend al Broker MQTT
-const mqttClient = mqtt.connect('mqtt://127.0.0.1:1883', {
-  username: 'sebastian_r',
-  password: '101301',
-  keepalive: 15
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+app.set('trust proxy', 1);
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => { req.body = req.body || {}; next(); });
+app.use(express.static(path.join(__dirname, 'public')));
+
+const sessionMiddleware = session({
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { maxAge: 8 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax' }
 });
+app.use(sessionMiddleware);
+io.engine.use(sessionMiddleware);
 
-mqttClient.on('connect', () => {
-  console.log('[MQTT] Conectado al broker');
-  mqttClient.subscribe('casa/potenciometro');
-  mqttClient.subscribe('casa/status');
-});
+// Una conexión MQTT por sesión: cada integrante entra al bróker con SU usuario,
+// así el mosquitto.log muestra quién se conectó.
+const links = new Map(); // sessionID -> { client, user, state, topics, sockets, lastActive }
 
-mqttClient.on('message', (topic, message) => {
-  const msgStr = message.toString();
-  const now = new Date().toLocaleTimeString('es-PE');
-  if (topic === 'casa/potenciometro') {
-    iotState.potenciometro = msgStr;
-    iotState.lastSeen = now;
-  } else if (topic === 'casa/status') {
-    iotState.espStatus = msgStr;
-    iotState.lastSeen = now;
+function now() {
+  return new Date().toLocaleTimeString('es-PE', { timeZone: 'America/Lima' });
+}
+
+// Coincidencia de tópicos MQTT con comodines + y #
+function topicMatches(filter, topic) {
+  const f = filter.split('/');
+  const t = topic.split('/');
+  for (let i = 0; i < f.length; i++) {
+    if (f[i] === '#') return true;
+    if (i >= t.length) return false;
+    if (f[i] !== '+' && f[i] !== t[i]) return false;
   }
-});
+  return f.length === t.length;
+}
+
+function validFilter(topic) {
+  if (!topic || topic.length > 200) return false;
+  const parts = topic.split('/');
+  return parts.every((p, i) =>
+    (p === '#' && i === parts.length - 1) || p === '+' || !/[#+]/.test(p));
+}
+
+function emptyState() {
+  return {
+    potenciometro: 0,
+    humo: 0,
+    ledState: 'OFF',
+    ledConfirmado: false,
+    espStatus: 'OFFLINE',
+    alumno: '—',
+    lastSeen: 'Sin datos'
+  };
+}
+
+function connectBroker(username, password) {
+  return new Promise((resolve, reject) => {
+    const client = mqtt.connect(MQTT_URL, {
+      username,
+      password,
+      clientId: `web-${username}-${crypto.randomBytes(3).toString('hex')}`,
+      keepalive: 30,
+      connectTimeout: 8000,
+      reconnectPeriod: 0,
+      rejectUnauthorized: MQTT_REJECT_UNAUTHORIZED
+    });
+    const fail = (msg) => { client.end(true); reject(new Error(msg)); };
+    const timer = setTimeout(() => fail('El bróker no respondió a tiempo.'), 10000);
+
+    client.once('connect', () => {
+      clearTimeout(timer);
+      client.removeAllListeners('error');
+      client.options.reconnectPeriod = 3000;
+      resolve(client);
+    });
+    client.once('error', (err) => {
+      clearTimeout(timer);
+      if (err.code === 4 || err.code === 5 || err.code === 134 || err.code === 135) {
+        fail('Usuario o clave MQTT incorrectos. Acceso denegado por el bróker.');
+      } else {
+        fail(`No se pudo conectar al bróker: ${err.message}`);
+      }
+    });
+  });
+}
+
+function createLink(sid, user, client) {
+  const link = {
+    client,
+    user,
+    state: emptyState(),
+    topics: [...DEFAULT_CONSOLE_TOPICS],
+    sockets: 0,
+    lastActive: Date.now()
+  };
+  links.set(sid, link);
+
+  const room = io.to(sid);
+  client.subscribe([...SYSTEM_TOPICS, ...link.topics]);
+  client.on('connect', () => room.emit('broker', { connected: true }));
+  client.on('close', () => room.emit('broker', { connected: false }));
+  client.on('error', (err) => console.warn(`[MQTT ${user}] ${err.message}`));
+
+  client.on('message', (topic, payload, packet) => {
+    const message = payload.toString();
+    const s = link.state;
+    let changed = true;
+
+    if (topic === T.pot) s.potenciometro = Math.max(0, Math.min(100, Number(message) || 0));
+    else if (topic === T.humo) s.humo = Number(message) || 0;
+    else if (topic === T.led && (message === 'ON' || message === 'OFF')) {
+      s.ledState = message;
+      s.ledConfirmado = false;
+    } else if (topic === T.ledEstado && (message === 'ON' || message === 'OFF')) {
+      s.ledState = message;
+      s.ledConfirmado = true;
+    } else if (topic === T.status) s.espStatus = message;
+    else if (topic === T.alumno) s.alumno = message;
+    else changed = false;
+
+    if (changed) {
+      if (!packet.retain && topic !== T.led) s.lastSeen = now();
+      room.emit('state', s);
+    }
+
+    if (link.topics.some((f) => topicMatches(f, topic))) {
+      room.emit('log', { dir: 'IN', topic, message, time: now(), retained: packet.retain });
+    }
+  });
+
+  return link;
+}
+
+function dropLink(sid) {
+  const link = links.get(sid);
+  if (!link) return;
+  link.client.end(true);
+  links.delete(sid);
+  console.log(`[MQTT] Conexión cerrada para ${link.user}`);
+}
+
+// Cierra conexiones MQTT de sesiones abandonadas
+setInterval(() => {
+  const limit = Date.now() - IDLE_MINUTES * 60 * 1000;
+  for (const [sid, link] of links) {
+    if (link.sockets === 0 && link.lastActive < limit) dropLink(sid);
+  }
+}, 60 * 1000).unref();
+
+function requireAuth(req, res, next) {
+  const link = req.session && req.session.user && links.get(req.sessionID);
+  if (link) {
+    link.lastActive = Date.now();
+    req.link = link;
+    return next();
+  }
+  if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Sesión expirada' });
+  req.session.destroy(() => res.redirect('/login'));
+}
 
 app.get('/login', (req, res) => {
-  if (req.session && req.session.authenticated) {
-    return res.redirect('/');
-  }
+  if (req.session.user && links.has(req.sessionID)) return res.redirect('/');
   res.render('login', { error: null });
 });
 
-// Autenticación estricta para el Dashboard Web
-app.post('/login', (req, res) => {
+// El login valida las credenciales contra el propio Mosquitto
+app.post('/login', async (req, res) => {
   const user = (req.body.username || '').trim();
-  const pass = (req.body.password || '').trim();
+  const pass = req.body.password || '';
+  if (!user || !pass) return res.render('login', { error: 'Ingresa tu usuario y clave MQTT.' });
 
-  if (user === 'sebastian_admin' && pass === 'Sheepstiller10') {
-    req.session.authenticated = true;
-    req.session.user = user;
-    console.log(`[LOGIN SUCCESS] Acceso autorizado para ${user}`);
-    return res.redirect('/');
+  try {
+    const client = await connectBroker(user, pass);
+    req.session.regenerate((err) => {
+      if (err) { client.end(true); return res.render('login', { error: 'Error de sesión.' }); }
+      req.session.user = user;
+      createLink(req.sessionID, user, client);
+      console.log(`[LOGIN OK] ${user} conectado al bróker desde ${req.ip}`);
+      res.redirect('/');
+    });
+  } catch (err) {
+    console.warn(`[LOGIN FAIL] ${user} desde ${req.ip}: ${err.message}`);
+    res.render('login', { error: err.message });
   }
-
-  console.warn(`[LOGIN FAIL] Intento no autorizado con usuario: "${user}"`);
-  res.render('login', { error: 'Credenciales inválidas. Acceso denegado.' });
 });
 
 app.get('/logout', (req, res) => {
-  req.session.destroy();
-  res.redirect('/login');
+  dropLink(req.sessionID);
+  req.session.destroy(() => res.redirect('/login'));
 });
 
 app.get('/', requireAuth, (req, res) => {
-  res.render('index', { data: iotState, user: req.session.user });
+  const broker = new URL(MQTT_URL);
+  res.render('index', {
+    data: { ...req.link.state, subscribedTopics: req.link.topics },
+    user: req.link.user,
+    broker: { host: broker.hostname, port: broker.port || (broker.protocol === 'mqtts:' ? 8883 : 1883), tls: broker.protocol === 'mqtts:' }
+  });
 });
 
 app.get('/api/sensor', requireAuth, (req, res) => {
-  res.json(iotState);
+  res.json({ ...req.link.state, subscribedTopics: req.link.topics, broker: req.link.client.connected });
 });
 
 app.post('/api/control', requireAuth, (req, res) => {
   const { state } = req.body;
-  if (state === 'ON' || state === 'OFF') {
-    mqttClient.publish('casa/led', state);
-    iotState.ledState = state;
+  if (state !== 'ON' && state !== 'OFF') return res.status(400).json({ error: 'Estado inválido' });
+  req.link.client.publish(T.led, state, { qos: 1, retain: true }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic: T.led, message: state, time: now() });
     res.json({ success: true, state });
-  } else {
-    res.status(400).json({ error: 'Estado invalido' });
-  }
+  });
 });
 
-app.listen(PORT, () => console.log(`[HTTP] Servidor listo en puerto ${PORT}`));
+app.post('/api/subscribe', requireAuth, (req, res) => {
+  const topic = String(req.body.topic || '').trim();
+  if (!validFilter(topic)) return res.status(400).json({ error: 'Tópico inválido' });
+  const link = req.link;
+  if (link.topics.includes(topic)) return res.json({ success: true, topics: link.topics });
+
+  link.client.subscribe(topic, { qos: 0 }, (err, granted) => {
+    if (err) return res.status(502).json({ error: err.message });
+    if (granted && granted[0] && granted[0].qos === 128) {
+      return res.status(403).json({ error: 'El bróker denegó la suscripción (ACL).' });
+    }
+    link.topics.push(topic);
+    res.json({ success: true, topics: link.topics });
+  });
+});
+
+app.post('/api/unsubscribe', requireAuth, (req, res) => {
+  const topic = String(req.body.topic || '').trim();
+  const link = req.link;
+  link.topics = link.topics.filter((t) => t !== topic);
+  if (!SYSTEM_TOPICS.includes(topic)) link.client.unsubscribe(topic);
+  res.json({ success: true, topics: link.topics });
+});
+
+app.post('/api/publish', requireAuth, (req, res) => {
+  const topic = String(req.body.topic || '').trim();
+  const message = String(req.body.message ?? '');
+  if (!topic || /[#+]/.test(topic) || topic.length > 200) return res.status(400).json({ error: 'Tópico inválido' });
+  if (message.length > 2000) return res.status(400).json({ error: 'Mensaje demasiado largo' });
+
+  req.link.client.publish(topic, message, { qos: 1 }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message, time: now() });
+    res.json({ success: true });
+  });
+});
+
+// Canal en tiempo real (WebSocket; detrás de NGINX con HTTPS queda como WSS)
+io.on('connection', (socket) => {
+  const sid = socket.request.sessionID;
+  const link = links.get(sid);
+  if (!link) {
+    socket.emit('expired');
+    return socket.disconnect(true);
+  }
+  socket.join(sid);
+  link.sockets++;
+  link.lastActive = Date.now();
+  socket.emit('state', link.state);
+  socket.emit('broker', { connected: link.client.connected });
+  socket.on('disconnect', () => {
+    link.sockets--;
+    link.lastActive = Date.now();
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`[HTTP] Servidor listo en puerto ${PORT}`);
+  console.log(`[MQTT] Bróker: ${MQTT_URL}`);
+});

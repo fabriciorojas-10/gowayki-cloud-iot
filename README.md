@@ -1,156 +1,189 @@
 # 🚀 GoWayki Cloud Hub — Enterprise IoT System
 
-Plataforma IoT integral desplegada en la nube sobre una arquitectura Linux Debian (Azure VM), que integra telemetría de hardware en tiempo real con **ESP32**, protocolo seguro **MQTTS (Mosquitto Broker)**, un dashboard interactivo en **Node.js/Express + EJS** (diseño AMOLED Liquid Glass / Monokai Dark), comunicación serial entre placas (**UART**) y scripts de automatización en **Python**.
+Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría de hardware en tiempo real con **ESP32**, bróker **Mosquitto** con autenticación y **MQTTS (TLS, puerto 8883)**, un dashboard en **Node.js/Express + EJS + Socket.IO** publicado con **NGINX + Let's Encrypt (HTTPS/WSS)**, puente serial entre placas (**UART2**) y un cliente en **Python**.
 
 ---
 
-## 📌 Resumen de Implementación por Retos (Semanas 10 y 11)
+## 📁 Estructura del repositorio
 
-### 🔹 Reto / Ejercicio 1: Dashboard Web y Telemetría MQTTS
-
-**Objetivo:** Monitoreo y control remoto de variables físicas con autenticación de usuarios y canal cifrado SSL/TLS.
-
-**Dónde se implementa:**
-
-- **Dashboard Web (`views/index.ejs`):** Visualización vectorial (gauges) del potenciómetro (%) y sensor de gas MQ-2 (RAW 0–4095), control de actuador LED en tiempo real y métricas del servidor.
-- **Servidor Backend (`server.js`):** API REST (`/api/sensor`, `/api/control`) conectada con un cliente MQTT para transmitir datos al broker Mosquitto por el puerto seguro `8883`.
-- **ESP32 Firmware:** Captura de credenciales por terminal serie, envío continuo de lecturas analógicas y control del relé/LED en GPIO 23.
-
----
-
-### 🔹 Reto / Ejercicio 2: Suscriptor MQTTS y Puente Serial (ESP32 → Arduino)
-
-**Objetivo:** Recibir comandos del broker MQTTS en el ESP32 y retransmitirlos físicamente por comunicación serial a una segunda placa o terminal.
-
-**Dónde se implementa:**
-
-- **Firmware ESP32:** Configuración del puerto serie secundario `Serial2` (Hardware UART2) mediante GPIO 16 (RX2) y GPIO 17 (TX2).
-- **Función Callback (`callback`):** Al recibir un mensaje en el tópico `casa/mensaje`, procesa el payload, lo imprime en el Monitor Serie USB (115200 baudios) y lo transmite mediante `Serial2.println(message)`.
-- **Consola Web Interactiva:** Módulo desplegable en el dashboard para enviar mensajes MQTT y gestionar suscripciones dinámicas.
+| Ruta | Contenido |
+|---|---|
+| `server.js` | Backend Express: login contra Mosquitto, API REST y canal en tiempo real (Socket.IO) |
+| `views/login.ejs` | Pantalla de acceso (usuario y clave **MQTT** de cada integrante) |
+| `views/index.ejs` | Dashboard: potenciómetro, MQ-2, LED/relé, Digital Twin y consola MQTT |
+| `firmware/gowayki_esp32/` | Firmware del ESP32 (Arduino IDE) |
+| `python/ejercicio3.py` | Cliente MQTTS en Python (suscriptor + publicador) |
+| `deploy/` | Configuración de referencia de NGINX y Mosquitto |
+| `.env.example` | Variables de entorno del servidor |
 
 ---
 
-### 🔹 Reto / Ejercicio 3: Cliente Publicador/Suscriptor Python y Control de Sensores
+## 📌 Implementación por Retos
 
-**Objetivo:** Integrar un cliente externo en Python para monitoreo de datos y comunicación bidireccional.
+### 🔹 Reto 1: Bróker Mosquitto autenticado con registro de logs
 
-**Dónde se implementa:**
+- `allow_anonymous false` + `password_file`: solo entran usuarios creados con `mosquitto_passwd`.
+- Log permanente en `/var/log/mosquitto/mosquitto.log` con `connection_messages true`.
+- Referencia: `deploy/mosquitto-gowayki.conf`.
+- **El login del dashboard se valida contra el propio Mosquitto**: cada integrante entra con su usuario MQTT y el servidor abre una conexión al bróker a su nombre. En el `mosquitto.log` aparece cada conexión con su usuario (`u'sharon'`, etc.) y los intentos rechazados (`not authorised`).
 
-- **Script de PC (`ejercicio3.py`):** Utiliza `paho-mqtt` con TLS conectado al puerto `8883`, suscrito al tópico `casa/potenciometro` para recibir lecturas e imprimir logs en vivo, publicando mensajes de control periódicos.
-- **Configuración TLS:** El uso de `ssl.CERT_NONE` desactiva la validación del certificado del broker. Debe limitarse a pruebas controladas; en producción se recomienda verificar el certificado TLS.
-- **ESP32 Firmware:** Lee el potenciómetro analógico en GPIO 34, mapea la señal de 0–4095 a 0–100%, imprime los cambios en el Monitor Serie y los publica automáticamente en el broker.
+### 🔹 Reto 2: Web IoT en NGINX con dominio y HTTPS
+
+- Dominio `172-214-154-175.sslip.io` (registro A hacia la IP pública de la VM).
+- NGINX como proxy inverso hacia Node (puerto 3000), certificado de Let's Encrypt con Certbot y redirección 80 → 443.
+- Referencia: `deploy/nginx-gowayki.conf` (incluye las cabeceras `Upgrade` para el WebSocket).
+
+### 🔹 Reto 3: Control bidireccional seguro (Web HTTPS ↔ ESP32)
+
+- El navegador recibe la telemetría por **WebSocket sobre HTTPS (WSS)** con Socket.IO, sin recargar ni consultar periódicamente. El panel "Parámetros de Servidor Cloud" muestra el canal usado.
+- Botón ON/OFF → `casa/led` (retenido). El ESP32 acciona GPIO 23 y confirma en `casa/led/estado`, y el dashboard muestra "Confirmado por el ESP32".
+- Potenciómetro (GPIO 34) y MQ-2 (GPIO 35) se actualizan en vivo.
+- Consola MQTT: suscribirse/desuscribirse a cualquier tópico (`+` y `#` permitidos), publicar mensajes y ver el tráfico entrante y saliente. Por defecto escucha `casa/mensaje` y `grupo/#`.
+- El ESP32 reenvía `casa/mensaje` a una segunda placa por **UART2** (GPIO 17 TX2 / GPIO 16 RX2, 9600 baudios) y publica en `casa/uart` lo que recibe por RX2.
 
 ---
 
-## 🛠️ Mapeo de Hardware y Circuito (ESP32 DevKit V1)
+## 🛠️ Mapeo de Hardware (ESP32 DevKit V1)
 
-| Componente | Pin ESP32 | Tipo / Modo | Descripción / Tópico MQTT |
+| Componente | Pin ESP32 | Tipo / Modo | Tópico MQTT |
 |---|---|---|---|
-| Potenciómetro | GPIO 34 (D34) | ADC1_CH6 | 0–100% → `casa/potenciometro` |
-| Detector de Gas MQ-2 | GPIO 35 (D35) | ADC1_CH7 | RAW 0–4095 → `casa/humo` |
-| Actuador LED / Relé | GPIO 23 (D23) | Salida digital | ON/OFF → `casa/led` |
-| UART2 TX | GPIO 17 (TX2) | Serial 9600 baudios | Reenvío de datos a Arduino |
-| UART2 RX | GPIO 16 (RX2) | Serial 9600 baudios | Recepción de datos seriales |
+| Potenciómetro | GPIO 34 (D34) | ADC1_CH6 | 0–100 % → `casa/potenciometro` |
+| Detector de gas MQ-2 | GPIO 35 (D35) | ADC1_CH7 | RAW 0–4095 → `casa/humo` |
+| LED / Relé | GPIO 23 (D23) | Salida digital | `casa/led` → `casa/led/estado` |
+| UART2 TX | GPIO 17 (TX2) | Serial 9600 | `casa/mensaje` → segunda placa |
+| UART2 RX | GPIO 16 (RX2) | Serial 9600 | segunda placa → `casa/uart` |
 
-**Nota eléctrica:** Las entradas del ESP32 operan a 3.3 V. La salida analógica del módulo MQ-2 y las señales UART de placas de 5 V deben adaptarse a niveles compatibles antes de conectarse al ESP32.
+**Nota eléctrica:** las entradas del ESP32 son de 3.3 V. La salida analógica del MQ-2 y las señales UART de placas de 5 V deben adaptarse (divisor resistivo o conversor de niveles). Si el relé se activa con LOW, cambiar `SALIDA_ACTIVA_EN_BAJO` a `true` en el firmware.
 
 ---
 
-## 💻 Arquitectura de Software y Terminales
+## 💻 Arquitectura
 
 ```text
-                     GOWAYKI CLOUD HUB
-                             |
-                   AZURE VM / DEBIAN
-                             |
-                   MOSQUITTO MQTTS
-                         TCP 8883
-                             |
-           +-----------------+-----------------+
-           |                 |                 |
-           v                 v                 v
-    DASHBOARD WEB      ESP32 FIRMWARE     PYTHON SCRIPT
-    Node.js/Express     Arduino IDE        ejercicio3.py
-           |                 |                 |
-    - EJS Dashboard    - ADC GPIO 34/35   - Paho MQTT
-    - Gauges 2D/3D     - LED GPIO 23      - Cliente TLS
-    - Digital Twin     - Monitor USB      - Suscriptor
-    - Terminal MQTT    - UART2 TX/RX      - Publicador
-           |                 |
-           v                 v
-    NAVEGADOR WEB       ARDUINO / PLACA 2
-                       Serial2 - 9600 baud
+  Navegador (cada integrante)          PC (cada integrante)
+  https://172-214-154-175.sslip.io     mosquitto_sub / ejercicio3.py
+            │  HTTPS + WSS                       │  MQTTS 8883
+            ▼                                    │
+  NGINX + Let's Encrypt (443)                    │
+            │  proxy → 127.0.0.1:3000            │
+            ▼                                    ▼
+  Node.js/Express + Socket.IO ──MQTTS──►  MOSQUITTO (allow_anonymous false,
+  (una sesión MQTT por usuario)            password_file, mosquitto.log)
+                                                 ▲
+                                                 │  MQTTS 8883
+                                          ESP32 DevKit V1 ──UART2──► Placa 2
 ```
 
 ---
 
 ## 📡 Tópicos MQTT
 
-| Tópico | Función |
-|---|---|
-| `casa/potenciometro` | Publicación del porcentaje del potenciómetro |
-| `casa/humo` | Publicación de la lectura analógica del MQ-2 |
-| `casa/led` | Control o estado del LED/relé |
-| `casa/mensaje` | Mensajería MQTT hacia el ESP32 y UART2 |
+| Tópico | Quién publica | Función |
+|---|---|---|
+| `casa/potenciometro` | ESP32 (retenido) | Porcentaje del potenciómetro |
+| `casa/humo` | ESP32 | Lectura analógica del MQ-2 |
+| `casa/led` | Web / Python (retenido) | Orden ON/OFF para el LED/relé |
+| `casa/led/estado` | ESP32 (retenido) | Estado real del LED/relé |
+| `casa/status` | ESP32 (retenido, Last Will) | `ONLINE` / `OFFLINE` |
+| `casa/alumno` | ESP32 (retenido) | Nombre ingresado en el Monitor Serie |
+| `casa/mensaje` | Web / Python / PC | Mensajes hacia el ESP32 y su UART2 |
+| `casa/uart` | ESP32 | Líneas recibidas por UART2 |
+| `grupo/<usuario>` | PC de cada integrante | Pruebas desde consola (las ve el dashboard) |
 
 ---
 
-## 🚀 Guía de Ejecución
-
-### 1. Iniciar el servidor web (Azure VM)
+## 🚀 Despliegue en la VM
 
 ```bash
-cd ~/iot-dashboard
+cd ~/iot-dashboard            # carpeta del proyecto en la VM
+git pull
+cp -n .env.example .env       # editar SESSION_SECRET y, si hace falta, MQTT_URL
 npm install
-pm2 restart server
+pm2 restart server            # o la primera vez: pm2 start server.js --name server
+pm2 logs server               # debe decir "[HTTP] Servidor listo en puerto 3000"
 ```
 
-> El comando `pm2 restart server` presupone que el proceso se registró con el nombre `server`. Verificar primero mediante `pm2 list`. Para el arranque inicial se puede utilizar `pm2 start server.js --name server`.
-
-### 2. Ejecutar el script cliente Python (PC local)
-
-En Ubuntu:
+Para que el canal en tiempo real use WebSocket (WSS) a través de NGINX, el `location /` debe tener las cabeceras `Upgrade` y `Connection` de `deploy/nginx-gowayki.conf`:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install paho-mqtt
-python ejercicio3.py
+sudo nano /etc/nginx/sites-available/<sitio>   # agregar las 2 líneas proxy_set_header Upgrade/Connection
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
-En Windows PowerShell:
+Sin esas cabeceras el dashboard también funciona en tiempo real, pero Socket.IO usa *long-polling* en vez de WebSocket.
+
+### Usuarios de cada integrante
+
+```bash
+sudo mosquitto_passwd /etc/mosquitto/passwd <usuario>   # SIN -c (borraría los existentes)
+sudo systemctl restart mosquitto
+```
+
+Con ese usuario y clave cada integrante entra al dashboard y se conecta desde su PC.
+
+---
+
+## 🧪 Demostración desde la PC de cada integrante (Windows)
+
+Instalar Mosquitto para Windows y descargar la CA de Let's Encrypt:
 
 ```powershell
-py -m pip install paho-mqtt
-py ejercicio3.py
+cd "C:\Program Files\mosquitto"
+curl.exe -o $HOME\isrgrootx1.pem https://letsencrypt.org/certs/isrgrootx1.pem
 ```
 
-### 3. Cargar firmware en ESP32
+```powershell
+# 1. Sin usuario -> "not authorised"
+.\mosquitto_sub.exe -h 172-214-154-175.sslip.io -p 8883 --cafile $HOME\isrgrootx1.pem -t "grupo/#" -v
 
-1. Abrir el proyecto correspondiente en Arduino IDE.
-2. Seleccionar la placa **ESP32 Dev Module**.
-3. Seleccionar el puerto USB correspondiente.
-4. Compilar y cargar el firmware.
-5. Abrir el Monitor Serie a **115200 baudios**.
-6. Ingresar los datos solicitados por el firmware durante el arranque.
-7. Verificar la conexión al broker y la publicación de los sensores.
+# 2. Con usuario -> queda escuchando
+.\mosquitto_sub.exe -h 172-214-154-175.sslip.io -p 8883 --cafile $HOME\isrgrootx1.pem -t "grupo/#" -v -u <usuario> -P "<clave>"
+
+# 3. En otra ventana: el mensaje aparece en la ventana 2 y en la consola del dashboard
+.\mosquitto_pub.exe -h 172-214-154-175.sslip.io -p 8883 --cafile $HOME\isrgrootx1.pem -t "grupo/<usuario>" -m "Hola desde mi PC" -u <usuario> -P "<clave>"
+```
+
+En la VM: `sudo tail -f /var/log/mosquitto/mosquitto.log` muestra las conexiones en vivo.
 
 ---
 
-## 🔐 Seguridad y Recomendaciones
+## 🐍 Cliente Python (`python/ejercicio3.py`)
 
-- Utilizar TLS para las conexiones MQTT por el puerto `8883`.
-- Verificar certificados TLS válidos cuando se despliegue en producción.
-- Mantener contraseñas, tokens y claves privadas fuera del repositorio.
-- Restringir puertos y accesos mediante firewall.
-- Validar los comandos recibidos antes de accionar los dispositivos.
-- Configurar permisos mínimos para los clientes MQTT.
+```powershell
+py -m pip install "paho-mqtt>=2"
+py python\ejercicio3.py
+```
+
+Pide usuario y clave MQTT, se conecta por TLS al 8883, muestra el potenciómetro en vivo, publica cada 10 s en `casa/mensaje` y acepta `ON`/`OFF` por teclado para el LED.
+
+---
+
+## 🔌 Firmware ESP32 (`firmware/gowayki_esp32/`)
+
+1. Arduino IDE → placa **ESP32 Dev Module** (core esp32 de Espressif).
+2. Gestor de librerías → instalar **PubSubClient** (Nick O'Leary).
+3. Copiar `secrets.example.h` como `secrets.h` y completar Wi-Fi y usuario MQTT del ESP32.
+4. Compilar, cargar y abrir el Monitor Serie a **115200 baudios**.
+5. Escribir el nombre del alumno (10 s) y verificar `[MQTT] ... OK (TLS)`.
+
+El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root_ca.h`).
+
+---
+
+## 🔐 Seguridad
+
+- MQTT solo por TLS (8883) hacia afuera, sin acceso anónimo.
+- El dashboard no guarda contraseñas: cada sesión se autentica en Mosquitto con las credenciales del usuario.
+- Secretos fuera del repositorio (`.env`, `secrets.h` en `.gitignore`).
+- Los mensajes MQTT se muestran como texto en la consola web (no se interpretan como HTML).
+- Las versiones anteriores de `server.js` tenían credenciales escritas en el código: **cambiar esas claves** en Mosquitto y en cualquier servicio donde se hayan reutilizado.
+- Restringir puertos con el firewall (22, 80, 443, 8883).
 
 ---
 
 ## 👨‍💻 Autor
 
-**Fabricio Sebastian Rojas Agüero**  
+**Fabricio Sebastian Rojas Agüero**
 **Tecsup — 2026**
 
 Proyecto académico de integración IoT, servicios cloud, comunicación MQTT segura y sistemas embebidos.

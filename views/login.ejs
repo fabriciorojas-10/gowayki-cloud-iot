@@ -107,13 +107,13 @@
     <!-- Formulario de Inicio de Sesión -->
     <form action="/login" method="POST" class="space-y-5">
       <div>
-        <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Usuario de Acceso</label>
-        <input type="text" name="username" required placeholder="sebastian_admin" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all font-mono">
+        <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Usuario MQTT</label>
+        <input type="text" name="username" required placeholder="tu usuario de Mosquitto" autocomplete="username" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all font-mono">
       </div>
 
       <div>
-        <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Contraseña</label>
-        <input type="password" name="password" required placeholder="••••••••" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all font-mono">
+        <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Clave MQTT</label>
+        <input type="password" name="password" required placeholder="••••••••" autocomplete="current-password" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all font-mono">
       </div>
 
       <button type="submit" class="w-full py-4 px-6 rounded-2xl font-extrabold text-sm tracking-wider bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:brightness-110 text-white transition-all duration-300 shadow-xl shadow-orange-500/30 active:scale-95 flex items-center justify-center gap-2 mt-3">
@@ -123,7 +123,7 @@
     </form>
 
     <footer class="mt-8 pt-5 border-t border-black/10 dark:border-white/10 text-center text-[11px] opacity-60 font-mono">
-      SSL Encrypted • Azure GoWaykiTEC
+      Acceso validado por el bróker Mosquitto • SSL Encrypted • Azure GoWaykiTEC
     </footer>
   </main>
 

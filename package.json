@@ -1,19 +1,23 @@
 {
   "name": "iot-dashboard",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Fabricio Sebastian Rojas Agüero",
   "license": "ISC",
-  "description": "",
+  "description": "GoWayki Cloud Hub: dashboard IoT con MQTT (Mosquitto) y Socket.IO",
   "dependencies": {
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "mqtt": "^5.16.1",
-    "pm2": "^7.1.1"
+    "pm2": "^7.1.1",
+    "socket.io": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=20.12"
   }
 }

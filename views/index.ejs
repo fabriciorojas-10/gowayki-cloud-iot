@@ -1,4 +1,8 @@
-UTF-8">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="/images/logo.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GoWayki Cloud — Platform Enterprise</title>
   <style>
@@ -258,7 +262,14 @@ UTF-8">
     .btn-cyan:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4); }
 
     .topics-pills-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .topic-pill-tag { background: #161e2e; border: 1px solid var(--card-border); color: var(--accent-cyan); font-family: monospace; font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; }
+    .topic-pill-tag { background: #161e2e; border: 1px solid var(--card-border); color: var(--accent-cyan); font-family: monospace; font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; }
+    .topic-pill-tag button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.8rem; line-height: 1; }
+    .topic-pill-tag button:hover { color: var(--accent-red); }
+    .log-in { color: #38bdf8; }
+    .log-out { color: #ff9a4d; }
+    .log-sys { color: #94a3b8; }
+    .log-err { color: #ef4444; }
+    .console-box div { font-family: monospace; }
 
     .console-box {
       background: #040508; border: 1px solid rgba(255, 255, 255, 0.08);
@@ -369,6 +380,7 @@ UTF-8">
           <div style="font-size: 0.9rem; color: var(--text-muted); font-family: monospace;">
             ESTADO: <strong id="led-state-text" style="color: var(--text-main); font-size: 1rem;"><%= data.ledState %></strong>
           </div>
+          <div id="led-confirm-text" style="font-size: 0.72rem; font-family: monospace; color: var(--text-muted);">&nbsp;</div>
           <button id="btn-toggle" class="btn-gowayki <%= data.ledState === 'ON' ? 'btn-gowayki-off' : 'btn-gowayki-on' %>" onclick="toggleLED()">
             <%= data.ledState === 'ON' ? 'APAGAR LED (GPIO 23)' : 'ENCENDER LED (GPIO 23)' %>
           </button>
@@ -385,7 +397,7 @@ UTF-8">
       <div class="card col-8">
         <div class="card-header">
           <h2>Digital Twin — Esquemático ESP32 DevKit V1</h2>
-          <span class="pin-badge">MQTTS Puerto 8883</span>
+          <span class="pin-badge">MQTTS Puerto <%= broker.port %></span>
         </div>
 
         <div class="esp32-real-board">
@@ -458,12 +470,24 @@ UTF-8">
         </div>
         <div class="metric-table">
           <div class="metric-row">
-            <span class="metric-key">VPS IP Pública:</span>
-            <span class="metric-val">172.214.154.175</span>
+            <span class="metric-key">Bróker:</span>
+            <span class="metric-val"><%= broker.host %>:<%= broker.port %></span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Cifrado bróker:</span>
+            <span class="metric-val"><%= broker.tls ? 'MQTTS (TLS)' : 'MQTT local' %></span>
           </div>
           <div class="metric-row">
             <span class="metric-key">Usuario Mosquitto:</span>
-            <span class="metric-val">sebastian_r</span>
+            <span class="metric-val"><%= user %></span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Sesión MQTT:</span>
+            <span id="broker-val" class="metric-val">Conectando...</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Canal web:</span>
+            <span id="transport-val" class="metric-val">—</span>
           </div>
           <div class="metric-row">
             <span class="metric-key">Alumno Registrado:</span>
@@ -482,10 +506,10 @@ UTF-8">
     <div>
       <button class="drawer-trigger-btn" onclick="toggleMqttDrawer()">
         <span>⚡ Gateway MQTTS & Consola de Pruebas de Mensajería</span>
-        <span id="drawer-arrow">▼</span>
+        <span id="drawer-arrow">▲</span>
       </button>
 
-      <div id="mqtt-drawer" class="drawer-content grid-12">
+      <div id="mqtt-drawer" class="drawer-content grid-12 open">
         <!-- Módulo de Suscripción y Publicación -->
         <div class="card col-6">
           <div class="card-header">
@@ -502,9 +526,6 @@ UTF-8">
           </form>
           <div style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace; margin-top: 4px;">Tópicos activos en sesión:</div>
           <div id="topics-list" class="topics-pills-list">
-            <% data.subscribedTopics.forEach(t => { %>
-              <span class="topic-pill-tag"><%= t %></span>
-            <% }); %>
           </div>
 
           <div style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 16px;">
@@ -519,7 +540,7 @@ UTF-8">
               </div>
               <div class="form-group">
                 <label class="form-label">Mensaje / Payload</label>
-                <textarea id="pub-payload" class="input-field" placeholder='ej. {"temp": 24.5}' required>Hola Fabricio, mensaje enviado desde la Web GoWayki Cloud</textarea>
+                <textarea id="pub-payload" class="input-field" placeholder='ej. {"temp": 24.5}' required>Hola, mensaje enviado por <%= user %> desde la Web GoWayki Cloud</textarea>
               </div>
               <button type="submit" class="btn-gowayki btn-gowayki-on" style="width: 100%;">✈️ Enviar Mensaje a ESP32</button>
             </form>
@@ -532,99 +553,111 @@ UTF-8">
             <h2>Monitor de Tráfico Mosquitto</h2>
             <button class="btn-clear" onclick="clearConsole()">🗑️ Limpiar Terminal</button>
           </div>
-          <div id="console-monitor" class="console-box">// Oyente listo. Esperando eventos de red...</div>
+          <div id="console-monitor" class="console-box"><div class="log-sys">// Oyente listo. Esperando eventos de red...</div></div>
         </div>
       </div>
     </div>
 
   </main>
 
+  <script src="/socket.io/socket.io.js"></script>
   <script>
     let currentLedState = "<%= data.ledState %>";
+    let topics = <%- JSON.stringify(data.subscribedTopics).replace(/</g, '\\u003c') %>;
     const MAX_ARC = 377;
+    const $ = (id) => document.getElementById(id);
 
     function toggleMqttDrawer() {
-      const drawer = document.getElementById('mqtt-drawer');
-      const arrow = document.getElementById('drawer-arrow');
+      const drawer = $('mqtt-drawer');
       drawer.classList.toggle('open');
-      arrow.innerText = drawer.classList.contains('open') ? '▲' : '▼';
+      $('drawer-arrow').innerText = drawer.classList.contains('open') ? '▲' : '▼';
     }
 
-    function updateDialGauge(pct, rawVal) {
+    function updateDialGauge(pct) {
+      pct = Math.max(0, Math.min(100, Number(pct) || 0));
       const angle = -135 + (pct / 100) * 270;
-      document.getElementById('dial-needle').style.transform = `rotate(${angle}deg)`;
-      const offset = MAX_ARC - (pct / 100) * MAX_ARC;
-      document.getElementById('dial-progress-arc').style.strokeDashoffset = offset;
-      document.getElementById('pot-val-num').innerText = pct + '%';
-      const volts = ((rawVal || (pct * 40.95)) * 3.3 / 4095).toFixed(2);
-      document.getElementById('pot-val-volt').innerText = volts + ' V';
+      $('dial-needle').style.transform = `rotate(${angle}deg)`;
+      $('dial-progress-arc').style.strokeDashoffset = MAX_ARC - (pct / 100) * MAX_ARC;
+      $('pot-val-num').innerText = pct + '%';
+      $('pot-val-volt').innerText = (pct * 3.3 / 100).toFixed(2) + ' V';
     }
 
     function highlightPin(pinName) {
       console.log(`[DIGITAL TWIN] Pin interactuado: ${pinName}`);
     }
 
-    async function handleSubscribe(e) {
-      e.preventDefault();
-      const topicInput = document.getElementById('sub-topic');
-      const topic = topicInput.value.trim();
-      if (!topic) return;
-
-      const res = await fetch('/api/subscribe', {
+    async function api(url, body) {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic })
+        body: JSON.stringify(body)
       });
-      const json = await res.json();
+      if (res.status === 401) { location.href = '/login'; return {}; }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) appendConsole('err', `✖ ${json.error || 'Error ' + res.status}`);
+      return json;
+    }
+
+    async function handleSubscribe(e) {
+      e.preventDefault();
+      const input = $('sub-topic');
+      const topic = input.value.trim();
+      if (!topic) return;
+      const json = await api('/api/subscribe', { topic });
       if (json.success) {
-        topicInput.value = '';
+        input.value = '';
         renderTopics(json.topics);
+        appendConsole('sys', `✔ Suscrito a [${topic}]`);
       }
     }
 
-    function renderTopics(topics) {
-      const container = document.getElementById('topics-list');
-      container.innerHTML = topics.map(t => `<span class="topic-pill-tag">${t}</span>`).join('');
+    async function unsubscribe(topic) {
+      const json = await api('/api/unsubscribe', { topic });
+      if (json.success) {
+        renderTopics(json.topics);
+        appendConsole('sys', `✖ Suscripción cancelada [${topic}]`);
+      }
+    }
+
+    function renderTopics(list) {
+      topics = list;
+      const box = $('topics-list');
+      box.replaceChildren(...list.map((t) => {
+        const pill = document.createElement('span');
+        pill.className = 'topic-pill-tag';
+        pill.textContent = t;
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.title = 'Quitar suscripción';
+        x.textContent = '×';
+        x.onclick = () => unsubscribe(t);
+        pill.appendChild(x);
+        return pill;
+      }));
     }
 
     async function handlePublish(e) {
       e.preventDefault();
-      const topic = document.getElementById('pub-topic').value;
-      const message = document.getElementById('pub-payload').value;
-
-      const res = await fetch('/api/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, message })
-      });
-      const json = await res.json();
-      if (json.success) {
-        appendConsole(`-> Publicado en [${topic}]: "${message}"`);
-      }
+      const topic = $('pub-topic').value.trim();
+      const message = $('pub-payload').value;
+      await api('/api/publish', { topic, message });
     }
 
     async function toggleLED() {
       const newState = currentLedState === 'ON' ? 'OFF' : 'ON';
-      const res = await fetch('/api/control', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state: newState })
-      });
-      const json = await res.json();
-      if (json.success) {
-        applyLEDUI(json.state);
-      }
+      const json = await api('/api/control', { state: newState });
+      if (json.success) applyLEDUI(json.state, false);
     }
 
-    function applyLEDUI(state) {
+    function applyLEDUI(state, confirmado) {
       currentLedState = state;
-      const btn = document.getElementById('btn-toggle');
-      const text = document.getElementById('led-state-text');
-      const bulb = document.getElementById('bulb-box');
-      const badge = document.getElementById('node-led-badge');
-      const dot = document.getElementById('hdr-led-dot');
+      const btn = $('btn-toggle');
+      const bulb = $('bulb-box');
+      const badge = $('node-led-badge');
+      const dot = $('hdr-led-dot');
 
-      text.innerText = state;
+      $('led-state-text').innerText = state;
+      $('led-confirm-text').innerText = confirmado ? '✔ Confirmado por el ESP32' : 'Orden enviada a casa/led';
       if (state === 'ON') {
         btn.className = 'btn-gowayki btn-gowayki-off';
         btn.innerText = 'APAGAR LED (GPIO 23)';
@@ -640,50 +673,63 @@ UTF-8">
       }
     }
 
-    function appendConsole(str) {
-      const box = document.getElementById('console-monitor');
-      const time = new Date().toLocaleTimeString();
-      box.innerHTML += `\n[${time}] ${str}`;
+    function applyState(d) {
+      updateDialGauge(d.potenciometro);
+      $('smoke-val-num').innerText = d.humo;
+      $('mq-sensor-module').classList.toggle('active', d.humo > 300);
+      $('alumno-val').innerText = d.alumno;
+      $('last-seen-val').innerText = d.lastSeen;
+      $('esp-status-text').innerText = d.espStatus;
+      $('wifi-chip').className = 'wifi-status-chip ' + (d.espStatus === 'ONLINE' ? 'online' : 'offline');
+      applyLEDUI(d.ledState, d.ledConfirmado);
+    }
+
+    // Los mensajes se insertan como texto: un payload MQTT nunca se interpreta como HTML
+    function appendConsole(kind, str) {
+      const box = $('console-monitor');
+      const line = document.createElement('div');
+      line.className = 'log-' + kind;
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${str}`;
+      box.appendChild(line);
+      while (box.childElementCount > 300) box.firstElementChild.remove();
       box.scrollTop = box.scrollHeight;
     }
 
     function clearConsole() {
-      document.getElementById('console-monitor').innerHTML = '// Terminal limpiado...';
+      $('console-monitor').replaceChildren();
+      appendConsole('sys', '// Terminal limpiado...');
     }
 
-    updateDialGauge(<%= data.potenciometro %>, 0);
+    renderTopics(topics);
+    applyState(<%- JSON.stringify(data).replace(/</g, '\\u003c') %>);
 
-    let lastLogCount = 0;
-    setInterval(async () => {
-      try {
-        const res = await fetch('/api/sensor');
-        const data = await res.json();
-
-        updateDialGauge(data.potenciometro, 0);
-        document.getElementById('smoke-val-num').innerText = data.humo;
-        const mqModule = document.getElementById('mq-sensor-module');
-        if (data.humo > 300) mqModule.classList.add('active'); else mqModule.classList.remove('active');
-
-        document.getElementById('alumno-val').innerText = data.alumno;
-        document.getElementById('last-seen-val').innerText = data.lastSeen;
-        document.getElementById('esp-status-text').innerText = data.espStatus;
-
-        const wifiChip = document.getElementById('wifi-chip');
-        if (data.espStatus === 'ONLINE') wifiChip.className = 'wifi-status-chip online';
-        else wifiChip.className = 'wifi-status-chip offline';
-
-        applyLEDUI(data.ledState);
-
-        if (data.recentLogs && data.recentLogs.length > lastLogCount) {
-          const newLogs = data.recentLogs.slice(lastLogCount);
-          newLogs.forEach(log => {
-            const arrow = log.type === 'IN' ? '<-' : '->';
-            appendConsole(`${arrow} [${log.topic}]: "${log.message}"`);
-          });
-          lastLogCount = data.recentLogs.length;
-        }
-      } catch (e) {}
-    }, 1000);
+    // Canal en tiempo real con el servidor (WSS cuando la web va por HTTPS)
+    const socket = io();
+    socket.on('connect', () => {
+      const transport = socket.io.engine.transport.name;
+      $('transport-val').innerText = (location.protocol === 'https:' ? 'Seguro ' : '') + (transport === 'websocket' ? 'WebSocket' : 'Polling');
+      socket.io.engine.once('upgrade', (t) => {
+        $('transport-val').innerText = (location.protocol === 'https:' ? 'Seguro ' : '') + (t.name === 'websocket' ? 'WebSocket' : t.name);
+      });
+      appendConsole('sys', `// Canal en tiempo real conectado (${location.protocol === 'https:' ? 'cifrado' : 'sin cifrar'})`);
+    });
+    socket.on('disconnect', () => {
+      $('transport-val').innerText = 'Desconectado';
+      appendConsole('err', '// Canal en tiempo real desconectado. Reintentando...');
+    });
+    socket.on('expired', () => { location.href = '/login'; });
+    socket.on('state', applyState);
+    socket.on('broker', ({ connected }) => {
+      $('broker-val').innerText = connected ? 'Conectada' : 'Reconectando...';
+      $('broker-val').style.color = connected ? 'var(--accent-green)' : 'var(--accent-red)';
+    });
+    socket.on('log', (log) => {
+      if (log.dir === 'IN') {
+        appendConsole('in', `<- [${log.topic}]${log.retained ? ' (retenido)' : ''}: "${log.message}"`);
+      } else {
+        appendConsole('out', `-> Publicado en [${log.topic}]: "${log.message}"`);
+      }
+    });
   </script>
 </body>
 </html>
