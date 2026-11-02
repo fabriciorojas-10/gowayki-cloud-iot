@@ -114,12 +114,15 @@ Sin esas cabeceras el dashboard también funciona en tiempo real, pero Socket.IO
 
 ### Usuarios de cada integrante
 
+Usuarios MQTT del grupo: `sebastian`, `nicolas`, `leonardo`, `avril` y `sharon`. Se crean todos de una vez (la clave se pide por teclado y no se guarda en el repo):
+
 ```bash
-sudo mosquitto_passwd /etc/mosquitto/passwd <usuario>   # SIN -c (borraría los existentes)
-sudo systemctl restart mosquitto
+sudo bash deploy/crear-usuarios.sh
 ```
 
-Con ese usuario y clave cada integrante entra al dashboard y se conecta desde su PC.
+Para agregar uno suelto: `sudo mosquitto_passwd /etc/mosquitto/passwd <usuario>` (**sin `-c`**, que borraría los existentes) y `sudo systemctl restart mosquitto`.
+
+Con ese usuario y clave cada integrante entra al dashboard y se conecta desde su PC. El ESP32 puede usar cualquiera de ellos en `secrets.h`.
 
 ---
 

@@ -7,8 +7,8 @@
 
 #define MQTT_HOST   "172-214-154-175.sslip.io"
 #define MQTT_PORT   8883
-#define MQTT_USER   "esp32_iot"
-#define MQTT_PASS   "CLAVE_MQTT_DEL_ESP32"
+#define MQTT_USER   "sebastian"
+#define MQTT_PASS   "CLAVE_MQTT"
 
 // Nombre que aparece en "Alumno Registrado" del dashboard.
 // Al arrancar se puede cambiar escribiéndolo en el Monitor Serie.
