@@ -1,268 +1,156 @@
-# 🦊 GoWayki Cloud IoT Enterprise — Azure Platform (`v1.0.0`)
+# 🚀 GoWayki Cloud Hub — Enterprise IoT System
 
-Plataforma de infraestructura IoT desplegada en una máquina virtual Azure con Ubuntu 24.04. Diseñada para supervisar sensores analógicos y controlar actuadores en tiempo real mediante MQTT sobre TLS (MQTTS), con una interfaz web inspirada en Apple
-
----
-
-## 🏗️ Arquitectura de red y seguridad Zero Trust
-
-```text
-[ ESP32 DevKit V1 ] (Campo / Hardware)
-          |
-          | MQTTS - TCP 8883 / TLS / LWT
-          v
-[ Firewall UFW + Fail2ban ]
-          |
-          v
-[ Mosquitto Broker ]
-          |
-          |-- TCP 8883: MQTT sobre TLS para clientes externos
-          |
-          |-- TCP 1883: solo localhost (127.0.0.1)
-          |
-          v
-[ Node.js Backend ]
-[ Express + Sessions + EJS ]
-          |
-          | HTTP local
-          v
-[ Nginx Reverse Proxy ]
-[ HTTPS 443 / Let's Encrypt ]
-          |
-          v
-[ Dashboard Web GoWayki ]
-[ Liquid Glass / AMOLED Dark / Apple Light ]
-```
-
-### Flujo de comunicación
-
-1. La ESP32 se conecta al broker Mosquitto mediante MQTTS en el puerto TCP 8883.
-2. Mosquitto recibe los mensajes y aplica las reglas de autenticación y autorización configuradas.
-3. El backend Node.js consume los tópicos MQTT para actualizar el dashboard y gestionar los actuadores.
-4. Nginx publica la aplicación web mediante HTTPS en el puerto 443.
-5. El mecanismo Last Will and Testament (LWT) permite comunicar el estado `OFFLINE` si la ESP32 pierde inesperadamente su conexión MQTT.
-
-> La arquitectura descrita representa el diseño previsto. La exposición de puertos, las reglas de firewall, el cifrado y el estado de los servicios deben comprobarse directamente en el servidor.
+Plataforma IoT integral desplegada en la nube sobre una arquitectura Linux Debian (Azure VM), que integra telemetría de hardware en tiempo real con **ESP32**, protocolo seguro **MQTTS (Mosquitto Broker)**, un dashboard interactivo en **Node.js/Express + EJS** (diseño AMOLED Liquid Glass / Monokai Dark), comunicación serial entre placas (**UART**) y scripts de automatización en **Python**.
 
 ---
 
-## 🛡️ Auditoría y matriz de mitigación de seguridad
+## 📌 Resumen de Implementación por Retos (Semanas 10 y 11)
 
-| Brecha o vulnerabilidad | Riesgo identificado | Medida de mitigación | Verificación requerida |
+### 🔹 Reto / Ejercicio 1: Dashboard Web y Telemetría MQTTS
+
+**Objetivo:** Monitoreo y control remoto de variables físicas con autenticación de usuarios y canal cifrado SSL/TLS.
+
+**Dónde se implementa:**
+
+- **Dashboard Web (`views/index.ejs`):** Visualización vectorial (gauges) del potenciómetro (%) y sensor de gas MQ-2 (RAW 0–4095), control de actuador LED en tiempo real y métricas del servidor.
+- **Servidor Backend (`server.js`):** API REST (`/api/sensor`, `/api/control`) conectada con un cliente MQTT para transmitir datos al broker Mosquitto por el puerto seguro `8883`.
+- **ESP32 Firmware:** Captura de credenciales por terminal serie, envío continuo de lecturas analógicas y control del relé/LED en GPIO 23.
+
+---
+
+### 🔹 Reto / Ejercicio 2: Suscriptor MQTTS y Puente Serial (ESP32 → Arduino)
+
+**Objetivo:** Recibir comandos del broker MQTTS en el ESP32 y retransmitirlos físicamente por comunicación serial a una segunda placa o terminal.
+
+**Dónde se implementa:**
+
+- **Firmware ESP32:** Configuración del puerto serie secundario `Serial2` (Hardware UART2) mediante GPIO 16 (RX2) y GPIO 17 (TX2).
+- **Función Callback (`callback`):** Al recibir un mensaje en el tópico `casa/mensaje`, procesa el payload, lo imprime en el Monitor Serie USB (115200 baudios) y lo transmite mediante `Serial2.println(message)`.
+- **Consola Web Interactiva:** Módulo desplegable en el dashboard para enviar mensajes MQTT y gestionar suscripciones dinámicas.
+
+---
+
+### 🔹 Reto / Ejercicio 3: Cliente Publicador/Suscriptor Python y Control de Sensores
+
+**Objetivo:** Integrar un cliente externo en Python para monitoreo de datos y comunicación bidireccional.
+
+**Dónde se implementa:**
+
+- **Script de PC (`ejercicio3.py`):** Utiliza `paho-mqtt` con TLS conectado al puerto `8883`, suscrito al tópico `casa/potenciometro` para recibir lecturas e imprimir logs en vivo, publicando mensajes de control periódicos.
+- **Configuración TLS:** El uso de `ssl.CERT_NONE` desactiva la validación del certificado del broker. Debe limitarse a pruebas controladas; en producción se recomienda verificar el certificado TLS.
+- **ESP32 Firmware:** Lee el potenciómetro analógico en GPIO 34, mapea la señal de 0–4095 a 0–100%, imprime los cambios en el Monitor Serie y los publica automáticamente en el broker.
+
+---
+
+## 🛠️ Mapeo de Hardware y Circuito (ESP32 DevKit V1)
+
+| Componente | Pin ESP32 | Tipo / Modo | Descripción / Tópico MQTT |
 |---|---|---|---|
-| MQTT sin cifrado en el puerto 1883 | Exposición de datos y credenciales en redes no confiables | Restringir el listener a `127.0.0.1` si solo lo necesita el backend local | Verificar listeners y puertos publicados |
-| Comunicación de la ESP32 | Interceptación de datos si se utiliza MQTT sin TLS | Configurar MQTTS en el puerto `8883` con validación del certificado del servidor | Probar la cadena de certificados desde el dispositivo |
-| Puertos del servidor | Exposición innecesaria de servicios | Configurar UFW con política de entrada predeterminada `deny` y permitir únicamente los servicios necesarios | Revisar UFW, NSG de Azure y listeners |
-| Acceso SSH | Intentos automatizados de fuerza bruta | Configurar Fail2ban y políticas de autenticación SSH seguras | Revisar la jail `sshd` y sus registros |
-| Acceso web | Interceptación de tráfico HTTP | Publicar la aplicación mediante HTTPS con certificado válido | Verificar certificado, renovación y redirección HTTP a HTTPS |
-| Credenciales | Divulgación de secretos en el código fuente | Usar variables de entorno y archivos protegidos, excluidos de Git | Revisar configuración, permisos e historial del repositorio |
-| Control de actuadores | Acciones no autorizadas sobre dispositivos físicos | Aplicar ACL de MQTT y validar la autorización de cada operación | Probar permisos de publicación y suscripción |
+| Potenciómetro | GPIO 34 (D34) | ADC1_CH6 | 0–100% → `casa/potenciometro` |
+| Detector de Gas MQ-2 | GPIO 35 (D35) | ADC1_CH7 | RAW 0–4095 → `casa/humo` |
+| Actuador LED / Relé | GPIO 23 (D23) | Salida digital | ON/OFF → `casa/led` |
+| UART2 TX | GPIO 17 (TX2) | Serial 9600 baudios | Reenvío de datos a Arduino |
+| UART2 RX | GPIO 16 (RX2) | Serial 9600 baudios | Recepción de datos seriales |
 
-### Política de puertos propuesta
-
-| Puerto | Servicio | Exposición recomendada |
-|---|---|---|
-| TCP 22 | SSH | Restringir por IP cuando sea posible |
-| TCP 80 | HTTP / validación y redirección | Público si se requiere |
-| TCP 443 | Dashboard HTTPS | Público |
-| TCP 8883 | Broker MQTTS | Solo clientes autorizados |
-| TCP 1883 | MQTT sin TLS | Solo `127.0.0.1` si se utiliza localmente |
-
-La política debe aplicarse tanto en UFW como en el Network Security Group (NSG) de Azure. No debe bloquearse SSH antes de comprobar que existe una vía de administración alternativa.
+**Nota eléctrica:** Las entradas del ESP32 operan a 3.3 V. La salida analógica del módulo MQ-2 y las señales UART de placas de 5 V deben adaptarse a niveles compatibles antes de conectarse al ESP32.
 
 ---
 
-## 🔌 Implementación MQTTS para ESP32
-
-Ejemplo de integración mediante Arduino IDE, `WiFiClientSecure` y `PubSubClient`.
-
-### Configuración de conexión
-
-```cpp
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <PubSubClient.h>
-
-const char* ssid = "TU_RED_WIFI";
-const char* wifi_password = "TU_CONTRASENA_WIFI";
-
-const char* mqtt_server = "172-214-154-175.sslip.io";
-const int mqtt_port = 8883;
-
-const char* mqtt_user = "TU_USUARIO_MQTT";
-const char* mqtt_password = "TU_CONTRASENA_MQTT";
-
-WiFiClientSecure espClient;
-PubSubClient client(espClient);
-
-// Certificado raíz CA en formato PEM.
-// Sustituir por la CA que valida el certificado del broker.
-const char* root_ca = R"EOF(
------BEGIN CERTIFICATE-----
-PEGA_AQUI_EL_CERTIFICADO_RAIZ_CA
------END CERTIFICATE-----
-)EOF";
-
-void setup() {
-  Serial.begin(115200);
-
-  WiFi.begin(ssid, wifi_password);
-
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.println("Conectando a Wi-Fi...");
-  }
-
-  Serial.println("Wi-Fi conectado.");
-
-  // Valida el certificado TLS del servidor.
-  espClient.setCACert(root_ca);
-
-  client.setServer(mqtt_server, mqtt_port);
-}
-
-void reconnect() {
-  while (!client.connected()) {
-    // LWT: el broker publica OFFLINE si la sesión
-    // se pierde inesperadamente.
-    bool connected = client.connect(
-      "ESP32_GoWayki",
-      mqtt_user,
-      mqtt_password,
-      "casa/status",
-      1,
-      true,
-      "OFFLINE"
-    );
-
-    if (connected) {
-      client.publish("casa/status", "ONLINE", true);
-      Serial.println("Conectado al broker MQTTS.");
-    } else {
-      Serial.print("Error MQTT, estado: ");
-      Serial.println(client.state());
-      delay(2000);
-    }
-  }
-}
-
-void loop() {
-  if (WiFi.status() != WL_CONNECTED) {
-    return;
-  }
-
-  if (!client.connected()) {
-    reconnect();
-  }
-
-  client.loop();
-}
-```
-
-### Tópicos MQTT
-
-| Tópico | Función | Ejemplo |
-|---|---|---|
-| `casa/potenciometro` | Lectura del sensor analógico | Valor ADC |
-| `casa/led` | Control del actuador | `ON` / `OFF` |
-| `casa/status` | Estado de conexión | `ONLINE` / `OFFLINE` |
-
-**Requisitos de seguridad del firmware:**
-
-- Instalar el certificado raíz CA correcto para el certificado presentado por el broker.
-- No utilizar `setInsecure()` en una implementación de producción, ya que omite la validación del certificado del servidor.
-- No almacenar contraseñas reales en un repositorio público.
-- Configurar ACL en Mosquitto para limitar los tópicos que cada dispositivo puede leer o publicar.
-- Implementar reconexión con espera progresiva y control de errores en una versión de producción.
-
-> El ejemplo requiere completar el certificado CA y configurar las credenciales antes de compilarlo. El hostname debe coincidir con el nombre incluido en el certificado del broker.
-
----
-
-## 🚀 Guía de operación y monitoreo del servidor
-
-### 1. Verificar UFW
-
-```bash
-sudo ufw status numbered
-```
-
-### 2. Verificar Fail2ban
-
-```bash
-sudo fail2ban-client status
-sudo fail2ban-client status sshd
-```
-
-### 3. Verificar Mosquitto
-
-```bash
-sudo systemctl status mosquitto
-sudo journalctl -u mosquitto -n 100 --no-pager
-```
-
-### 4. Verificar Nginx y HTTPS
-
-```bash
-sudo nginx -t
-sudo systemctl status nginx
-sudo certbot certificates
-```
-
-### 5. Verificar el backend Node.js
-
-```bash
-npx pm2 status
-npx pm2 logs iot-web --lines 100
-```
-
-### 6. Comprobar puertos en escucha
-
-```bash
-sudo ss -lntp
-```
-
-Comprobar que el puerto `1883`, si está destinado exclusivamente al backend local, escuche únicamente en `127.0.0.1:1883` y no en todas las interfaces.
-
----
-
-## 📂 Estructura del repositorio
+## 💻 Arquitectura de Software y Terminales
 
 ```text
-iot-dashboard/
-├── public/
-│   └── images/
-│       └── logo.svg
-├── views/
-│   ├── login.ejs
-│   └── index.ejs
-├── server.js
-├── package.json
-└── README.md
+                     GOWAYKI CLOUD HUB
+                             |
+                   AZURE VM / DEBIAN
+                             |
+                   MOSQUITTO MQTTS
+                         TCP 8883
+                             |
+           +-----------------+-----------------+
+           |                 |                 |
+           v                 v                 v
+    DASHBOARD WEB      ESP32 FIRMWARE     PYTHON SCRIPT
+    Node.js/Express     Arduino IDE        ejercicio3.py
+           |                 |                 |
+    - EJS Dashboard    - ADC GPIO 34/35   - Paho MQTT
+    - Gauges 2D/3D     - LED GPIO 23      - Cliente TLS
+    - Digital Twin     - Monitor USB      - Suscriptor
+    - Terminal MQTT    - UART2 TX/RX      - Publicador
+           |                 |
+           v                 v
+    NAVEGADOR WEB       ARDUINO / PLACA 2
+                       Serial2 - 9600 baud
 ```
 
-La estructura representa los componentes principales de la aplicación; los archivos adicionales pueden variar según la configuración del proyecto.
+---
+
+## 📡 Tópicos MQTT
+
+| Tópico | Función |
+|---|---|
+| `casa/potenciometro` | Publicación del porcentaje del potenciómetro |
+| `casa/humo` | Publicación de la lectura analógica del MQ-2 |
+| `casa/led` | Control o estado del LED/relé |
+| `casa/mensaje` | Mensajería MQTT hacia el ESP32 y UART2 |
 
 ---
 
-## 🎨 Características de la interfaz UI/UX
+## 🚀 Guía de Ejecución
 
-- **Apple Liquid Glass:** superficies translúcidas, bordes suaves y desenfoque visual.
-- **AMOLED Dark Mode:** fondo oscuro con énfasis en el contraste.
-- **Apple Light Mode:** alternativa visual clara.
-- **Selector dinámico de tema:** persistencia de preferencias mediante `localStorage`.
-- **Digital Twin:** representación vectorial 2D de la ESP32.
-- **Monitorización MQTT:** visualización de sensores y estado de conexión.
-- **Control de actuadores:** envío de comandos mediante tópicos MQTT autorizados.
+### 1. Iniciar el servidor web (Azure VM)
+
+```bash
+cd ~/iot-dashboard
+npm install
+pm2 restart server
+```
+
+> El comando `pm2 restart server` presupone que el proceso se registró con el nombre `server`. Verificar primero mediante `pm2 list`. Para el arranque inicial se puede utilizar `pm2 start server.js --name server`.
+
+### 2. Ejecutar el script cliente Python (PC local)
+
+En Ubuntu:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install paho-mqtt
+python ejercicio3.py
+```
+
+En Windows PowerShell:
+
+```powershell
+py -m pip install paho-mqtt
+py ejercicio3.py
+```
+
+### 3. Cargar firmware en ESP32
+
+1. Abrir el proyecto correspondiente en Arduino IDE.
+2. Seleccionar la placa **ESP32 Dev Module**.
+3. Seleccionar el puerto USB correspondiente.
+4. Compilar y cargar el firmware.
+5. Abrir el Monitor Serie a **115200 baudios**.
+6. Ingresar los datos solicitados por el firmware durante el arranque.
+7. Verificar la conexión al broker y la publicación de los sensores.
 
 ---
 
-## 👨‍💻 Autoría
+## 🔐 Seguridad y Recomendaciones
 
-**Desarrollado por:** Fabricio Sebastian Rojas Agüero
+- Utilizar TLS para las conexiones MQTT por el puerto `8883`.
+- Verificar certificados TLS válidos cuando se despliegue en producción.
+- Mantener contraseñas, tokens y claves privadas fuera del repositorio.
+- Restringir puertos y accesos mediante firewall.
+- Validar los comandos recibidos antes de accionar los dispositivos.
+- Configurar permisos mínimos para los clientes MQTT.
 
-**Institución:** Tecsup — Arequipa, Perú
+---
 
-**Proyecto:** GoWayki Cloud IoT Enterprise
+## 👨‍💻 Autor
 
-**Versión documentada:** `v1.0.0`
+**Fabricio Sebastian Rojas Agüero**  
+**Tecsup — 2026**
+
+Proyecto académico de integración IoT, servicios cloud, comunicación MQTT segura y sistemas embebidos.
