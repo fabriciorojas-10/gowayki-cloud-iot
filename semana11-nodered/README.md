@@ -1,0 +1,60 @@
+# Semana 11 — Node-RED y HTTP Request ("IoT-Core")
+
+Node-RED corre en la misma VM que Mosquitto y el dashboard de la semana 10 (`172-214-154-175.sslip.io`), y usa los mismos usuarios MQTT del grupo.
+
+| Archivo | Para qué |
+|---|---|
+| `deploy/activar-adminauth.sh` | Activa el login del editor (adminAuth) para los 5 integrantes, con la clave cifrada |
+| `flows-semana11.json` | Flujos de los Retos 2 y 3, listos para importar |
+| `web/luces.html` | Página web (también va incluida en el flujo, servida en `/luces`) |
+| `firmware/nodered_esp32/` | Firmware ESP32: potenciómetro (GPIO 34) + LED 1 (GPIO 23) + LED 2 (GPIO 22) |
+
+## Arquitectura
+
+```text
+Navegador ──HTTP GET──► Node-RED :1880 ──MQTTS 8883──► Mosquitto ──► ESP32
+  /luces                 /api/luces                       casa/led, casa/led2
+                         /api/luces/cambiar              ◄── casa/potenciometro, casa/+/estado
+```
+
+## Tópicos
+
+| Tópico | Sentido | Valor |
+|---|---|---|
+| `casa/led` / `casa/led2` | Node-RED → ESP32 | `ON` / `OFF` (retenido) |
+| `casa/led/estado` / `casa/led2/estado` | ESP32 → Node-RED | estado real del LED |
+| `casa/potenciometro` | ESP32 → Node-RED | 0–100 % cada 500 ms |
+| `casa/status` | ESP32 | `ONLINE` / `OFFLINE` (Last Will) |
+
+## API REST
+
+| Petición | Respuesta |
+|---|---|
+| `GET /api/luces` | `{"led1":"ON","led2":"OFF","potenciometro":48,"esp32":"ONLINE","actualizado":"..."}` |
+| `GET /api/luces/cambiar?led=1&estado=ON` | `{"ok":true,"led":1,"estado":"ON","topic":"casa/led"}` y publica la orden por MQTT |
+| `GET /luces` | Página web de control |
+
+## Reto 1 — Node-RED persistente con PM2 y adminAuth
+
+```bash
+sudo npm install -g --unsafe-perm node-red
+pm2 start "$(which node-red)" --name nodered
+pm2 save
+pm2 startup          # copiar y ejecutar la línea "sudo env PATH=..." que imprime
+```
+
+```bash
+echo "tecsup2026" | bash deploy/activar-adminauth.sh
+pm2 restart nodered
+pm2 status
+pm2 logs nodered --lines 20 --nostream
+```
+
+Abrir el puerto 1880 en el firewall de Azure (y `sudo ufw allow 1880/tcp` si UFW está activo).
+
+## Retos 2 y 3 — Importar los flujos
+
+1. `http://172-214-154-175.sslip.io:1880` → iniciar sesión.
+2. Menú ☰ → **Import** → **select a file to import** → `flows-semana11.json` → **Import**.
+3. Doble clic en un nodo MQTT → lápiz junto a **Bróker de la clase (MQTTS)** → pestaña **Security** → usuario y clave MQTT → **Update**.
+4. **Deploy**.
