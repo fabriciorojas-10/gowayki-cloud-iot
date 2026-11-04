@@ -1,16 +1,17 @@
 /*
- * GoWayki Cloud Hub — Firmware ESP32 DevKit V1
+ * GoWayki Cloud Hub — Firmware ESP32 DevKit V1 (sirve para la semana 10 y la semana 11)
  *
  * - Potenciómetro  GPIO 34 -> casa/potenciometro (0-100 %)
  * - Sensor MQ-2    GPIO 35 -> casa/humo (RAW 0-4095)
- * - LED / Relé     GPIO 23 <- casa/led (ON/OFF), confirma en casa/led/estado
+ * - LED 1 / Relé   GPIO 23 <- casa/led  (ON/OFF), confirma en casa/led/estado
+ * - LED 2          GPIO 22 <- casa/led2 (ON/OFF), confirma en casa/led2/estado  (semana 11)
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
  *
  * Conexión MQTTS (TLS) al puerto 8883, verificando el certificado del bróker.
  * Librería necesaria: PubSubClient (Nick O'Leary) desde el Gestor de Librerías.
- * Antes de compilar: copiar secrets.example.h como secrets.h y completarlo.
+ * secrets.h ya trae el Wi-Fi y el usuario MQTT del grupo.
  */
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -24,6 +25,7 @@
 const int PIN_POT  = 34;
 const int PIN_MQ2  = 35;
 const int PIN_LED  = 23;
+const int PIN_LED2 = 22;
 const int PIN_RX2  = 16;
 const int PIN_TX2  = 17;
 
@@ -31,6 +33,8 @@ const char* T_POT     = "casa/potenciometro";
 const char* T_HUMO    = "casa/humo";
 const char* T_LED     = "casa/led";
 const char* T_LED_EST = "casa/led/estado";
+const char* T_LED2     = "casa/led2";
+const char* T_LED2_EST = "casa/led2/estado";
 const char* T_STATUS  = "casa/status";
 const char* T_ALUMNO  = "casa/alumno";
 const char* T_MENSAJE = "casa/mensaje";
@@ -41,7 +45,6 @@ PubSubClient mqtt(net);
 
 String alumno = ALUMNO;
 String lineaUart;
-bool ledOn = false;
 int ultimoPct = -1;
 unsigned long tPot = 0, tHumo = 0, tPotForzado = 0;
 
@@ -51,11 +54,12 @@ int leerAdc(int pin) {
   return suma / 8;
 }
 
-void aplicarLed(bool on) {
-  ledOn = on;
-  digitalWrite(PIN_LED, (on != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
-  mqtt.publish(T_LED_EST, on ? "ON" : "OFF", true);
-  Serial.printf("[LED] GPIO %d -> %s\n", PIN_LED, on ? "ON" : "OFF");
+// n = 1 (GPIO 23) o 2 (GPIO 22)
+void aplicarLed(int n, bool on) {
+  int pin = (n == 1) ? PIN_LED : PIN_LED2;
+  digitalWrite(pin, (on != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
+  mqtt.publish(n == 1 ? T_LED_EST : T_LED2_EST, on ? "ON" : "OFF", true);
+  Serial.printf("[LED %d] GPIO %d -> %s\n", n, pin, on ? "ON" : "OFF");
 }
 
 void callback(char* topic, byte* payload, unsigned int len) {
@@ -63,8 +67,10 @@ void callback(char* topic, byte* payload, unsigned int len) {
   for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
   msg.trim();
 
-  if (strcmp(topic, T_LED) == 0) {
-    if (msg == "ON" || msg == "OFF") aplicarLed(msg == "ON");
+  if (strcmp(topic, T_LED) == 0 || strcmp(topic, T_LED2) == 0) {
+    msg.toUpperCase();
+    int n = (strcmp(topic, T_LED) == 0) ? 1 : 2;
+    if (msg == "ON" || msg == "OFF") aplicarLed(n, msg == "ON");
   } else if (strcmp(topic, T_MENSAJE) == 0) {
     Serial.printf("[MQTT] casa/mensaje: %s\n", msg.c_str());
     Serial2.println(msg);  // reenvío a la segunda placa por UART2
@@ -89,6 +95,7 @@ void conectarMQTT() {
       mqtt.publish(T_STATUS, "ONLINE", true);
       mqtt.publish(T_ALUMNO, alumno.c_str(), true);
       mqtt.subscribe(T_LED, 1);
+      mqtt.subscribe(T_LED2, 1);
       mqtt.subscribe(T_MENSAJE, 1);
       ultimoPct = -1;  // fuerza a publicar la lectura actual
     } else {
@@ -120,7 +127,9 @@ void setup() {
   Serial.begin(115200);
   Serial2.begin(9600, SERIAL_8N1, PIN_RX2, PIN_TX2);
   pinMode(PIN_LED, OUTPUT);
-  digitalWrite(PIN_LED, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);  // arranca apagado
+  pinMode(PIN_LED2, OUTPUT);
+  digitalWrite(PIN_LED, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);   // arrancan apagados
+  digitalWrite(PIN_LED2, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);
   analogReadResolution(12);
 
   pedirAlumno();
