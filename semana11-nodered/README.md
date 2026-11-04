@@ -58,3 +58,19 @@ Abrir el puerto 1880 en el firewall de Azure (y `sudo ufw allow 1880/tcp` si UFW
 2. Menú ☰ → **Import** → **select a file to import** → `flows-semana11.json` → **Import**.
 3. Doble clic en un nodo MQTT → lápiz junto a **Bróker de la clase (MQTTS)** → pestaña **Security** → usuario y clave MQTT → **Update**.
 4. **Deploy**.
+
+## Espacio de cada integrante
+
+Cada integrante importa **su propio archivo** de `flows-integrantes/` y trabaja en su pestaña:
+
+| Integrante | Archivo | API | Página |
+|---|---|---|---|
+| Sebastian | `flows-sebastian.json` | `/sebastian/api/luces` | `/sebastian/luces` |
+| Nicolás | `flows-nicolas.json` | `/nicolas/api/luces` | `/nicolas/luces` |
+| Leonardo | `flows-leonardo.json` | `/leonardo/api/luces` | `/leonardo/luces` |
+| Avril | `flows-avril.json` | `/avril/api/luces` | `/avril/luces` |
+| Sharon | `flows-sharon.json` | `/sharon/api/luces` | `/sharon/luces` |
+
+Cada pestaña tiene su propio bróker (conectado con el usuario MQTT del integrante), los botones del Reto 2, el debug del potenciómetro, la API REST y la página del Reto 3. Todos controlan el mismo ESP32 (`casa/led`, `casa/led2`).
+
+Pasos: entrar con su usuario → ☰ Import → su archivo → abrir su pestaña → doble clic en un nodo MQTT → lápiz del bróker → Security: su usuario y `tecsup2026` → Update → Done → **Deploy**. Hacer Deploy de a uno.

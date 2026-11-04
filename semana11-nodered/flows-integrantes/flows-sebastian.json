@@ -1,0 +1,689 @@
+[
+  {
+    "id": "tab_sebastian",
+    "type": "tab",
+    "label": "Semana 11 - Sebastian",
+    "disabled": false,
+    "info": "Espacio de trabajo de Sebastian: Reto 2 (MQTT con ESP32) y Reto 3 (API REST /sebastian/api/luces y página /sebastian/luces)."
+  },
+  {
+    "id": "broker_sebastian",
+    "type": "mqtt-broker",
+    "name": "Bróker MQTTS (sebastian)",
+    "broker": "172-214-154-175.sslip.io",
+    "port": "8883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": "",
+    "z": "tab_sebastian"
+  },
+  {
+    "id": "sebastian_c2a",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 2 · CONTROL: órdenes a los LEDs del ESP32",
+    "info": "",
+    "x": 200,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "sebastian_inj_led_1_on",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 1 ON",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "ON",
+    "payloadType": "str",
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "sebastian_out_led1"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_inj_led_1_off",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 1 OFF",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "OFF",
+    "payloadType": "str",
+    "x": 130,
+    "y": 140,
+    "wires": [
+      [
+        "sebastian_out_led1"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_out_led1",
+    "type": "mqtt out",
+    "z": "tab_sebastian",
+    "name": "casa/led (GPIO 23)",
+    "topic": "casa/led",
+    "qos": "1",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 380,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "sebastian_inj_led_2_on",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 2 ON",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "ON",
+    "payloadType": "str",
+    "x": 130,
+    "y": 200,
+    "wires": [
+      [
+        "sebastian_out_led2"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_inj_led_2_off",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 2 OFF",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "OFF",
+    "payloadType": "str",
+    "x": 130,
+    "y": 240,
+    "wires": [
+      [
+        "sebastian_out_led2"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_out_led2",
+    "type": "mqtt out",
+    "z": "tab_sebastian",
+    "name": "casa/led2 (GPIO 22)",
+    "topic": "casa/led2",
+    "qos": "1",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 380,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "sebastian_c2b",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 2 · TELEMETRÍA: lecturas que publica el ESP32",
+    "info": "",
+    "x": 210,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "sebastian_in_pot",
+    "type": "mqtt in",
+    "z": "tab_sebastian",
+    "name": "casa/potenciometro",
+    "topic": "casa/potenciometro",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "broker_sebastian",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 340,
+    "wires": [
+      [
+        "sebastian_dbg_pot"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_dbg_pot",
+    "type": "debug",
+    "z": "tab_sebastian",
+    "name": "Potenciómetro (%)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 420,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "sebastian_in_estados",
+    "type": "mqtt in",
+    "z": "tab_sebastian",
+    "name": "Confirmación de LEDs",
+    "topic": "casa/+/estado",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "broker_sebastian",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 400,
+    "wires": [
+      [
+        "sebastian_dbg_estados"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_dbg_estados",
+    "type": "debug",
+    "z": "tab_sebastian",
+    "name": "Estado real de los LEDs",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 420,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "sebastian_c3a",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 3 · 1) MQTT -> memoria: último estado de LEDs y potenciómetro",
+    "info": "",
+    "x": 230,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "id": "sebastian_in_todo",
+    "type": "mqtt in",
+    "z": "tab_sebastian",
+    "name": "casa/#",
+    "topic": "casa/#",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "broker_sebastian",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 560,
+    "wires": [
+      [
+        "sebastian_fn_guardar"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_fn_guardar",
+    "type": "function",
+    "z": "tab_sebastian",
+    "name": "Guardar estado",
+    "func": "// Guarda en memoria (contexto del flujo) el último valor de cada tópico\nconst e = flow.get('estado') || { led1: 'OFF', led2: 'OFF', potenciometro: null, esp32: 'OFFLINE', actualizado: null };\nconst v = String(msg.payload).trim();\n\nswitch (msg.topic) {\n    case 'casa/led':\n    case 'casa/led/estado':  e.led1 = v; break;\n    case 'casa/led2':\n    case 'casa/led2/estado': e.led2 = v; break;\n    case 'casa/potenciometro': e.potenciometro = Number(v); break;\n    case 'casa/status': e.esp32 = v; break;\n    default: return null;\n}\ne.actualizado = new Date().toISOString();\nflow.set('estado', e);\nnode.status({ fill: 'green', shape: 'dot', text: `LED1 ${e.led1} · LED2 ${e.led2} · POT ${e.potenciometro ?? '-'}%` });\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 560,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "sebastian_c3b",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 3 · 2) API REST: GET /sebastian/api/luces (consulta)",
+    "info": "",
+    "x": 220,
+    "y": 620,
+    "wires": []
+  },
+  {
+    "id": "sebastian_http_luces",
+    "type": "http in",
+    "z": "tab_sebastian",
+    "name": "GET /sebastian/api/luces",
+    "url": "/sebastian/api/luces",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 660,
+    "wires": [
+      [
+        "sebastian_fn_leer"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_fn_leer",
+    "type": "function",
+    "z": "tab_sebastian",
+    "name": "Leer estado",
+    "func": "// GET /api/luces -> estado actual que llegó por MQTT\nmsg.payload = flow.get('estado') || { led1: 'OFF', led2: 'OFF', potenciometro: null, esp32: 'OFFLINE', actualizado: null };\nmsg.headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 660,
+    "wires": [
+      [
+        "sebastian_resp_luces"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_resp_luces",
+    "type": "http response",
+    "z": "tab_sebastian",
+    "name": "JSON",
+    "statusCode": "",
+    "headers": {},
+    "x": 560,
+    "y": 660,
+    "wires": []
+  },
+  {
+    "id": "sebastian_c3c",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 3 · 3) API REST: GET /sebastian/api/luces/cambiar?led=1&estado=ON (control)",
+    "info": "",
+    "x": 260,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "sebastian_http_cambiar",
+    "type": "http in",
+    "z": "tab_sebastian",
+    "name": "GET /sebastian/api/luces/cambiar",
+    "url": "/sebastian/api/luces/cambiar",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 170,
+    "y": 760,
+    "wires": [
+      [
+        "sebastian_fn_validar"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_fn_validar",
+    "type": "function",
+    "z": "tab_sebastian",
+    "name": "Validar orden",
+    "func": "// GET /api/luces/cambiar?led=1&estado=ON\nconst led = String(msg.req.query.led || '');\nconst estado = String(msg.req.query.estado || '').toUpperCase();\nconst topicos = { '1': 'casa/led', '2': 'casa/led2' };\nmsg.headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };\n\nif (!topicos[led] || !['ON', 'OFF'].includes(estado)) {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: 'Usa ?led=1|2&estado=ON|OFF' };\n    return [null, msg];\n}\n\n// Salida 1: orden MQTT para el ESP32 (retenida, para que la reciba aunque se reconecte)\nconst orden = { topic: topicos[led], payload: estado, qos: 1, retain: true };\n\n// Salida 2: respuesta HTTP para la página web\nmsg.payload = { ok: true, led: Number(led), estado, topic: topicos[led] };\nreturn [orden, msg];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 760,
+    "wires": [
+      [
+        "sebastian_out_api"
+      ],
+      [
+        "sebastian_resp_cambiar"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_out_api",
+    "type": "mqtt out",
+    "z": "tab_sebastian",
+    "name": "Orden al ESP32",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 620,
+    "y": 740,
+    "wires": []
+  },
+  {
+    "id": "sebastian_resp_cambiar",
+    "type": "http response",
+    "z": "tab_sebastian",
+    "name": "JSON",
+    "statusCode": "",
+    "headers": {},
+    "x": 610,
+    "y": 780,
+    "wires": []
+  },
+  {
+    "id": "sebastian_c3d",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 3 · 4) Página web: GET /sebastian/luces",
+    "info": "",
+    "x": 200,
+    "y": 840,
+    "wires": []
+  },
+  {
+    "id": "sebastian_http_pagina",
+    "type": "http in",
+    "z": "tab_sebastian",
+    "name": "GET /sebastian/luces",
+    "url": "/sebastian/luces",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 130,
+    "y": 880,
+    "wires": [
+      [
+        "sebastian_tpl_pagina"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_tpl_pagina",
+    "type": "template",
+    "z": "tab_sebastian",
+    "name": "Página HTML",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>IoT-Core · Sebastian</title>\n  <style>\n    * { box-sizing: border-box; font-family: system-ui, \"Segoe UI\", sans-serif; }\n    body { margin: 0; min-height: 100vh; background: #0b0d12; color: #f1f5f9; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }\n    h1 { margin: 0 0 4px; font-size: 1.6rem; }\n    .sub { color: #94a3b8; margin-bottom: 28px; font-size: .9rem; }\n    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; width: 100%; max-width: 820px; }\n    .card { background: #141821; border: 1px solid #222a38; border-radius: 16px; padding: 24px; text-align: center; }\n    .card h2 { margin: 0 0 4px; font-size: 1rem; color: #cbd5e1; }\n    .pin { font-family: monospace; font-size: .75rem; color: #ff8a3d; }\n    .bulb { width: 84px; height: 84px; border-radius: 50%; margin: 18px auto; background: #1f2633; border: 2px solid #2c3546; transition: .3s; }\n    .bulb.on { background: #facc15; border-color: #fde047; box-shadow: 0 0 40px #facc15aa; }\n    .estado { font-family: monospace; font-size: 1.1rem; margin-bottom: 14px; }\n    .btns { display: flex; gap: 10px; }\n    button { flex: 1; padding: 12px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: .95rem; }\n    .b-on { background: #22c55e; color: #052e12; }\n    .b-off { background: #334155; color: #e2e8f0; }\n    button:disabled { opacity: .5; cursor: wait; }\n    .pot { font-size: 2.6rem; font-weight: 800; font-family: monospace; margin: 22px 0 10px; }\n    .bar { height: 10px; background: #1f2633; border-radius: 6px; overflow: hidden; }\n    .bar div { height: 100%; width: 0; background: linear-gradient(90deg, #ff6b00, #38bdf8); transition: width .3s; }\n    .meta { margin-top: 26px; font-family: monospace; font-size: .8rem; color: #64748b; text-align: center; line-height: 1.6; }\n    .ok { color: #22c55e; } .bad { color: #ef4444; }\n  </style>\n</head>\n<body>\n  <h1>IoT-Core · Control de luces · Sebastian</h1>\n  <div class=\"sub\">Página web → API REST de Node-RED → MQTT → ESP32</div>\n\n  <div class=\"grid\">\n    <div class=\"card\" id=\"card-1\">\n      <h2>LED 1</h2><div class=\"pin\">GPIO 23 · casa/led</div>\n      <div class=\"bulb\"></div>\n      <div class=\"estado\">—</div>\n      <div class=\"btns\">\n        <button class=\"b-on\" onclick=\"cambiar(1, 'ON')\">Encender</button>\n        <button class=\"b-off\" onclick=\"cambiar(1, 'OFF')\">Apagar</button>\n      </div>\n    </div>\n    <div class=\"card\" id=\"card-2\">\n      <h2>LED 2</h2><div class=\"pin\">GPIO 22 · casa/led2</div>\n      <div class=\"bulb\"></div>\n      <div class=\"estado\">—</div>\n      <div class=\"btns\">\n        <button class=\"b-on\" onclick=\"cambiar(2, 'ON')\">Encender</button>\n        <button class=\"b-off\" onclick=\"cambiar(2, 'OFF')\">Apagar</button>\n      </div>\n    </div>\n    <div class=\"card\">\n      <h2>Potenciómetro</h2><div class=\"pin\">GPIO 34 · casa/potenciometro</div>\n      <div class=\"pot\" id=\"pot\">--%</div>\n      <div class=\"bar\"><div id=\"pot-bar\"></div></div>\n    </div>\n  </div>\n\n  <div class=\"meta\">\n    ESP32: <span id=\"esp\">—</span> · API: <span id=\"api\">—</span><br>\n    Última actualización MQTT: <span id=\"upd\">—</span>\n  </div>\n\n  <script>\n    // Base de la API: la misma dirección desde donde se abrió la página (Node-RED)\n    const API = '/sebastian/api/luces';\n    const $ = (id) => document.getElementById(id);\n\n    function pintarLed(n, estado) {\n      const card = $('card-' + n);\n      card.querySelector('.bulb').classList.toggle('on', estado === 'ON');\n      card.querySelector('.estado').textContent = estado || '—';\n    }\n\n    async function consultar() {\n      try {\n        const res = await fetch(API, { cache: 'no-store' });\n        const d = await res.json();\n        pintarLed(1, d.led1);\n        pintarLed(2, d.led2);\n        const pct = d.potenciometro ?? 0;\n        $('pot').textContent = d.potenciometro == null ? '--%' : pct + '%';\n        $('pot-bar').style.width = pct + '%';\n        $('esp').textContent = d.esp32;\n        $('esp').className = d.esp32 === 'ONLINE' ? 'ok' : 'bad';\n        $('upd').textContent = d.actualizado ? new Date(d.actualizado).toLocaleTimeString() : '—';\n        $('api').textContent = 'GET ' + API + ' → ' + res.status;\n        $('api').className = 'ok';\n      } catch (e) {\n        $('api').textContent = 'sin respuesta';\n        $('api').className = 'bad';\n      }\n    }\n\n    async function cambiar(led, estado) {\n      document.querySelectorAll('button').forEach((b) => (b.disabled = true));\n      try {\n        await fetch(`${API}/cambiar?led=${led}&estado=${estado}`, { cache: 'no-store' });\n        await consultar();\n      } finally {\n        document.querySelectorAll('button').forEach((b) => (b.disabled = false));\n      }\n    }\n\n    consultar();\n    setInterval(consultar, 1000);\n  </script>\n</body>\n</html>\n",
+    "output": "str",
+    "x": 320,
+    "y": 880,
+    "wires": [
+      [
+        "sebastian_resp_pagina"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_resp_pagina",
+    "type": "http response",
+    "z": "tab_sebastian",
+    "name": "HTML",
+    "statusCode": "",
+    "headers": {},
+    "x": 490,
+    "y": 880,
+    "wires": []
+  },
+  {
+    "id": "sebastian_c3e",
+    "type": "comment",
+    "z": "tab_sebastian",
+    "name": "RETO 3 · 5) Cliente HTTP Request: Node-RED consume su propia API",
+    "info": "",
+    "x": 250,
+    "y": 940,
+    "wires": []
+  },
+  {
+    "id": "sebastian_inj_h1on",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 1 ON (HTTP)",
+    "props": [
+      {
+        "p": "url",
+        "v": "http://127.0.0.1:1880/sebastian/api/luces/cambiar?led=1&estado=ON",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 150,
+    "y": 980,
+    "wires": [
+      [
+        "sebastian_req"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_inj_h1off",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 1 OFF (HTTP)",
+    "props": [
+      {
+        "p": "url",
+        "v": "http://127.0.0.1:1880/sebastian/api/luces/cambiar?led=1&estado=OFF",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 150,
+    "y": 1020,
+    "wires": [
+      [
+        "sebastian_req"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_inj_h2on",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 2 ON (HTTP)",
+    "props": [
+      {
+        "p": "url",
+        "v": "http://127.0.0.1:1880/sebastian/api/luces/cambiar?led=2&estado=ON",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 150,
+    "y": 1060,
+    "wires": [
+      [
+        "sebastian_req"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_inj_h2off",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "LED 2 OFF (HTTP)",
+    "props": [
+      {
+        "p": "url",
+        "v": "http://127.0.0.1:1880/sebastian/api/luces/cambiar?led=2&estado=OFF",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 150,
+    "y": 1100,
+    "wires": [
+      [
+        "sebastian_req"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_inj_hget",
+    "type": "inject",
+    "z": "tab_sebastian",
+    "name": "Consultar /api/luces",
+    "props": [
+      {
+        "p": "url",
+        "v": "http://127.0.0.1:1880/sebastian/api/luces",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 150,
+    "y": 1140,
+    "wires": [
+      [
+        "sebastian_req"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_req",
+    "type": "http request",
+    "z": "tab_sebastian",
+    "name": "HTTP Request",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 400,
+    "y": 1060,
+    "wires": [
+      [
+        "sebastian_dbg_req"
+      ]
+    ]
+  },
+  {
+    "id": "sebastian_dbg_req",
+    "type": "debug",
+    "z": "tab_sebastian",
+    "name": "Respuesta de la API",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 600,
+    "y": 1060,
+    "wires": []
+  }
+]
