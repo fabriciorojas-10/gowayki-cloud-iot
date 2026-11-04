@@ -184,6 +184,13 @@ setInterval(() => {
   }
 }, 60 * 1000).unref();
 
+// Espacio propio por integrante: sharon.<dominio> solo admite al usuario sharon.
+const ESPACIOS = (process.env.ESPACIOS || 'sebastian,nicolas,leonardo,avril,sharon').split(',').map((u) => u.trim());
+function espacioDe(req) {
+  const sub = String(req.hostname || '').split('.')[0].toLowerCase();
+  return ESPACIOS.includes(sub) ? sub : null;
+}
+
 function requireAuth(req, res, next) {
   const link = req.session && req.session.user && links.get(req.sessionID);
   if (link) {
@@ -197,27 +204,30 @@ function requireAuth(req, res, next) {
 
 app.get('/login', (req, res) => {
   if (req.session.user && links.has(req.sessionID)) return res.redirect('/');
-  res.render('login', { error: null });
+  res.render('login', { error: null, espacio: espacioDe(req) });
 });
 
 // El login valida las credenciales contra el propio Mosquitto
 app.post('/login', async (req, res) => {
+  const espacio = espacioDe(req);
   const user = (req.body.username || '').trim();
   const pass = req.body.password || '';
-  if (!user || !pass) return res.render('login', { error: 'Ingresa tu usuario y clave MQTT.' });
+  const fallo = (error) => res.render('login', { error, espacio });
+  if (!user || !pass) return fallo('Ingresa tu usuario y clave MQTT.');
+  if (espacio && user !== espacio) return fallo(`Este es el espacio de ${espacio}. Entra con tu propio subdominio.`);
 
   try {
     const client = await connectBroker(user, pass);
     req.session.regenerate((err) => {
-      if (err) { client.end(true); return res.render('login', { error: 'Error de sesión.' }); }
+      if (err) { client.end(true); return fallo('Error de sesión.'); }
       req.session.user = user;
       createLink(req.sessionID, user, client);
-      console.log(`[LOGIN OK] ${user} conectado al bróker desde ${req.ip}`);
+      console.log(`[LOGIN OK] ${user} conectado al bróker desde ${req.ip} (${req.hostname})`);
       res.redirect('/');
     });
   } catch (err) {
     console.warn(`[LOGIN FAIL] ${user} desde ${req.ip}: ${err.message}`);
-    res.render('login', { error: err.message });
+    fallo(err.message);
   }
 });
 
@@ -231,6 +241,7 @@ app.get('/', requireAuth, (req, res) => {
   res.render('index', {
     data: { ...req.link.state, subscribedTopics: req.link.topics },
     user: req.link.user,
+    host: req.hostname,
     broker: { host: broker.hostname, port: broker.port || (broker.protocol === 'mqtts:' ? 8883 : 1883), tls: broker.protocol === 'mqtts:' }
   });
 });

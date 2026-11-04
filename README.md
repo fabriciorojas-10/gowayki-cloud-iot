@@ -126,6 +126,27 @@ Con ese usuario y clave cada integrante entra al dashboard y se conecta desde su
 
 ---
 
+## 🌐 Espacio propio por integrante (subdominios HTTPS)
+
+Cada integrante tiene su subdominio, con su propio certificado de Let's Encrypt. En su subdominio solo puede entrar ese usuario:
+
+| Integrante | Espacio |
+|---|---|
+| Sebastian | `https://sebastian.172-214-154-175.sslip.io` |
+| Nicolás | `https://nicolas.172-214-154-175.sslip.io` |
+| Leonardo | `https://leonardo.172-214-154-175.sslip.io` |
+| Avril | `https://avril.172-214-154-175.sslip.io` |
+| Sharon | `https://sharon.172-214-154-175.sslip.io` |
+
+El DNS ya resuelve (sslip.io responde cualquier `<nombre>.172-214-154-175.sslip.io` con la IP de la VM). En la VM:
+
+```bash
+cd ~/iot-dashboard && git pull && pm2 restart server
+sudo bash deploy/crear-espacios.sh
+```
+
+---
+
 ## 🧪 Demostración desde la PC de cada integrante (Windows)
 
 Instalar Mosquitto para Windows y descargar la CA de Let's Encrypt:
