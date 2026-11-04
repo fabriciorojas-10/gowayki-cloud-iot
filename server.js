@@ -24,6 +24,8 @@ const T = {
   humo: 'casa/humo',
   led: 'casa/led',
   ledEstado: 'casa/led/estado',
+  led2: 'casa/led2',
+  led2Estado: 'casa/led2/estado',
   status: 'casa/status',
   alumno: 'casa/alumno',
   mensaje: 'casa/mensaje',
@@ -31,8 +33,8 @@ const T = {
   otaEstado: 'casa/ota/estado',
   version: 'casa/version'
 };
-const SYSTEM_TOPICS = [T.pot, T.humo, T.led, T.ledEstado, T.status, T.alumno, T.otaEstado, T.version];
-const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'grupo/#'];
+const SYSTEM_TOPICS = [T.pot, T.humo, T.led, T.ledEstado, T.led2, T.led2Estado, T.status, T.alumno, T.otaEstado, T.version];
+const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
 const server = http.createServer(app);
@@ -88,6 +90,8 @@ function emptyState() {
     humo: 0,
     ledState: 'OFF',
     ledConfirmado: false,
+    led2State: 'OFF',
+    led2Confirmado: false,
     espStatus: 'OFFLINE',
     alumno: '—',
     version: '—',
@@ -156,6 +160,12 @@ function createLink(sid, user, client) {
     } else if (topic === T.ledEstado && (message === 'ON' || message === 'OFF')) {
       s.ledState = message;
       s.ledConfirmado = true;
+    } else if (topic === T.led2 && (message === 'ON' || message === 'OFF')) {
+      s.led2State = message;
+      s.led2Confirmado = false;
+    } else if (topic === T.led2Estado && (message === 'ON' || message === 'OFF')) {
+      s.led2State = message;
+      s.led2Confirmado = true;
     } else if (topic === T.status) s.espStatus = message;
     else if (topic === T.alumno) s.alumno = message;
     else if (topic === T.version) s.version = message;
@@ -165,7 +175,7 @@ function createLink(sid, user, client) {
     } else changed = false;
 
     if (changed) {
-      if (!packet.retain && topic !== T.led) s.lastSeen = now();
+      if (!packet.retain && topic !== T.led && topic !== T.led2) s.lastSeen = now();
       room.emit('state', s);
     }
 
@@ -259,13 +269,17 @@ app.get('/api/sensor', requireAuth, (req, res) => {
   res.json({ ...req.link.state, subscribedTopics: req.link.topics, broker: req.link.client.connected });
 });
 
+// { state: 'ON'|'OFF', led: 1 (GPIO 23, por defecto) | 2 (GPIO 22) }
 app.post('/api/control', requireAuth, (req, res) => {
   const { state } = req.body;
+  const led = Number(req.body.led || 1);
   if (state !== 'ON' && state !== 'OFF') return res.status(400).json({ error: 'Estado inválido' });
-  req.link.client.publish(T.led, state, { qos: 1, retain: true }, (err) => {
+  if (led !== 1 && led !== 2) return res.status(400).json({ error: 'LED inválido' });
+  const topic = led === 1 ? T.led : T.led2;
+  req.link.client.publish(topic, state, { qos: 1, retain: true }, (err) => {
     if (err) return res.status(502).json({ error: err.message });
-    io.to(req.sessionID).emit('log', { dir: 'OUT', topic: T.led, message: state, time: now() });
-    res.json({ success: true, state });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message: state, time: now() });
+    res.json({ success: true, led, state });
   });
 });
 
