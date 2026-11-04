@@ -50,7 +50,9 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | Potenciómetro | GPIO 34 (D34) | ADC1_CH6 | 0–100 % → `casa/potenciometro` |
 | Detector de gas MQ-2 | GPIO 35 (D35) | ADC1_CH7 | RAW 0–4095 → `casa/humo` |
 | LED / Relé | GPIO 23 (D23) | Salida digital | `casa/led` → `casa/led/estado` |
-| LED 2 (semana 11) | GPIO 22 (D22) | Salida digital | `casa/led2` → `casa/led2/estado` |
+| LED 2 | GPIO 22 (D22) | Salida digital | `casa/led2` → `casa/led2/estado` |
+| LED 3 | GPIO 21 (D21) | Salida digital | `casa/led3` → `casa/led3/estado` |
+| LED 4 | GPIO 19 (D19) | Salida digital | `casa/led4` → `casa/led4/estado` |
 | UART2 TX | GPIO 17 (TX2) | Serial 9600 | `casa/mensaje` → segunda placa |
 | UART2 RX | GPIO 16 (RX2) | Serial 9600 | segunda placa → `casa/uart` |
 
@@ -85,8 +87,8 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `casa/humo` | ESP32 | Lectura analógica del MQ-2 |
 | `casa/led` | Web / Python (retenido) | Orden ON/OFF para el LED/relé |
 | `casa/led/estado` | ESP32 (retenido) | Estado real del LED/relé |
-| `casa/led2` | Node-RED / Web (retenido) | Orden ON/OFF para el LED 2 (semana 11) |
-| `casa/led2/estado` | ESP32 (retenido) | Estado real del LED 2 |
+| `casa/led2`, `casa/led3`, `casa/led4` | Node-RED / Web (retenido) | Orden ON/OFF para los LEDs 2, 3 y 4 |
+| `casa/led2/estado` … `casa/led4/estado` | ESP32 (retenido) | Estado real de cada LED |
 | `casa/status` | ESP32 (retenido, Last Will) | `ONLINE` / `OFFLINE` |
 | `casa/alumno` | ESP32 (retenido) | Nombre ingresado en el Monitor Serie |
 | `casa/mensaje` | Web / Python / PC | Mensajes hacia el ESP32 y su UART2 |

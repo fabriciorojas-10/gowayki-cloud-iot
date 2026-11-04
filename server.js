@@ -22,10 +22,6 @@ const IDLE_MINUTES = Number(process.env.IDLE_MINUTES) || 30;
 const T = {
   pot: 'casa/potenciometro',
   humo: 'casa/humo',
-  led: 'casa/led',
-  ledEstado: 'casa/led/estado',
-  led2: 'casa/led2',
-  led2Estado: 'casa/led2/estado',
   status: 'casa/status',
   alumno: 'casa/alumno',
   mensaje: 'casa/mensaje',
@@ -33,7 +29,15 @@ const T = {
   otaEstado: 'casa/ota/estado',
   version: 'casa/version'
 };
-const SYSTEM_TOPICS = [T.pot, T.humo, T.led, T.ledEstado, T.led2, T.led2Estado, T.status, T.alumno, T.otaEstado, T.version];
+// LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
+const LEDS = [
+  { n: 1, gpio: 23, topic: 'casa/led' },
+  { n: 2, gpio: 22, topic: 'casa/led2' },
+  { n: 3, gpio: 21, topic: 'casa/led3' },
+  { n: 4, gpio: 19, topic: 'casa/led4' }
+].map((l) => ({ ...l, estado: `${l.topic}/estado` }));
+const LED_ORDENES = LEDS.map((l) => l.topic);
+const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -88,10 +92,7 @@ function emptyState() {
   return {
     potenciometro: 0,
     humo: 0,
-    ledState: 'OFF',
-    ledConfirmado: false,
-    led2State: 'OFF',
-    led2Confirmado: false,
+    leds: Object.fromEntries(LEDS.map((l) => [l.n, { state: 'OFF', confirmado: false }])),
     espStatus: 'OFFLINE',
     alumno: '—',
     version: '—',
@@ -154,18 +155,10 @@ function createLink(sid, user, client) {
 
     if (topic === T.pot) s.potenciometro = Math.max(0, Math.min(100, Number(message) || 0));
     else if (topic === T.humo) s.humo = Number(message) || 0;
-    else if (topic === T.led && (message === 'ON' || message === 'OFF')) {
-      s.ledState = message;
-      s.ledConfirmado = false;
-    } else if (topic === T.ledEstado && (message === 'ON' || message === 'OFF')) {
-      s.ledState = message;
-      s.ledConfirmado = true;
-    } else if (topic === T.led2 && (message === 'ON' || message === 'OFF')) {
-      s.led2State = message;
-      s.led2Confirmado = false;
-    } else if (topic === T.led2Estado && (message === 'ON' || message === 'OFF')) {
-      s.led2State = message;
-      s.led2Confirmado = true;
+    else if (LEDS.some((l) => l.topic === topic || l.estado === topic)) {
+      const l = LEDS.find((x) => x.topic === topic || x.estado === topic);
+      if (message === 'ON' || message === 'OFF') s.leds[l.n] = { state: message, confirmado: topic === l.estado };
+      else changed = false;
     } else if (topic === T.status) s.espStatus = message;
     else if (topic === T.alumno) s.alumno = message;
     else if (topic === T.version) s.version = message;
@@ -175,7 +168,7 @@ function createLink(sid, user, client) {
     } else changed = false;
 
     if (changed) {
-      if (!packet.retain && topic !== T.led && topic !== T.led2) s.lastSeen = now();
+      if (!packet.retain && !LED_ORDENES.includes(topic)) s.lastSeen = now();
       room.emit('state', s);
     }
 
@@ -259,6 +252,7 @@ app.get('/', requireAuth, (req, res) => {
   const broker = new URL(MQTT_URL);
   res.render('index', {
     data: { ...req.link.state, subscribedTopics: req.link.topics },
+    leds: LEDS,
     user: req.link.user,
     host: req.hostname,
     broker: { host: broker.hostname, port: broker.port || (broker.protocol === 'mqtts:' ? 8883 : 1883), tls: broker.protocol === 'mqtts:' }
@@ -269,13 +263,14 @@ app.get('/api/sensor', requireAuth, (req, res) => {
   res.json({ ...req.link.state, subscribedTopics: req.link.topics, broker: req.link.client.connected });
 });
 
-// { state: 'ON'|'OFF', led: 1 (GPIO 23, por defecto) | 2 (GPIO 22) }
+// { state: 'ON'|'OFF', led: 1..4 } (sin led = LED 1, como antes)
 app.post('/api/control', requireAuth, (req, res) => {
   const { state } = req.body;
-  const led = Number(req.body.led || 1);
+  const l = LEDS.find((x) => x.n === Number(req.body.led || 1));
   if (state !== 'ON' && state !== 'OFF') return res.status(400).json({ error: 'Estado inválido' });
-  if (led !== 1 && led !== 2) return res.status(400).json({ error: 'LED inválido' });
-  const topic = led === 1 ? T.led : T.led2;
+  if (!l) return res.status(400).json({ error: 'LED inválido' });
+  const led = l.n;
+  const topic = l.topic;
   req.link.client.publish(topic, state, { qos: 1, retain: true }, (err) => {
     if (err) return res.status(502).json({ error: err.message });
     io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message: state, time: now() });

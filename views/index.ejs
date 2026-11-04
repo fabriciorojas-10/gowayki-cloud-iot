@@ -88,6 +88,48 @@
     .btn-logout:hover { background: rgba(239, 68, 68, 0.25); transform: translateY(-1px); }
 
     /* Botón en la barra superior del dashboard */
+    /* Tarjeta de LEDs desplegable */
+    .leds-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .led-chip {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px;
+      background: #0f1422; border: 1px solid var(--card-border); font-family: monospace; font-size: 0.8rem; transition: all 0.25s ease;
+    }
+    .led-dot { width: 12px; height: 12px; border-radius: 50%; background: #334155; transition: all 0.25s ease; flex-shrink: 0; }
+    .led-chip-name { font-weight: 800; color: var(--text-main); }
+    .led-chip-pin { color: var(--text-dim); font-size: 0.7rem; }
+    .led-chip-state { margin-left: auto; font-weight: 800; color: var(--text-muted); }
+    .led-chip.on { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+    .led-chip.on .led-dot { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+    .led-chip.on .led-chip-state { color: var(--accent-green); }
+    .leds-count { text-align: center; font-family: monospace; font-size: 0.78rem; color: var(--text-muted); margin: 16px 0 12px; }
+    .leds-count b { color: var(--accent-green); }
+    .leds-toggle {
+      width: 100%; padding: 11px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;
+      background: rgba(255, 107, 0, 0.1); color: var(--gowayki-orange); border: 1px dashed rgba(255, 107, 0, 0.45); transition: all 0.2s ease;
+    }
+    .leds-toggle:hover { background: rgba(255, 107, 0, 0.18); border-style: solid; }
+    .leds-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .leds-panel[hidden] { display: none; }
+    .led-ctrl { background: #0b0f19; border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .led-ctrl-head { display: flex; align-items: center; gap: 10px; }
+    .led-ctrl-head b { display: block; font-size: 0.88rem; }
+    .led-ctrl-head small { display: block; font-family: monospace; font-size: 0.66rem; color: var(--text-muted); }
+    .bulb-mini { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--card-border); background: #0e121b; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.3s ease; }
+    .bulb-mini svg { width: 20px; height: 20px; fill: var(--text-dim); transition: all 0.3s ease; }
+    .bulb-mini.active { border-color: var(--accent-green); background: rgba(16, 185, 129, 0.15); box-shadow: 0 0 18px rgba(16, 185, 129, 0.5); }
+    .bulb-mini.active svg { fill: var(--accent-green); }
+    .led-ctrl-confirm { font-family: monospace; font-size: 0.66rem; color: var(--text-muted); min-height: 1em; }
+    .btn-mini { padding: 9px; font-size: 0.78rem; border-radius: 9px; }
+    .leds-all { grid-column: span 2; display: flex; gap: 10px; }
+    .leds-all button {
+      flex: 1; padding: 9px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid var(--card-border);
+    }
+    .leds-all button:hover { border-color: var(--gowayki-orange); color: var(--text-main); }
+    .twin-leds { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .twin-led { padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(255, 255, 255, 0.05); color: var(--text-muted); font-size: 0.7rem; }
+    .twin-led.on { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+
     .btn-arduino {
       display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
       background: rgba(0, 151, 157, 0.14); color: #2dd4bf; border: 1px solid rgba(0, 151, 157, 0.45);
@@ -328,10 +370,10 @@
   <main class="container">
 
     <!-- SECCIÓN 1: TELEMETRÍA DE HARDWARE Y CONTROL ACTIVO -->
-    <div class="grid-12">
+    <div class="grid-12" style="align-items: start;">
 
       <!-- Potenciómetro Analógico (GPIO 34) -->
-      <div class="card col-3">
+      <div class="card col-4">
         <div class="card-header">
           <h2>Potenciómetro Analógico</h2>
           <span class="pin-badge">ADC GPIO 34</span>
@@ -359,7 +401,7 @@
       </div>
 
       <!-- Sensor de Humo MQ-2 Realista (GPIO 35) -->
-      <div class="card col-3">
+      <div class="card col-4">
         <div class="card-header">
           <h2>Sensor de Humo (MQ-2)</h2>
           <span class="pin-badge">ADC GPIO 35</span>
@@ -379,52 +421,47 @@
         <p style="text-align: center; font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 10px;">Tópico: casa/humo</p>
       </div>
 
-      <!-- Control Actuador LED D23 Realista -->
-      <div class="card col-3">
+      <!-- Actuadores LED (4): resumen compacto y controles desplegables -->
+      <div class="card col-4" id="leds-card">
         <div class="card-header">
-          <h2>LED 1 / Relé</h2>
-          <span class="pin-badge">OUT GPIO 23</span>
+          <h2>Actuadores LED</h2>
+          <span class="pin-badge"><%= leds.length %> SALIDAS</span>
         </div>
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 18px; padding: 10px 0;">
-          <div id="bulb-box" class="bulb-glow-container <%= data.ledState === 'ON' ? 'active' : '' %>">
-            <svg class="bulb-svg" viewBox="0 0 24 24">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/>
-            </svg>
-          </div>
-          <div style="font-size: 0.9rem; color: var(--text-muted); font-family: monospace;">
-            ESTADO: <strong id="led-state-text" style="color: var(--text-main); font-size: 1rem;"><%= data.ledState %></strong>
-          </div>
-          <div id="led-confirm-text" style="font-size: 0.72rem; font-family: monospace; color: var(--text-muted);">&nbsp;</div>
-          <button id="btn-toggle" class="btn-gowayki <%= data.ledState === 'ON' ? 'btn-gowayki-off' : 'btn-gowayki-on' %>" onclick="toggleLED(1)">
-            <%= data.ledState === 'ON' ? 'APAGAR LED (GPIO 23)' : 'ENCENDER LED (GPIO 23)' %>
-          </button>
+        <div class="leds-summary">
+          <% leds.forEach((l) => { const st = data.leds[l.n]; %>
+            <div class="led-chip <%= st.state === 'ON' ? 'on' : '' %>" id="led-chip-<%= l.n %>" title="LED <%= l.n %> · GPIO <%= l.gpio %> · <%= l.topic %>">
+              <span class="led-dot"></span>
+              <span class="led-chip-name">LED <%= l.n %></span>
+              <span class="led-chip-pin">D<%= l.gpio %></span>
+              <span class="led-chip-state" id="led-chip-state-<%= l.n %>"><%= st.state %></span>
+            </div>
+          <% }); %>
         </div>
-        <p style="text-align: center; font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 10px;">Tópico: casa/led</p>
+        <div class="leds-count"><b id="leds-on-count">0</b> de <%= leds.length %> encendidos</div>
+        <button type="button" class="leds-toggle" onclick="toggleLedsPanel()">
+          <span id="leds-toggle-text">Mostrar controles</span> <span id="leds-toggle-arrow">▼</span>
+        </button>
+        <div class="leds-panel" id="leds-panel" hidden>
+          <% leds.forEach((l) => { const st = data.leds[l.n]; %>
+            <div class="led-ctrl">
+              <div class="led-ctrl-head">
+                <div id="bulb-box-<%= l.n %>" class="bulb-mini <%= st.state === 'ON' ? 'active' : '' %>">
+                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/></svg>
+                </div>
+                <div><b>LED <%= l.n %></b><small>GPIO <%= l.gpio %> · <%= l.topic %></small></div>
+              </div>
+              <div class="led-ctrl-confirm" id="led-confirm-<%= l.n %>">&nbsp;</div>
+              <button type="button" id="btn-led-<%= l.n %>" class="btn-gowayki btn-mini <%= st.state === 'ON' ? 'btn-gowayki-off' : 'btn-gowayki-on' %>" onclick="toggleLED(<%= l.n %>)">
+                <%= st.state === 'ON' ? 'APAGAR' : 'ENCENDER' %>
+              </button>
+            </div>
+          <% }); %>
+          <div class="leds-all">
+            <button type="button" onclick="setAllLeds('ON')">Encender todos</button>
+            <button type="button" onclick="setAllLeds('OFF')">Apagar todos</button>
+          </div>
+        </div>
       </div>
-
-      <!-- LED 2 D22 (semana 11) -->
-      <div class="card col-3">
-        <div class="card-header">
-          <h2>LED 2</h2>
-          <span class="pin-badge">OUT GPIO 22</span>
-        </div>
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 18px; padding: 10px 0;">
-          <div id="bulb-box-2" class="bulb-glow-container <%= data.led2State === 'ON' ? 'active' : '' %>">
-            <svg class="bulb-svg" viewBox="0 0 24 24">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/>
-            </svg>
-          </div>
-          <div style="font-size: 0.9rem; color: var(--text-muted); font-family: monospace;">
-            ESTADO: <strong id="led2-state-text" style="color: var(--text-main); font-size: 1rem;"><%= data.led2State %></strong>
-          </div>
-          <div id="led2-confirm-text" style="font-size: 0.72rem; font-family: monospace; color: var(--text-muted);">&nbsp;</div>
-          <button id="btn-toggle-2" class="btn-gowayki <%= data.led2State === 'ON' ? 'btn-gowayki-off' : 'btn-gowayki-on' %>" onclick="toggleLED(2)">
-            <%= data.led2State === 'ON' ? 'APAGAR LED (GPIO 22)' : 'ENCENDER LED (GPIO 22)' %>
-          </button>
-        </div>
-        <p style="text-align: center; font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 10px;">Tópico: casa/led2</p>
-      </div>
-
     </div>
 
     <!-- SECCIÓN 2: DIGITAL TWIN 2D DE ESP32 DEV-KIT V1 E INFRAESTRUCTURA CLOUD -->
@@ -471,10 +508,10 @@
               <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
             </div>
             <div class="pin-headers-right">
-              <div class="pin-header-dot active-led" id="hdr-led-dot" title="Pin D23 - LED 1"></div>
-              <div class="pin-header-dot <%= data.led2State === 'ON' ? 'active-led' : '' %>" id="hdr-led2-dot" title="Pin D22 - LED 2"></div>
+              <% leds.forEach((l) => { %>
+                <div class="pin-header-dot <%= data.leds[l.n].state === 'ON' ? 'active-led' : '' %>" id="hdr-led-<%= l.n %>" title="Pin D<%= l.gpio %> - LED <%= l.n %>"></div>
+              <% }); %>
               <div class="pin-header-dot"></div>
-              <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
             </div>
 
             <div style="width: 100%; display: flex; justify-content: space-between; font-size: 0.65rem; font-family: monospace; color: var(--text-muted);">
@@ -485,13 +522,13 @@
 
           <!-- Trazas Pistas Derecha -->
           <div class="pin-traces-col">
-            <div class="circuit-node" onclick="highlightPin('D23')">
-              <span class="node-pin-title">GPIO 23 (LED 1):</span>
-              <span id="node-led-badge" class="node-pin-badge" style="background: <%= data.ledState === 'ON' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.05)' %>; color: <%= data.ledState === 'ON' ? 'var(--accent-green)' : 'var(--text-muted)' %>;">D23 OUT</span>
-            </div>
-            <div class="circuit-node" onclick="highlightPin('D22')">
-              <span class="node-pin-title">GPIO 22 (LED 2):</span>
-              <span id="node-led2-badge" class="node-pin-badge" style="background: <%= data.led2State === 'ON' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.05)' %>; color: <%= data.led2State === 'ON' ? 'var(--accent-green)' : 'var(--text-muted)' %>;">D22 OUT</span>
+            <div class="circuit-node" onclick="highlightPin('LEDs')">
+              <span class="node-pin-title">LEDs:</span>
+              <span class="twin-leds">
+                <% leds.forEach((l) => { %>
+                  <span id="node-led-badge-<%= l.n %>" class="twin-led <%= data.leds[l.n].state === 'ON' ? 'on' : '' %>">D<%= l.gpio %></span>
+                <% }); %>
+              </span>
             </div>
             <div class="circuit-node" onclick="highlightPin('3V3')">
               <span class="node-pin-title">Línea Referencia:</span>
@@ -612,7 +649,8 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    const ledState = { 1: "<%= data.ledState %>", 2: "<%= data.led2State %>" };
+    const LEDS = <%- JSON.stringify(leds).replace(/</g, '\\u003c') %>;
+    const ledState = {};
     let topics = <%- JSON.stringify(data.subscribedTopics).replace(/</g, '\\u003c') %>;
     const MAX_ARC = 377;
     const $ = (id) => document.getElementById(id);
@@ -693,38 +731,44 @@
       await api('/api/publish', { topic, message });
     }
 
-    // n = 1 (GPIO 23, casa/led) o 2 (GPIO 22, casa/led2)
+    // LEDs del ESP32 (n = 1..4)
     async function toggleLED(n) {
       const newState = ledState[n] === 'ON' ? 'OFF' : 'ON';
       const json = await api('/api/control', { state: newState, led: n });
       if (json.success) applyLEDUI(n, json.state, false);
     }
 
-    function applyLEDUI(n, state, confirmado) {
-      ledState[n] = state;
-      const sfx = n === 1 ? '' : '2';
-      const gpio = n === 1 ? 23 : 22;
-      const btn = $(n === 1 ? 'btn-toggle' : 'btn-toggle-2');
-      const bulb = $(n === 1 ? 'bulb-box' : 'bulb-box-2');
-      const badge = $(`node-led${sfx}-badge`);
-      const dot = $(`hdr-led${sfx}-dot`);
-
-      $(`led${sfx}-state-text`).innerText = state;
-      $(`led${sfx}-confirm-text`).innerText = confirmado ? '✔ Confirmado por el ESP32' : `Orden enviada a casa/led${sfx}`;
-      if (state === 'ON') {
-        btn.className = 'btn-gowayki btn-gowayki-off';
-        btn.innerText = `APAGAR LED (GPIO ${gpio})`;
-        bulb.classList.add('active');
-        if (badge) { badge.style.background = 'rgba(16, 185, 129, 0.15)'; badge.style.color = 'var(--accent-green)'; }
-        if (dot) dot.className = 'pin-header-dot active-led';
-      } else {
-        btn.className = 'btn-gowayki btn-gowayki-on';
-        btn.innerText = `ENCENDER LED (GPIO ${gpio})`;
-        bulb.classList.remove('active');
-        if (badge) { badge.style.background = 'rgba(255,255,255,0.05)'; badge.style.color = 'var(--text-muted)'; }
-        if (dot) dot.className = 'pin-header-dot';
+    async function setAllLeds(state) {
+      for (const l of LEDS) {
+        if (ledState[l.n] === state) continue;
+        const json = await api('/api/control', { state, led: l.n });
+        if (json.success) applyLEDUI(l.n, state, false);
       }
     }
+
+    function applyLEDUI(n, state, confirmado) {
+      ledState[n] = state;
+      const on = state === 'ON';
+      $(`led-chip-${n}`).classList.toggle('on', on);
+      $(`led-chip-state-${n}`).innerText = state;
+      $(`bulb-box-${n}`).classList.toggle('active', on);
+      const btn = $(`btn-led-${n}`);
+      btn.className = 'btn-gowayki btn-mini ' + (on ? 'btn-gowayki-off' : 'btn-gowayki-on');
+      btn.innerText = on ? 'APAGAR' : 'ENCENDER';
+      $(`led-confirm-${n}`).innerText = confirmado ? '✔ Confirmado por el ESP32' : 'Esperando confirmación del ESP32';
+      $(`node-led-badge-${n}`).classList.toggle('on', on);
+      $(`hdr-led-${n}`).className = 'pin-header-dot' + (on ? ' active-led' : '');
+      $('leds-on-count').innerText = Object.values(ledState).filter((v) => v === 'ON').length;
+    }
+
+    function toggleLedsPanel(abrir) {
+      const panel = $('leds-panel');
+      panel.hidden = typeof abrir === 'boolean' ? !abrir : !panel.hidden;
+      $('leds-toggle-text').innerText = panel.hidden ? 'Mostrar controles' : 'Ocultar controles';
+      $('leds-toggle-arrow').innerText = panel.hidden ? '▼' : '▲';
+      localStorage.setItem('ledsAbierto', panel.hidden ? '0' : '1');
+    }
+    if (localStorage.getItem('ledsAbierto') === '1') toggleLedsPanel(true);
 
     function applyState(d) {
       updateDialGauge(d.potenciometro);
@@ -735,8 +779,7 @@
       $('esp-status-text').innerText = d.espStatus;
       $('wifi-chip').className = 'wifi-status-chip ' + (d.espStatus === 'ONLINE' ? 'online' : 'offline');
       $('version-val').innerText = d.version;
-      applyLEDUI(1, d.ledState, d.ledConfirmado);
-      applyLEDUI(2, d.led2State, d.led2Confirmado);
+      for (const l of LEDS) applyLEDUI(l.n, d.leds[l.n].state, d.leds[l.n].confirmado);
     }
 
     // Los mensajes se insertan como texto: un payload MQTT nunca se interpreta como HTML

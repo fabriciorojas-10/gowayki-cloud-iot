@@ -7,7 +7,7 @@ Node-RED corre en la misma VM que Mosquitto y el dashboard de la semana 10 (`172
 | `deploy/activar-adminauth.sh` | Activa el login del editor (adminAuth) para los 5 integrantes, con la clave cifrada |
 | `flows-semana11.json` | Flujos de los Retos 2 y 3, listos para importar |
 | `web/luces.html` | Página web (también va incluida en el flujo, servida en `/luces`) |
-| `firmware/nodered_esp32/` | Firmware ESP32 unificado (igual a `firmware/gowayki_esp32/`): potenciómetro (GPIO 34), MQ-2 (GPIO 35), LED 1 (GPIO 23), LED 2 (GPIO 22) y UART2. Sirve para la semana 10 y la 11 |
+| `firmware/nodered_esp32/` | Firmware ESP32 unificado (igual a `firmware/gowayki_esp32/`): potenciómetro (GPIO 34), MQ-2 (GPIO 35), LED 1 (GPIO 23), LED 2 (GPIO 22), LED 3 (GPIO 21), LED 4 (GPIO 19) y UART2. Sirve para la semana 10 y la 11 |
 
 ## Arquitectura
 

@@ -4,7 +4,9 @@
  * - Potenciómetro  GPIO 34 -> casa/potenciometro (0-100 %)
  * - Sensor MQ-2    GPIO 35 -> casa/humo (RAW 0-4095)
  * - LED 1 / Relé   GPIO 23 <- casa/led  (ON/OFF), confirma en casa/led/estado
- * - LED 2          GPIO 22 <- casa/led2 (ON/OFF), confirma en casa/led2/estado  (semana 11)
+ * - LED 2          GPIO 22 <- casa/led2 (ON/OFF), confirma en casa/led2/estado
+ * - LED 3          GPIO 21 <- casa/led3 (ON/OFF), confirma en casa/led3/estado
+ * - LED 4          GPIO 19 <- casa/led4 (ON/OFF), confirma en casa/led4/estado
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
@@ -30,17 +32,11 @@
 
 const int PIN_POT  = 34;
 const int PIN_MQ2  = 35;
-const int PIN_LED  = 23;
-const int PIN_LED2 = 22;
 const int PIN_RX2  = 16;
 const int PIN_TX2  = 17;
 
 const char* T_POT     = "casa/potenciometro";
 const char* T_HUMO    = "casa/humo";
-const char* T_LED     = "casa/led";
-const char* T_LED_EST = "casa/led/estado";
-const char* T_LED2     = "casa/led2";
-const char* T_LED2_EST = "casa/led2/estado";
 const char* T_STATUS  = "casa/status";
 const char* T_ALUMNO  = "casa/alumno";
 const char* T_MENSAJE = "casa/mensaje";
@@ -48,6 +44,16 @@ const char* T_UART    = "casa/uart";
 const char* T_OTA     = "casa/ota";
 const char* T_OTA_EST = "casa/ota/estado";
 const char* T_VERSION = "casa/version";
+
+// LEDs: pin, tópico de la orden y tópico donde el ESP32 confirma el estado real
+struct Led { int pin; const char* orden; const char* estado; };
+Led leds[] = {
+  { 23, "casa/led",  "casa/led/estado"  },
+  { 22, "casa/led2", "casa/led2/estado" },
+  { 21, "casa/led3", "casa/led3/estado" },
+  { 19, "casa/led4", "casa/led4/estado" },
+};
+const int NUM_LEDS = sizeof(leds) / sizeof(leds[0]);
 
 WiFiClientSecure net;
 PubSubClient mqtt(net);
@@ -64,12 +70,16 @@ int leerAdc(int pin) {
   return suma / 8;
 }
 
-// n = 1 (GPIO 23) o 2 (GPIO 22)
-void aplicarLed(int n, bool on) {
-  int pin = (n == 1) ? PIN_LED : PIN_LED2;
-  digitalWrite(pin, (on != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
-  mqtt.publish(n == 1 ? T_LED_EST : T_LED2_EST, on ? "ON" : "OFF", true);
-  Serial.printf("[LED %d] GPIO %d -> %s\n", n, pin, on ? "ON" : "OFF");
+// i = 0..NUM_LEDS-1 (LED 1 = índice 0)
+void aplicarLed(int i, bool on) {
+  digitalWrite(leds[i].pin, (on != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
+  mqtt.publish(leds[i].estado, on ? "ON" : "OFF", true);
+  Serial.printf("[LED %d] GPIO %d -> %s\n", i + 1, leds[i].pin, on ? "ON" : "OFF");
+}
+
+int indiceLed(const char* topic) {
+  for (int i = 0; i < NUM_LEDS; i++) if (strcmp(topic, leds[i].orden) == 0) return i;
+  return -1;
 }
 
 void callback(char* topic, byte* payload, unsigned int len) {
@@ -77,10 +87,10 @@ void callback(char* topic, byte* payload, unsigned int len) {
   for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
   msg.trim();
 
-  if (strcmp(topic, T_LED) == 0 || strcmp(topic, T_LED2) == 0) {
+  int i = indiceLed(topic);
+  if (i >= 0) {
     msg.toUpperCase();
-    int n = (strcmp(topic, T_LED) == 0) ? 1 : 2;
-    if (msg == "ON" || msg == "OFF") aplicarLed(n, msg == "ON");
+    if (msg == "ON" || msg == "OFF") aplicarLed(i, msg == "ON");
   } else if (strcmp(topic, T_OTA) == 0) {
     if (msg.startsWith("https://")) otaPendiente = msg;
   } else if (strcmp(topic, T_MENSAJE) == 0) {
@@ -107,8 +117,7 @@ void conectarMQTT() {
       mqtt.publish(T_STATUS, "ONLINE", true);
       mqtt.publish(T_ALUMNO, alumno.c_str(), true);
       mqtt.publish(T_VERSION, FW_VERSION, true);
-      mqtt.subscribe(T_LED, 1);
-      mqtt.subscribe(T_LED2, 1);
+      for (int i = 0; i < NUM_LEDS; i++) mqtt.subscribe(leds[i].orden, 1);
       mqtt.subscribe(T_MENSAJE, 1);
       mqtt.subscribe(T_OTA, 1);
       ultimoPct = -1;  // fuerza a publicar la lectura actual
@@ -171,10 +180,10 @@ void setup() {
   Serial.begin(115200);
   Serial.printf("\nGoWayki ESP32 - firmware %s\n", FW_VERSION);
   Serial2.begin(9600, SERIAL_8N1, PIN_RX2, PIN_TX2);
-  pinMode(PIN_LED, OUTPUT);
-  pinMode(PIN_LED2, OUTPUT);
-  digitalWrite(PIN_LED, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);   // arrancan apagados
-  digitalWrite(PIN_LED2, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);
+  for (int i = 0; i < NUM_LEDS; i++) {
+    pinMode(leds[i].pin, OUTPUT);
+    digitalWrite(leds[i].pin, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);  // arrancan apagados
+  }
   analogReadResolution(12);
 
   pedirAlumno();
