@@ -8,6 +8,9 @@
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
+ * - Versión        casa/version (fecha y hora de compilación)
+ * - OTA            casa/ota <- URL HTTPS del .bin; avisa en casa/ota/estado y se reinicia
+ *                  (lo usa el botón ARDUINO-IDE del panel para cargar firmware por Wi-Fi)
  *
  * Conexión MQTTS (TLS) al puerto 8883, verificando el certificado del bróker.
  * Librería necesaria: PubSubClient (Nick O'Leary) desde el Gestor de Librerías.
@@ -16,8 +19,11 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
+#include <HTTPUpdate.h>
 #include "secrets.h"
 #include "root_ca.h"
+
+#define FW_VERSION __DATE__ " " __TIME__
 
 // La mayoría de módulos relé se activan con LOW; un LED directo, con HIGH.
 #define SALIDA_ACTIVA_EN_BAJO false
@@ -39,12 +45,16 @@ const char* T_STATUS  = "casa/status";
 const char* T_ALUMNO  = "casa/alumno";
 const char* T_MENSAJE = "casa/mensaje";
 const char* T_UART    = "casa/uart";
+const char* T_OTA     = "casa/ota";
+const char* T_OTA_EST = "casa/ota/estado";
+const char* T_VERSION = "casa/version";
 
 WiFiClientSecure net;
 PubSubClient mqtt(net);
 
 String alumno = ALUMNO;
 String lineaUart;
+String otaPendiente;  // URL recibida por MQTT; se procesa en loop(), no dentro del callback
 int ultimoPct = -1;
 unsigned long tPot = 0, tHumo = 0, tPotForzado = 0;
 
@@ -71,6 +81,8 @@ void callback(char* topic, byte* payload, unsigned int len) {
     msg.toUpperCase();
     int n = (strcmp(topic, T_LED) == 0) ? 1 : 2;
     if (msg == "ON" || msg == "OFF") aplicarLed(n, msg == "ON");
+  } else if (strcmp(topic, T_OTA) == 0) {
+    if (msg.startsWith("https://")) otaPendiente = msg;
   } else if (strcmp(topic, T_MENSAJE) == 0) {
     Serial.printf("[MQTT] casa/mensaje: %s\n", msg.c_str());
     Serial2.println(msg);  // reenvío a la segunda placa por UART2
@@ -94,15 +106,47 @@ void conectarMQTT() {
       Serial.println("OK (TLS)");
       mqtt.publish(T_STATUS, "ONLINE", true);
       mqtt.publish(T_ALUMNO, alumno.c_str(), true);
+      mqtt.publish(T_VERSION, FW_VERSION, true);
       mqtt.subscribe(T_LED, 1);
       mqtt.subscribe(T_LED2, 1);
       mqtt.subscribe(T_MENSAJE, 1);
+      mqtt.subscribe(T_OTA, 1);
       ultimoPct = -1;  // fuerza a publicar la lectura actual
     } else {
       // rc 5 = usuario/clave incorrectos; rc -2 = sin conexión TCP/TLS
       Serial.printf("fallo rc=%d, reintento en 3 s\n", mqtt.state());
       delay(3000);
     }
+  }
+}
+
+// Descarga el firmware nuevo por HTTPS y, si sale bien, reinicia con él
+void actualizarOta(const String& url) {
+  Serial.printf("[OTA] Descargando %s\n", url.c_str());
+  mqtt.publish(T_OTA_EST, "Descargando firmware por HTTPS...");
+  mqtt.loop();
+
+  WiFiClientSecure otaNet;
+  otaNet.setCACert(ROOT_CA);
+  httpUpdate.rebootOnUpdate(false);
+  httpUpdate.onProgress([](int actual, int total) {
+    static int ultimo = -10;
+    int pct = total > 0 ? (actual * 100) / total : 0;
+    if (pct >= ultimo + 10 || pct == 100) { ultimo = pct; Serial.printf("[OTA] %d %%\n", pct); }
+  });
+
+  t_httpUpdate_return r = httpUpdate.update(otaNet, url);
+  if (!mqtt.connected()) conectarMQTT();
+  if (r == HTTP_UPDATE_OK) {
+    mqtt.publish(T_OTA_EST, "OK: firmware actualizado, reiniciando...");
+    mqtt.loop();
+    Serial.println("[OTA] OK, reiniciando");
+    delay(1000);
+    ESP.restart();
+  } else {
+    String error = "ERROR: " + httpUpdate.getLastErrorString();
+    mqtt.publish(T_OTA_EST, error.c_str());
+    Serial.printf("[OTA] %s\n", error.c_str());
   }
 }
 
@@ -125,6 +169,7 @@ void pedirAlumno() {
 
 void setup() {
   Serial.begin(115200);
+  Serial.printf("\nGoWayki ESP32 - firmware %s\n", FW_VERSION);
   Serial2.begin(9600, SERIAL_8N1, PIN_RX2, PIN_TX2);
   pinMode(PIN_LED, OUTPUT);
   pinMode(PIN_LED2, OUTPUT);
@@ -145,6 +190,12 @@ void setup() {
 void loop() {
   if (!mqtt.connected()) conectarMQTT();
   mqtt.loop();
+
+  if (otaPendiente.length()) {
+    String url = otaPendiente;
+    otaPendiente = "";
+    actualizarOta(url);
+  }
 
   unsigned long ahora = millis();
 

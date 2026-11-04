@@ -199,6 +199,30 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 
 ---
 
+## 🧩 ARDUINO-IDE dentro del panel
+
+El botón **ARDUINO-IDE** (barra superior del dashboard) abre un editor a pantalla completa para trabajar el firmware sin Arduino IDE. No carga nada hasta que se pulsa.
+
+| Botón | Qué hace |
+|---|---|
+| ✓ Verificar (Ctrl+R) | Compila en el servidor con `arduino-cli` y muestra la salida y el tamaño |
+| 📡 Subir por Wi-Fi | Compila si hay cambios y envía la orden OTA (`casa/ota`); el ESP32 descarga el `.bin` por HTTPS, se reinicia y confirma en `casa/ota/estado` y `casa/version` |
+| 🔌 Subir por USB | Graba el ESP32 conectado a la PC desde el navegador (Chrome/Edge, Web Serial + esptool-js) |
+| 📟 Monitor serie | Monitor a 115200 dentro del navegador, con envío de texto y reinicio de la placa |
+| 💾 Guardar (Ctrl+S) / ↺ Restaurar original | Guarda los cambios en el servidor (`data/arduino/`) o vuelve al firmware del repositorio |
+
+**Instalación en la VM (una sola vez, ~2.5 GB, sin sudo):**
+
+```bash
+cd ~/iot-dashboard && git pull && npm install
+bash deploy/instalar-arduino-cli.sh
+pm2 restart server
+```
+
+**Primera carga:** el ESP32 debe tener una vez el firmware con OTA; se graba con **Subir por USB** desde el mismo panel. Después se actualiza por Wi-Fi.
+
+---
+
 ## 🔐 Seguridad
 
 - MQTT solo por TLS (8883) hacia afuera, sin acceso anónimo.

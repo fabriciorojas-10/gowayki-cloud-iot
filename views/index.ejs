@@ -87,6 +87,15 @@
     }
     .btn-logout:hover { background: rgba(239, 68, 68, 0.25); transform: translateY(-1px); }
 
+    /* Botón en la barra superior del dashboard */
+    .btn-arduino {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      background: rgba(0, 151, 157, 0.14); color: #2dd4bf; border: 1px solid rgba(0, 151, 157, 0.45);
+      padding: 8px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.6px;
+      font-family: monospace; transition: all 0.2s ease;
+    }
+    .btn-arduino:hover { background: rgba(0, 151, 157, 0.28); transform: translateY(-1px); box-shadow: 0 0 18px rgba(0, 151, 157, 0.35); }
+
     /* LAYOUT & GRID CONTAINER */
     .container { padding: 32px; flex: 1; display: flex; flex-direction: column; gap: 28px; max-width: 1650px; margin: 0 auto; width: 100%; }
     .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
@@ -307,6 +316,9 @@
       <div style="font-size: 0.85rem; color: var(--text-muted);">
         Usuario: <strong style="color: var(--gowayki-orange); font-family: monospace;"><%= user %></strong>
       </div>
+      <button type="button" id="btn-arduino" class="btn-arduino" title="Editar, compilar y cargar el firmware del ESP32">
+        <span>∞</span> ARDUINO-IDE
+      </button>
       <a href="/logout" class="btn-logout">Cerrar Sesión</a>
     </div>
   </header>
@@ -733,6 +745,27 @@
       } else {
         appendConsole('out', `-> Publicado en [${log.topic}]: "${log.message}"`);
       }
+    });
+
+    // ARDUINO-IDE: se descarga solo al pulsar el botón, así el panel no carga nada extra
+    let ideCargando = null;
+    $('btn-arduino').addEventListener('click', async () => {
+      const btn = $('btn-arduino');
+      if (!ideCargando) {
+        btn.disabled = true;
+        ideCargando = new Promise((resolve, reject) => {
+          const css = document.createElement('link');
+          css.rel = 'stylesheet'; css.href = '/css/arduino-ide.css';
+          document.head.appendChild(css);
+          const js = document.createElement('script');
+          js.src = '/js/arduino-ide.js'; js.onload = resolve;
+          js.onerror = () => { ideCargando = null; reject(new Error('No se pudo cargar el IDE')); };
+          document.head.appendChild(js);
+        });
+      }
+      try { await ideCargando; window.ArduinoIDE.open(); }
+      catch (err) { appendConsole('err', '✖ ' + err.message); }
+      finally { btn.disabled = false; }
     });
   </script>
 </body>

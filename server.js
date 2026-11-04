@@ -5,6 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const mqtt = require('mqtt');
 const { Server } = require('socket.io');
+const arduinoIde = require('./arduino-ide');
 
 // Variables de entorno desde .env (Node 20.12+). Sin .env se usan los valores por defecto.
 if (typeof process.loadEnvFile === 'function') {
@@ -25,9 +26,12 @@ const T = {
   ledEstado: 'casa/led/estado',
   status: 'casa/status',
   alumno: 'casa/alumno',
-  mensaje: 'casa/mensaje'
+  mensaje: 'casa/mensaje',
+  ota: 'casa/ota',
+  otaEstado: 'casa/ota/estado',
+  version: 'casa/version'
 };
-const SYSTEM_TOPICS = [T.pot, T.humo, T.led, T.ledEstado, T.status, T.alumno];
+const SYSTEM_TOPICS = [T.pot, T.humo, T.led, T.ledEstado, T.status, T.alumno, T.otaEstado, T.version];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'grupo/#'];
 
 const app = express();
@@ -86,6 +90,7 @@ function emptyState() {
     ledConfirmado: false,
     espStatus: 'OFFLINE',
     alumno: '—',
+    version: '—',
     lastSeen: 'Sin datos'
   };
 }
@@ -153,7 +158,11 @@ function createLink(sid, user, client) {
       s.ledConfirmado = true;
     } else if (topic === T.status) s.espStatus = message;
     else if (topic === T.alumno) s.alumno = message;
-    else changed = false;
+    else if (topic === T.version) s.version = message;
+    else if (topic === T.otaEstado) {
+      changed = false;
+      if (!packet.retain) room.emit('ide:device', { message, time: now() });
+    } else changed = false;
 
     if (changed) {
       if (!packet.retain && topic !== T.led) s.lastSeen = now();
@@ -315,6 +324,9 @@ io.on('connection', (socket) => {
     link.lastActive = Date.now();
   });
 });
+
+// ARDUINO-IDE dentro del panel (compilar y cargar firmware sin Arduino IDE)
+arduinoIde({ app, io, requireAuth, baseDir: __dirname, topics: T });
 
 server.listen(PORT, () => {
   console.log(`[HTTP] Servidor listo en puerto ${PORT}`);
