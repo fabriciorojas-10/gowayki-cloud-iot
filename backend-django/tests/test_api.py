@@ -1,0 +1,259 @@
+"""Pruebas de la API REST del Paradero Digital (python manage.py test tests)."""
+from django.test import override_settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from cuentas.models import Usuario
+from dispositivos.models import Dispositivo, PinGPIO
+from publicidad.models import Anuncio, Campania, EventoAnuncio, Plan
+from transporte.models import Operador, Paradero, Ruta, RutaParadero
+from ventas.models import Orden
+
+TOKEN = 'token-de-prueba'
+
+
+@override_settings(PAGOS_INTERNAL_TOKEN=TOKEN, PUBLIC_URL='https://paradero.test')
+class BaseAPITest(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = Usuario.objects.create_user('admin', password='Clave-segura-1', rol='admin', is_staff=True)
+        cls.sharon = Usuario.objects.create_user('sharon', password='Clave-segura-1', rol='integrante', subdominio='sharon')
+        cls.op = Operador.objects.create(gtfs_id='a1', nombre='Bus Enace', tarifa='1.00')
+        cls.p1 = Paradero.objects.create(gtfs_id='s1', nombre='Av. Goyeneche', lat=-16.40, lon=-71.53,
+                                         con_pantalla=True, responsable=cls.sharon)
+        cls.p2 = Paradero.objects.create(gtfs_id='s2', nombre='Av. Ejército', lat=-16.39, lon=-71.55, con_pantalla=True)
+        cls.p3 = Paradero.objects.create(gtfs_id='s3', nombre='Sin pantalla', lat=-16.41, lon=-71.52)
+        cls.ruta = Ruta.objects.create(gtfs_id='r1', operador=cls.op, codigo='C-3', nombre='Enace → Centro',
+                                       trazado=[[-16.40, -71.53], [-16.39, -71.55]])
+        RutaParadero.objects.create(ruta=cls.ruta, paradero=cls.p1, orden=1)
+        RutaParadero.objects.create(ruta=cls.ruta, paradero=cls.p2, orden=2)
+        cls.basico = Plan.objects.create(nombre='Básico', dias=7, max_paraderos=1, precio='49.90', prioridad=1)
+        cls.defecto = Anuncio.objects.create(propietario=cls.admin, titulo='GoWayki', media_url='/static/a.svg',
+                                             enlace='https://gowayki.pe', estado='aprobado', predeterminado=True)
+
+    def login(self, user):
+        self.client.force_authenticate(user)
+
+    def registrar_empresa(self, username='cafe', ruc='20601234567'):
+        r = self.client.post(reverse('registro'), {
+            'username': username, 'email': f'{username}@mail.pe', 'password': 'Clave-segura-1',
+            'nombre_contacto': 'Lucía', 'razon_social': 'Café SAC', 'ruc': ruc}, format='json')
+        return r, Usuario.objects.filter(username=username).first()
+
+
+class TransporteTests(BaseAPITest):
+    def test_lista_publica_de_paraderos(self):
+        r = self.client.get('/api/paraderos/?con_pantalla=true')
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(r.data['count'], 2)
+
+    def test_detalle_de_ruta_trae_paradas_en_orden(self):
+        r = self.client.get(f'/api/rutas/{self.ruta.id}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([p['nombre'] for p in r.data['paradas']], ['Av. Goyeneche', 'Av. Ejército'])
+        self.assertEqual(len(r.data['trazado']), 2)
+
+    def test_paraderos_cercanos(self):
+        r = self.client.get('/api/paraderos/cercanos/?lat=-16.40&lon=-71.53&radio=300')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data[0]['nombre'], 'Av. Goyeneche')
+        self.assertEqual(self.client.get('/api/paraderos/cercanos/').status_code, 400)
+
+    def test_solo_admin_crea_paraderos(self):
+        datos = {'gtfs_id': 'n', 'nombre': 'Nuevo', 'lat': -16.4, 'lon': -71.5}
+        self.assertEqual(self.client.post('/api/paraderos/', datos).status_code, 401)
+        self.login(self.sharon)
+        self.assertEqual(self.client.post('/api/paraderos/', datos).status_code, 403)
+        self.login(self.admin)
+        self.assertEqual(self.client.post('/api/paraderos/', datos).status_code, 201)
+        self.assertEqual(self.client.post('/api/paraderos/', {**datos, 'gtfs_id': 'x', 'lat': 120}).status_code, 400)
+
+    def test_paradero_inexistente_da_404(self):
+        self.assertEqual(self.client.get('/api/paraderos/999999/').status_code, 404)
+
+
+class CuentasTests(BaseAPITest):
+    def test_registro_de_empresa_y_token(self):
+        r, u = self.registrar_empresa()
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(u.rol, 'empresa')
+        self.assertEqual(u.empresa.ruc, '20601234567')
+        t = self.client.post('/api/auth/token/', {'username': 'cafe', 'password': 'Clave-segura-1'})
+        self.assertEqual(t.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {t.data["access"]}')
+        self.assertEqual(self.client.get('/api/auth/yo/').data['empresa']['razon_social'], 'Café SAC')
+
+    def test_registro_valida_ruc_y_duplicados(self):
+        r, _ = self.registrar_empresa(ruc='123')
+        self.assertEqual(r.status_code, 400)
+        self.registrar_empresa()
+        r, _ = self.registrar_empresa(username='otro')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('ruc', r.data)
+
+    def test_espacio_del_integrante(self):
+        r = self.client.get('/api/espacios/sharon/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data['paraderos'][0]['nombre'], 'Av. Goyeneche')
+        self.assertEqual(self.client.get('/api/espacios/nadie/').status_code, 404)
+
+
+class PublicidadYVentasTests(BaseAPITest):
+    def crear_campania(self):
+        _, empresa = self.registrar_empresa()
+        self.login(empresa)
+        a = self.client.post('/api/anuncios/', {'titulo': 'Promo', 'media_url': 'https://cdn.pe/promo.png',
+                                                'enlace': 'https://cafe.pe', 'duracion_seg': 8}, format='json')
+        self.assertEqual(a.status_code, 201, a.data)
+        self.assertEqual(a.data['estado'], 'pendiente')
+        c = self.client.post('/api/campanias/', {'anuncio': a.data['id'], 'plan': self.basico.id,
+                                                 'paraderos': [self.p2.id]}, format='json')
+        self.assertEqual(c.status_code, 201, c.data)
+        return empresa, a.data['id'], c.data
+
+    def test_validaciones_del_anuncio(self):
+        _, empresa = self.registrar_empresa()
+        self.login(empresa)
+        r = self.client.post('/api/anuncios/', {'titulo': 'x', 'media_url': 'https://youtube.com/watch?v=1.mp4',
+                                                'tipo': 'video'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post('/api/anuncios/', {'titulo': 'x', 'media_url': 'https://cdn.pe/a.mp4'}, format='json')
+        self.assertEqual(r.status_code, 400)  # es video pero se declaró imagen
+        r = self.client.post('/api/anuncios/', {'titulo': 'x', 'media_url': 'https://cdn.pe/a.png', 'duracion_seg': 99},
+                             format='json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_campania_respeta_el_plan_y_los_paraderos_con_pantalla(self):
+        _, empresa = self.registrar_empresa()
+        self.login(empresa)
+        a = self.client.post('/api/anuncios/', {'titulo': 'P', 'media_url': 'https://cdn.pe/p.png'}, format='json')
+        r = self.client.post('/api/campanias/', {'anuncio': a.data['id'], 'plan': self.basico.id,
+                                                 'paraderos': [self.p1.id, self.p2.id]}, format='json')
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post('/api/campanias/', {'anuncio': a.data['id'], 'plan': self.basico.id,
+                                                 'paraderos': [self.p3.id]}, format='json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_flujo_completo_compra_pago_aprobacion_y_playlist(self):
+        empresa, anuncio_id, campania = self.crear_campania()
+        codigo = campania['orden']['codigo']
+        self.assertEqual(campania['orden']['monto'], '49.90')
+
+        # Spring Boot consulta la orden y confirma el pago con el token interno
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(f'/api/interno/ordenes/{codigo}/').status_code, 403)
+        r = self.client.get(f'/api/interno/ordenes/{codigo}/', HTTP_X_INTERNAL_TOKEN=TOKEN)
+        self.assertEqual(r.data['monto'], '49.90')
+        r = self.client.post(f'/api/interno/ordenes/{codigo}/confirmar/', {
+            'estado': 'pagada', 'referencia_pago': 'chr_test_1', 'comprobante': 'B001-00000007'},
+            format='json', HTTP_X_INTERNAL_TOKEN=TOKEN)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Campania.objects.get(pk=campania['id']).estado, 'pagada')  # aún falta aprobar
+        r = self.client.post(f'/api/interno/ordenes/{codigo}/confirmar/', {'estado': 'pagada'},
+                             format='json', HTTP_X_INTERNAL_TOKEN=TOKEN)
+        self.assertEqual(r.status_code, 409)
+
+        # Antes de aprobar no aparece en el paradero
+        ids = [a['id'] for a in self.client.get(f'/api/paraderos/{self.p2.id}/playlist/').data['anuncios']]
+        self.assertNotIn(anuncio_id, ids)
+
+        # El admin aprueba y la campaña se activa sola
+        self.login(self.admin)
+        self.assertEqual(self.client.post(f'/api/anuncios/{anuncio_id}/aprobar/').status_code, 200)
+        c = Campania.objects.get(pk=campania['id'])
+        self.assertEqual(c.estado, 'activa')
+        self.assertTrue(c.vigente)
+
+        # Ahora sale primero en la lista del paradero (antes que los predeterminados), con su QR
+        lista = self.client.get(f'/api/paraderos/{self.p2.id}/playlist/').data['anuncios']
+        self.assertEqual(lista[0]['id'], anuncio_id)
+        self.assertEqual(lista[0]['qr_url'], f'https://paradero.test/r/{anuncio_id}/?p={self.p2.id}')
+        self.assertIn(self.defecto.id, [a['id'] for a in lista])
+
+        # Métricas: impresión registrada por la pantalla y clic por el QR
+        self.assertEqual(self.client.post('/api/eventos/', {'anuncio': anuncio_id, 'paradero': self.p2.id,
+                                                            'tipo': 'impresion'}).status_code, 201)
+        r = self.client.get(f'/r/{anuncio_id}/?p={self.p2.id}')
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r['Location'], 'https://cafe.pe')
+        self.assertEqual(EventoAnuncio.objects.filter(anuncio_id=anuncio_id).count(), 2)
+
+        resumen = self.client.get('/api/ventas/resumen/').data
+        self.assertEqual(str(resumen['ingresos_total']), '49.90')
+        self.assertEqual(resumen['campanias_activas'], 1)
+
+    def test_empresa_solo_ve_lo_suyo(self):
+        empresa, anuncio_id, _ = self.crear_campania()
+        _, otra = self.registrar_empresa(username='otra', ruc='20109876543')
+        self.login(otra)
+        self.assertEqual(self.client.get(f'/api/anuncios/{anuncio_id}/').status_code, 404)
+        self.assertEqual(self.client.get('/api/ordenes/').data['count'], 0)
+        self.assertEqual(self.client.post(f'/api/anuncios/{anuncio_id}/aprobar/').status_code, 403)
+        self.login(empresa)
+        self.assertEqual(self.client.get('/api/ordenes/').data['count'], 1)
+
+    def test_pago_rechazado(self):
+        _, _, campania = self.crear_campania()
+        self.client.force_authenticate(None)
+        r = self.client.post(f'/api/interno/ordenes/{campania["orden"]["codigo"]}/confirmar/', {
+            'estado': 'fallida', 'detalle_error': 'Tarjeta sin fondos'}, format='json', HTTP_X_INTERNAL_TOKEN=TOKEN)
+        self.assertEqual(r.data['estado'], 'fallida')
+        self.assertEqual(Campania.objects.get(pk=campania['id']).estado, 'pendiente_pago')
+
+    def test_integrante_publica_solo_en_su_paradero(self):
+        self.login(self.sharon)
+        r = self.client.post('/api/anuncios/', {'titulo': 'Mi aviso', 'media_url': 'https://cdn.pe/x.png',
+                                                'paraderos': [self.p2.id]}, format='json')
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post('/api/anuncios/', {'titulo': 'Mi aviso', 'media_url': 'https://cdn.pe/x.png',
+                                                'paraderos': [self.p1.id]}, format='json')
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['estado'], 'aprobado')
+        ids = [a['id'] for a in self.client.get(f'/api/paraderos/{self.p1.id}/playlist/').data['anuncios']]
+        self.assertIn(r.data['id'], ids)
+
+
+class DispositivosTests(BaseAPITest):
+    def test_vinculacion_latido_y_gpio(self):
+        pi = Dispositivo.objects.create(nombre='Pi', tipo='raspberry', paradero=self.p1)
+        led = PinGPIO.objects.create(dispositivo=pi, gpio_bcm=17, pin_fisico=11, nombre='LED', modo='salida')
+        PinGPIO.objects.create(dispositivo=pi, gpio_bcm=4, pin_fisico=7, nombre='PIR', modo='entrada')
+        self.login(self.admin)
+        codigo = self.client.post(f'/api/dispositivos/{pi.id}/codigo/').data['codigo']
+        self.assertEqual(len(codigo), 6)
+
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.post('/api/kiosco/vincular/', {'codigo': '000000'}).status_code, 404)
+        r = self.client.post('/api/kiosco/vincular/', {'codigo': codigo})
+        self.assertEqual(r.status_code, 201)
+        token = r.data['token']
+        self.assertEqual(r.data['url_pantalla'], f'https://paradero.test/paradero/{self.p1.id}')
+        self.assertEqual(self.client.post('/api/kiosco/vincular/', {'codigo': codigo}).status_code, 404)  # un solo uso
+
+        self.login(self.admin)
+        self.client.post(f'/api/pines/{led.id}/cambiar/', {'estado': 'ON'})
+        self.client.post(f'/api/dispositivos/{pi.id}/comando/', {'comando': 'reload'})
+
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.post('/api/kiosco/latido/', {}).status_code, 401)
+        r = self.client.post('/api/kiosco/latido/', {'version': '1.0', 'temperatura_cpu': 48.5, 'pines': {'4': '1'}},
+                             format='json', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data['comando'], 'reload')
+        pines = {p['gpio_bcm']: p['estado'] for p in r.data['pines']}
+        self.assertEqual(pines[17], 'ON')
+        self.assertEqual(pines[4], '1')
+        pi.refresh_from_db()
+        self.assertTrue(pi.en_linea)
+        self.assertEqual(pi.temperatura_cpu, 48.5)
+        r = self.client.post('/api/kiosco/latido/', {}, format='json', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertIsNone(r.data['comando'])  # el comando se entrega una sola vez
+
+    def test_pin_fisico_debe_coincidir_con_el_gpio(self):
+        pi = Dispositivo.objects.create(nombre='Pi', tipo='raspberry')
+        self.login(self.admin)
+        r = self.client.post('/api/pines/', {'dispositivo': pi.id, 'gpio_bcm': 17, 'pin_fisico': 2, 'nombre': 'x'})
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post('/api/pines/', {'dispositivo': pi.id, 'gpio_bcm': 17, 'pin_fisico': 11, 'nombre': 'LED'})
+        self.assertEqual(r.status_code, 201)

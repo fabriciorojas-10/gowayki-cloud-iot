@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | GoWayki Admin{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">GoWayki · Paradero Digital</a></div>
+{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  /* Paleta GoWayki (misma del prototipo y del frontend React) */
+  :root, html[data-theme="light"] {
+    --primary: #F83A34;
+    --secondary: #D82027;
+    --accent: #FFE7E5;
+    --primary-fg: #ffffff;
+    --header-color: #FFE7E5;
+    --header-branding-color: #ffffff;
+    --header-bg: #D82027;
+    --header-link-color: #ffffff;
+    --breadcrumbs-bg: #F83A34;
+    --link-fg: #D82027;
+    --link-hover-color: #111827;
+    --link-selected-fg: #111827;
+    --button-bg: #F83A34;
+    --button-hover-bg: #D82027;
+    --default-button-bg: #111827;
+    --default-button-hover-bg: #374151;
+    --selected-row: #FFF3F2;
+    --object-tools-bg: #111827;
+    --object-tools-hover-bg: #F83A34;
+  }
+  #site-name a { font-weight: 800; letter-spacing: .3px; }
+</style>
+{% endblock %}
