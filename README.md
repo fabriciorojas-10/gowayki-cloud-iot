@@ -201,6 +201,21 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 
 ---
 
+## 🗂️ Pestañas del panel (paleta GoWayki)
+
+| Pestaña | Qué tiene |
+|---|---|
+| **ESP32** | Potenciómetro, MQ-2, los 4 LEDs (tarjeta desplegable), Digital Twin y parámetros del servidor |
+| **Raspberry Pi** | Estado de cada Raspberry (en línea, último latido, IP, temperatura de CPU, agente), conector de 40 pines dibujado con los pines en uso, libres, de alimentación y reservados; encender/apagar salidas, agregar o quitar pines, sugerencias de qué conectar, recargar/reiniciar y código de vinculación |
+| **Paradero** | Paraderos con pantalla (abre el del integrante con sesión), vista previa de lo que se ve en la pantalla, cola de anuncios (pagados y predeterminados), rutas que pasan, pantallas en línea |
+| **Consola MQTT** | Suscribirse, publicar y ver el tráfico |
+
+Las pestañas Raspberry Pi y Paradero leen el backend **Django del Paradero Digital** (`backend-django/`) desde el servidor
+con el token de servicio `X-Panel-Token`; el navegador nunca habla con Django directamente. Variables en el `.env` del panel:
+`DJANGO_URL`, `PANEL_IOT_TOKEN` (el mismo valor que en el `.env` de Django) y `PARADERO_PUBLIC_URL`.
+
+---
+
 ## 🧩 ARDUINO-IDE dentro del panel
 
 El botón **ARDUINO-IDE** (barra superior del dashboard) abre un editor a pantalla completa para trabajar el firmware sin Arduino IDE. No carga nada hasta que se pulsa.

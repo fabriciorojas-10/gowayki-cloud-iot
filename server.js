@@ -6,6 +6,7 @@ const session = require('express-session');
 const mqtt = require('mqtt');
 const { Server } = require('socket.io');
 const arduinoIde = require('./arduino-ide');
+const paraderoPanel = require('./paradero-panel');
 
 // Variables de entorno desde .env (Node 20.12+). Sin .env se usan los valores por defecto.
 if (typeof process.loadEnvFile === 'function') {
@@ -336,6 +337,9 @@ io.on('connection', (socket) => {
 
 // ARDUINO-IDE dentro del panel (compilar y cargar firmware sin Arduino IDE)
 arduinoIde({ app, io, requireAuth, baseDir: __dirname, topics: T });
+
+// Pestañas Raspberry Pi y Paradero (datos del backend Django del Paradero Digital)
+paraderoPanel({ app, requireAuth });
 
 server.listen(PORT, () => {
   console.log(`[HTTP] Servidor listo en puerto ${PORT}`);

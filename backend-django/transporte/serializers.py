@@ -13,11 +13,12 @@ class OperadorSerializer(serializers.ModelSerializer):
 
 class ParaderoSerializer(serializers.ModelSerializer):
     responsable_nombre = serializers.CharField(source='responsable.get_full_name', read_only=True, default=None)
+    responsable_usuario = serializers.CharField(source='responsable.username', read_only=True, default=None)
 
     class Meta:
         model = Paradero
         fields = ['id', 'gtfs_id', 'nombre', 'lat', 'lon', 'descripcion', 'con_pantalla',
-                  'responsable', 'responsable_nombre']
+                  'responsable', 'responsable_nombre', 'responsable_usuario']
 
     def validate(self, data):
         lat, lon = data.get('lat'), data.get('lon')

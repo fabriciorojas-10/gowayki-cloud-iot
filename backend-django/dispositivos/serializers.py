@@ -15,10 +15,19 @@ class PinGPIOSerializer(serializers.ModelSerializer):
         model = PinGPIO
         fields = ['id', 'dispositivo', 'gpio_bcm', 'pin_fisico', 'nombre', 'modo', 'estado', 'descripcion', 'actualizado']
         read_only_fields = ['actualizado']
+        validators = []  # la unicidad por dispositivo se valida en validate() con un mensaje claro
 
     def validate(self, data):
         fisico = data.get('pin_fisico', getattr(self.instance, 'pin_fisico', None))
         bcm = data.get('gpio_bcm', getattr(self.instance, 'gpio_bcm', None))
+        dispositivo = data.get('dispositivo', getattr(self.instance, 'dispositivo', None))
+        ocupado = (PinGPIO.objects.filter(dispositivo=dispositivo, pin_fisico=fisico)
+                   | PinGPIO.objects.filter(dispositivo=dispositivo, gpio_bcm=bcm))
+        if self.instance:
+            ocupado = ocupado.exclude(pk=self.instance.pk)
+        if ocupado.exists():
+            raise serializers.ValidationError(
+                {'pin_fisico': f'El pin {fisico} (GPIO{bcm}) ya está en uso: {ocupado.first().nombre}.'})
         if PIN_FISICO_A_BCM.get(fisico) != bcm:
             raise serializers.ValidationError(
                 {'pin_fisico': f'El pin físico {fisico} no corresponde a GPIO{bcm}. '

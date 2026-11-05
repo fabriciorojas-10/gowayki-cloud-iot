@@ -257,3 +257,28 @@ class DispositivosTests(BaseAPITest):
         self.assertEqual(r.status_code, 400)
         r = self.client.post('/api/pines/', {'dispositivo': pi.id, 'gpio_bcm': 17, 'pin_fisico': 11, 'nombre': 'LED'})
         self.assertEqual(r.status_code, 201)
+
+
+@override_settings(PANEL_IOT_TOKEN='panel-secreto')
+class PanelIoTTests(BaseAPITest):
+    def test_panel_lee_dispositivos_con_su_token(self):
+        Dispositivo.objects.create(nombre='Pi', tipo='raspberry', paradero=self.p1)
+        self.assertEqual(self.client.get('/api/dispositivos/').status_code, 401)
+        self.assertEqual(self.client.get('/api/dispositivos/', HTTP_X_PANEL_TOKEN='otro').status_code, 401)
+        r = self.client.get('/api/dispositivos/', HTTP_X_PANEL_TOKEN='panel-secreto')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data['count'], 1)
+
+    @override_settings(PANEL_IOT_TOKEN='')
+    def test_sin_token_configurado_queda_desactivado(self):
+        self.assertEqual(self.client.get('/api/dispositivos/', HTTP_X_PANEL_TOKEN='x').status_code, 401)
+
+
+class PinOcupadoTests(BaseAPITest):
+    def test_pin_ocupado_da_mensaje_claro(self):
+        pi = Dispositivo.objects.create(nombre='Pi', tipo='raspberry')
+        PinGPIO.objects.create(dispositivo=pi, gpio_bcm=17, pin_fisico=11, nombre='LED de estado')
+        self.login(self.admin)
+        r = self.client.post('/api/pines/', {'dispositivo': pi.id, 'gpio_bcm': 17, 'pin_fisico': 11, 'nombre': 'Otro'})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('ya está en uso: LED de estado', r.data['pin_fisico'][0])

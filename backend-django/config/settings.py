@@ -111,6 +111,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'cuentas.autenticacion.PanelTokenAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticatedOrReadOnly'],
@@ -137,6 +138,8 @@ CORS_ALLOWED_ORIGIN_REGEXES = env_list('CORS_ALLOWED_ORIGIN_REGEXES', r'^https:/
 # Token compartido con el servicio Spring Boot de pagos (confirmación de órdenes)
 PAGOS_INTERNAL_TOKEN = os.environ.get('PAGOS_INTERNAL_TOKEN', 'dev-token-pagos')
 PAGOS_SERVICE_URL = os.environ.get('PAGOS_SERVICE_URL', 'http://127.0.0.1:8081')
+# Token del panel IoT (Express) para consultar dispositivos y pines desde el servidor
+PANEL_IOT_TOKEN = os.environ.get('PANEL_IOT_TOKEN', '')
 # URL pública (para armar enlaces de QR y del kiosco)
 PUBLIC_URL = os.environ.get('PUBLIC_URL', 'https://paradero.172-214-154-175.sslip.io').rstrip('/')
 # Fuente de los datos GTFS de Arequipa (Trufi Association, ODbL)

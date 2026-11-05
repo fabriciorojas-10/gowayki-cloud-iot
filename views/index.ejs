@@ -12,9 +12,9 @@
       --card-border: rgba(255, 255, 255, 0.08);
       --card-glow: 0 20px 45px rgba(0, 0, 0, 0.85);
       
-      --gowayki-orange: #ff6b00;
-      --gowayki-amber: #ea580c;
-      --gowayki-glow: rgba(255, 107, 0, 0.38);
+      --gowayki-orange: #F83A34;
+      --gowayki-amber: #D82027;
+      --gowayki-glow: rgba(248, 58, 52, 0.38);
       
       --accent-green: #10b981;
       --accent-red: #ef4444;
@@ -30,7 +30,7 @@
     body {
       background: var(--bg-dark);
       background-image: 
-        radial-gradient(circle at 50% -12%, rgba(255, 107, 0, 0.24) 0%, transparent 60%),
+        radial-gradient(circle at 50% -12%, rgba(248, 58, 52, 0.24) 0%, transparent 60%),
         radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.05) 0%, transparent 50%);
       color: var(--text-main);
       min-height: 100vh;
@@ -57,7 +57,7 @@
     
     .brand-fox-box {
       width: 46px; height: 46px;
-      background: linear-gradient(135deg, #ff6b00, #ea580c);
+      background: linear-gradient(135deg, #F83A34, #D82027);
       border-radius: 12px; display: flex; align-items: center; justify-content: center;
       box-shadow: 0 0 22px var(--gowayki-glow);
     }
@@ -105,9 +105,9 @@
     .leds-count b { color: var(--accent-green); }
     .leds-toggle {
       width: 100%; padding: 11px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;
-      background: rgba(255, 107, 0, 0.1); color: var(--gowayki-orange); border: 1px dashed rgba(255, 107, 0, 0.45); transition: all 0.2s ease;
+      background: rgba(248, 58, 52, 0.1); color: var(--gowayki-orange); border: 1px dashed rgba(248, 58, 52, 0.45); transition: all 0.2s ease;
     }
-    .leds-toggle:hover { background: rgba(255, 107, 0, 0.18); border-style: solid; }
+    .leds-toggle:hover { background: rgba(248, 58, 52, 0.18); border-style: solid; }
     .leds-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .leds-panel[hidden] { display: none; }
     .led-ctrl { background: #0b0f19; border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -129,6 +129,23 @@
     .twin-leds { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .twin-led { padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(255, 255, 255, 0.05); color: var(--text-muted); font-size: 0.7rem; }
     .twin-led.on { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+
+    /* Pestañas */
+    .tabs-bar {
+      position: sticky; top: 74px; z-index: 90; display: flex; gap: 6px; padding: 10px 32px;
+      background: rgba(10, 12, 18, 0.92); backdrop-filter: blur(18px); border-bottom: 1px solid var(--card-border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 12px; cursor: pointer;
+      background: transparent; color: var(--text-muted); border: 1px solid transparent; font-weight: 800; font-size: 0.86rem;
+      letter-spacing: 0.4px; white-space: nowrap; transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.activo { color: #fff; background: linear-gradient(135deg, #F83A34, #D82027); box-shadow: 0 4px 18px var(--gowayki-glow); }
+    .tab-ico { font-family: monospace; font-size: 0.9rem; opacity: 0.85; }
+    .tab-panel { display: flex; flex-direction: column; gap: 28px; }
+    .tab-panel[hidden] { display: none; }
 
     .btn-arduino {
       display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
@@ -155,13 +172,13 @@
       box-shadow: var(--card-glow); display: flex; flex-direction: column; position: relative;
       transition: border-color 0.3s ease, transform 0.2s ease;
     }
-    .card:hover { border-color: rgba(255, 107, 0, 0.35); }
+    .card:hover { border-color: rgba(248, 58, 52, 0.35); }
 
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
     .card-header h2 { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); }
 
     .pin-badge {
-      background: rgba(255, 107, 0, 0.12); border: 1px solid rgba(255, 107, 0, 0.3);
+      background: rgba(248, 58, 52, 0.12); border: 1px solid rgba(248, 58, 52, 0.3);
       color: var(--gowayki-orange); padding: 4px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; font-family: monospace;
     }
 
@@ -174,7 +191,7 @@
     
     .dial-needle {
       position: absolute; width: 4px; height: 76px;
-      background: linear-gradient(to top, transparent 15%, #ff6b00 100%);
+      background: linear-gradient(to top, transparent 15%, #F83A34 100%);
       bottom: 50%; left: calc(50% - 2px);
       transform-origin: bottom center;
       transform: rotate(-135deg);
@@ -183,7 +200,7 @@
     }
     .dial-center-cap {
       position: absolute; width: 24px; height: 24px;
-      background: #1e293b; border: 3px solid #ff6b00; border-radius: 50%;
+      background: #1e293b; border: 3px solid #F83A34; border-radius: 50%;
       z-index: 6; box-shadow: 0 0 14px var(--gowayki-glow);
     }
     .dial-display { text-align: center; margin-top: 8px; }
@@ -234,8 +251,8 @@
       letter-spacing: 0.8px; transition: all 0.25s ease;
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .btn-gowayki-on { background: linear-gradient(135deg, #ff6b00, #ea580c); color: white; box-shadow: 0 4px 25px var(--gowayki-glow); }
-    .btn-gowayki-on:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(255, 107, 0, 0.5); }
+    .btn-gowayki-on { background: linear-gradient(135deg, #F83A34, #D82027); color: white; box-shadow: 0 4px 25px var(--gowayki-glow); }
+    .btn-gowayki-on:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(248, 58, 52, 0.5); }
     .btn-gowayki-off { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; box-shadow: 0 4px 25px rgba(239, 68, 68, 0.4); }
     .btn-gowayki-off:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(239, 68, 68, 0.55); }
 
@@ -291,12 +308,12 @@
     /* 5. CONSOLA DE PRUEBAS MQTTS (GATEWAY DE MENSAJES) */
     .drawer-trigger-btn {
       width: 100%; padding: 16px 24px; background: #0b0e17;
-      border: 1px dashed rgba(255, 107, 0, 0.4); border-radius: 16px;
+      border: 1px dashed rgba(248, 58, 52, 0.4); border-radius: 16px;
       color: var(--gowayki-orange); font-size: 0.95rem; font-weight: 800;
       cursor: pointer; display: flex; align-items: center; justify-content: space-between;
       transition: all 0.3s ease;
     }
-    .drawer-trigger-btn:hover { background: rgba(255, 107, 0, 0.08); border-color: var(--gowayki-orange); }
+    .drawer-trigger-btn:hover { background: rgba(248, 58, 52, 0.08); border-color: var(--gowayki-orange); }
 
     .drawer-content { display: none; margin-top: 20px; transition: all 0.3s ease; }
     .drawer-content.open { display: grid; }
@@ -367,8 +384,17 @@
     </div>
   </header>
 
+  <!-- Pestañas del panel -->
+  <nav class="tabs-bar" role="tablist">
+    <button class="tab-btn activo" data-tab="esp32" role="tab"><span class="tab-ico">◉</span> ESP32</button>
+    <button class="tab-btn" data-tab="raspberry" role="tab"><span class="tab-ico">◆</span> Raspberry Pi</button>
+    <button class="tab-btn" data-tab="paradero" role="tab"><span class="tab-ico">▣</span> Paradero</button>
+    <button class="tab-btn" data-tab="consola" role="tab"><span class="tab-ico">›_</span> Consola MQTT</button>
+  </nav>
+
   <main class="container">
 
+   <section class="tab-panel" id="tab-esp32">
     <!-- SECCIÓN 1: TELEMETRÍA DE HARDWARE Y CONTROL ACTIVO -->
     <div class="grid-12" style="align-items: start;">
 
@@ -382,7 +408,7 @@
           <svg class="dial-svg" viewBox="0 0 180 180">
             <defs>
               <linearGradient id="gowaykiGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ff6b00" />
+                <stop offset="0%" stop-color="#F83A34" />
                 <stop offset="100%" stop-color="#38bdf8" />
               </linearGradient>
             </defs>
@@ -483,7 +509,7 @@
             </div>
             <div class="circuit-node" onclick="highlightPin('D35')">
               <span class="node-pin-title">GPIO 35 (MQ-2):</span>
-              <span class="node-pin-badge" style="background: rgba(255, 107, 0, 0.15); color: var(--gowayki-orange);">D35 ADC</span>
+              <span class="node-pin-badge" style="background: rgba(248, 58, 52, 0.15); color: var(--gowayki-orange);">D35 ADC</span>
             </div>
             <div class="circuit-node" onclick="highlightPin('VIN')">
               <span class="node-pin-title">5.0V Alimentación:</span>
@@ -589,6 +615,12 @@
 
     </div>
 
+   </section>
+
+   <section class="tab-panel" id="tab-raspberry" hidden></section>
+   <section class="tab-panel" id="tab-paradero" hidden></section>
+
+   <section class="tab-panel" id="tab-consola" hidden>
     <!-- SECCIÓN 3: CONSOLA DE PRUEBAS MQTTS & GATEWAY DE MENSAJES -->
     <div>
       <button class="drawer-trigger-btn" onclick="toggleMqttDrawer()">
@@ -645,6 +677,7 @@
       </div>
     </div>
 
+   </section>
   </main>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -828,6 +861,37 @@
         appendConsole('out', `-> Publicado en [${log.topic}]: "${log.message}"`);
       }
     });
+
+    // Pestañas: ESP32 y Consola ya están en la página; Raspberry y Paradero se cargan al abrirlas
+    let pdCargando = null;
+    function cargarParaderoPanel() {
+      if (!pdCargando) {
+        pdCargando = new Promise((resolve, reject) => {
+          const css = document.createElement('link');
+          css.rel = 'stylesheet'; css.href = '/css/paradero-panel.css';
+          document.head.appendChild(css);
+          const js = document.createElement('script');
+          js.src = '/js/paradero-panel.js'; js.onload = resolve;
+          js.onerror = () => { pdCargando = null; reject(new Error('No se pudo cargar el módulo')); };
+          document.head.appendChild(js);
+        });
+      }
+      return pdCargando;
+    }
+    async function abrirTab(nombre) {
+      if (!$('tab-' + nombre)) nombre = 'esp32';
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('activo', b.dataset.tab === nombre));
+      document.querySelectorAll('.tab-panel').forEach((p) => { p.hidden = p.id !== 'tab-' + nombre; });
+      history.replaceState(null, '', '#' + nombre);
+      if (nombre === 'raspberry' || nombre === 'paradero') {
+        try { await cargarParaderoPanel(); window.ParaderoPanel.abrir(nombre); }
+        catch (err) { $('tab-' + nombre).textContent = '✖ ' + err.message; }
+      }
+    }
+    window.PANEL_USUARIO = "<%= user %>";
+    document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => abrirTab(b.dataset.tab)));
+    window.addEventListener('hashchange', () => abrirTab(location.hash.slice(1)));
+    abrirTab(location.hash.slice(1) || 'esp32');
 
     // ARDUINO-IDE: se descarga solo al pulsar el botón, así el panel no carga nada extra
     let ideCargando = null;
