@@ -68,6 +68,7 @@ export default function CheckoutTarjeta({ orden, email, descripcion, onPagado })
       Culqi.settings({ title: 'GoWayki', currency: 'PEN', amount: Math.round(Number(orden.monto) * 100), description: descripcion })
       window.culqi = () => {
         if (Culqi.token) { Culqi.close(); enviar(Culqi.token.id) }
+        else if (Culqi.closeEvent && !Culqi.error) setEstado({ enviando: false, error: '' }) // cerró el checkout sin pagar
         else setEstado({ enviando: false, error: Culqi.error?.user_message || 'No se pudo procesar la tarjeta.' })
       }
       Culqi.open()
