@@ -228,8 +228,10 @@ Raspberry Pi (pi-agent) ──latidos──▶ /api/kiosco/   ·   Panel IoT ─
 **Instalación en la VM** (rama `feat/paradero-digital`):
 
 ```bash
-cd ~/iot-dashboard && git fetch && git checkout feat/paradero-digital && git pull
-sudo bash deploy/paradero/instalar-paradero.sh
+# En una carpeta aparte, para no tocar el panel IoT que corre desde ~/iot-dashboard (rama main)
+git clone -b feat/paradero-digital https://github.com/fabriciorojas-10/gowayki-cloud-iot.git ~/gowayki-paradero
+cd ~/gowayki-paradero && sudo bash deploy/paradero/instalar-paradero.sh
+# Para actualizar después:  cd ~/gowayki-paradero && git pull && sudo bash deploy/paradero/instalar-paradero.sh
 ```
 
 Pagos: sin llaves de Culqi funciona en **modo simulado** (tarjeta `4111 1111 1111 1111` aprobada,
