@@ -51,7 +51,7 @@ ANUNCIOS = [
     ('tecsup', 'Estudia en Tecsup', 'Carreras de tecnología', 'con laboratorios reales',
      'https://www.tecsup.edu.pe/', ('#0F766E', '#115E59')),
     ('publicita', 'Tu marca aquí', 'Anuncia en los paraderos', 'digitales de Arequipa desde S/ 49.90',
-     settings.PUBLIC_URL + '/empresas', ('#F83A34', '#111827')),
+     settings.PUBLIC_URL + '/registro', ('#F83A34', '#111827')),
 ]
 
 

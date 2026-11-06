@@ -35,6 +35,7 @@ export default function Kiosco() {
   const anuncios = playlist?.anuncios || []
   const actual = anuncios.length ? anuncios[indice % anuncios.length] : null
   const videoRef = useRef(null)
+  const ultimaImpresion = useRef(null)
 
   useEffect(() => {
     let vivo = true
@@ -57,7 +58,12 @@ export default function Kiosco() {
   // Cambia de anuncio al terminar su duración y registra la impresión
   useEffect(() => {
     if (!actual) return undefined
-    api.post('/eventos/', { anuncio: actual.id, paradero: Number(id), tipo: 'impresion' }).catch(() => {})
+    // Una impresión por cada vez que el anuncio sale en pantalla (evita duplicados si el efecto se repite)
+    const clave = `${indice}-${actual.id}`
+    if (ultimaImpresion.current !== clave) {
+      ultimaImpresion.current = clave
+      api.post('/eventos/', { anuncio: actual.id, paradero: Number(id), tipo: 'impresion' }).catch(() => {})
+    }
     if (actual.tipo === 'video') return undefined // el video avanza con onEnded
     const t = setTimeout(() => setIndice((i) => i + 1), actual.duracion_seg * 1000)
     return () => clearTimeout(t)
@@ -90,8 +96,8 @@ export default function Kiosco() {
                 : <img key={`${actual.id}-${indice}`} src={actual.url} alt={actual.titulo} onError={() => setIndice((i) => i + 1)} />}
               {actual.qr_url && (
                 <div className="k-qr">
-                  <QRCodeSVG value={actual.qr_url} size={132} marginSize={1} />
-                  <span>Escanéame</span>
+                  <QRCodeSVG value={actual.qr_url} size={256} marginSize={2} level="M" />
+                  <span>Escanéame con tu celular</span>
                 </div>
               )}
               {actual.patrocinado && <span className="k-patrocinado">Publicidad</span>}
