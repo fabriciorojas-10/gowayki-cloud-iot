@@ -19,7 +19,7 @@ from django.db import transaction
 
 from transporte.models import Operador, Paradero, Ruta, RutaParadero
 
-COLORES = ['#F83A34', '#D82027', '#2563EB', '#059669', '#D97706', '#7C3AED', '#DB2777', '#0891B2', '#65A30D', '#EA580C']
+COLORES = ['#FF6B00', '#C2410C', '#2563EB', '#059669', '#D97706', '#7C3AED', '#DB2777', '#0891B2', '#65A30D', '#EA580C']
 
 
 def simplificar(puntos, eps=0.00008):

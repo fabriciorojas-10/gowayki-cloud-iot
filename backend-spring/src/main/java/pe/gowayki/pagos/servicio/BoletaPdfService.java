@@ -18,9 +18,9 @@ import java.time.format.DateTimeFormatter;
 @Service
 public class BoletaPdfService {
 
-    private static final Color ROJO = new Color(0xF8, 0x3A, 0x34);
-    private static final Color ROJO_OSCURO = new Color(0xD8, 0x20, 0x27);
-    private static final Color SUAVE = new Color(0xFF, 0xF3, 0xF2);
+    private static final Color NARANJA = new Color(0xFF, 0x6B, 0x00);
+    private static final Color NARANJA_OSCURO = new Color(0xC2, 0x41, 0x0C);
+    private static final Color SUAVE = new Color(0xFF, 0xF7, 0xED);
     private static final Color NEGRO = new Color(0x11, 0x18, 0x27);
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -34,7 +34,7 @@ public class BoletaPdfService {
         PdfWriter.getInstance(doc, salida);
         doc.open();
 
-        Font marca = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, ROJO);
+        Font marca = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, NARANJA);
         Font sub = FontFactory.getFont(FontFactory.HELVETICA, 9, NEGRO);
         Font negrita = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, NEGRO);
         Font normal = FontFactory.getFont(FontFactory.HELVETICA, 9, NEGRO);
@@ -45,18 +45,18 @@ public class BoletaPdfService {
         cab.setWidthPercentage(100);
         PdfPCell izq = new PdfPCell();
         izq.setBorder(Rectangle.NO_BORDER);
-        izq.addElement(new Paragraph("GoWayki", marca));
+        izq.addElement(logo(marca));
         izq.addElement(new Paragraph("Paradero Digital · Arequipa", sub));
         izq.addElement(new Paragraph("Publicidad en paraderos con pantalla", sub));
         cab.addCell(izq);
         PdfPCell der = new PdfPCell();
-        der.setBorderColor(ROJO);
+        der.setBorderColor(NARANJA);
         der.setBorderWidth(1.5f);
         der.setPadding(8);
         Paragraph tipo = new Paragraph("BOLETA DE VENTA\nELECTRÓNICA", negrita);
         tipo.setAlignment(Element.ALIGN_CENTER);
         der.addElement(tipo);
-        Paragraph num = new Paragraph(c.getCodigo(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, ROJO_OSCURO));
+        Paragraph num = new Paragraph(c.getCodigo(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, NARANJA_OSCURO));
         num.setAlignment(Element.ALIGN_CENTER);
         der.addElement(num);
         cab.addCell(der);
@@ -75,8 +75,8 @@ public class BoletaPdfService {
         doc.add(new Paragraph(" "));
         PdfPTable detalle = new PdfPTable(new float[]{4, 1.4f});
         detalle.setWidthPercentage(100);
-        celda(detalle, "Descripción", blanca, ROJO, Element.ALIGN_LEFT);
-        celda(detalle, "Importe (" + pago.getMoneda() + ")", blanca, ROJO, Element.ALIGN_RIGHT);
+        celda(detalle, "Descripción", blanca, NARANJA, Element.ALIGN_LEFT);
+        celda(detalle, "Importe (" + pago.getMoneda() + ")", blanca, NARANJA, Element.ALIGN_RIGHT);
         celda(detalle, c.getDescripcion(), normal, SUAVE, Element.ALIGN_LEFT);
         celda(detalle, soles(c.getTotal()), normal, SUAVE, Element.ALIGN_RIGHT);
         doc.add(detalle);
@@ -106,6 +106,20 @@ public class BoletaPdfService {
     private static void fila(PdfPTable t, String clave, String valor, Font fClave, Font fValor) {
         celda(t, clave, fClave, null, Element.ALIGN_LEFT);
         celda(t, valor, fValor, null, Element.ALIGN_LEFT);
+    }
+
+    /** Logo de GoWayki (src/main/resources/marca/gowayki-logo.png); si faltara, se escribe el nombre. */
+    private static Element logo(Font respaldo) {
+        try (var in = BoletaPdfService.class.getResourceAsStream("/marca/gowayki-logo.png")) {
+            if (in != null) {
+                Image img = Image.getInstance(in.readAllBytes());
+                img.scaleToFit(150, 52);
+                return img;
+            }
+        } catch (Exception ignorado) {
+            // sin logo: se usa el texto
+        }
+        return new Paragraph("GoWayki", respaldo);
     }
 
     private static void celda(PdfPTable t, String texto, Font f, Color fondo, int alineacion) {

@@ -48,7 +48,7 @@ class Ruta(models.Model):
     operador = models.ForeignKey(Operador, on_delete=models.PROTECT, related_name='rutas')
     codigo = models.CharField(max_length=60, help_text='Nombre corto (route_short_name)')
     nombre = models.CharField(max_length=255, help_text='Nombre largo (route_long_name)')
-    color = models.CharField(max_length=7, default='#F83A34')
+    color = models.CharField(max_length=7, default='#FF6B00')
     frecuencia_min = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Cada cuántos minutos pasa')
     trazado = models.JSONField(default=list, blank=True, help_text='Polilínea simplificada [[lat, lon], ...]')
     paraderos = models.ManyToManyField(Paradero, through='RutaParadero', related_name='rutas')

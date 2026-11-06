@@ -12,8 +12,8 @@ export default function Layout({ espacio }) {
     <>
       <header className="nav">
         <Link to="/" className="marca" onClick={() => setAbierto(false)}>
-          <img src="/favicon.svg" alt="" />
-          <span>GoWayki<small>{espacio ? `Espacio de ${espacio}` : 'Paradero Digital'}</small></span>
+          <img src="/gowayki-logo.png" alt="GoWayki" className="marca-logo" />
+          <small className="marca-sub">{espacio ? `Espacio de ${espacio}` : 'Paradero Digital'}</small>
         </Link>
         <button className="nav-menu-btn" onClick={() => setAbierto(!abierto)} aria-label="Menú">☰</button>
         <nav className={`nav-links ${abierto ? 'abierto' : ''}`} onClick={() => setAbierto(false)}>

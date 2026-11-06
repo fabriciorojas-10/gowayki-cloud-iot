@@ -1,32 +1,36 @@
 {% extends "admin/base.html" %}
+{% load static %}
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | GoWayki Admin{% endblock %}
 {% block branding %}
-<div id="site-name"><a href="{% url 'admin:index' %}">GoWayki · Paradero Digital</a></div>
+<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'marca/gowayki-logo-oscuro.png' %}" alt="GoWayki" height="38"><span>Paradero Digital</span></a></div>
 {% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="icon" type="image/png" href="{% static 'marca/favicon.png' %}">{% endblock %}
 {% block extrastyle %}{{ block.super }}
 <style>
   /* Paleta GoWayki (misma del prototipo y del frontend React) */
   :root, html[data-theme="light"] {
-    --primary: #F83A34;
-    --secondary: #D82027;
-    --accent: #FFE7E5;
+    --primary: #FF6B00;
+    --secondary: #C2410C;
+    --accent: #FFEDD5;
     --primary-fg: #ffffff;
-    --header-color: #FFE7E5;
+    --header-color: #FFEDD5;
     --header-branding-color: #ffffff;
-    --header-bg: #D82027;
+    --header-bg: #111827;
     --header-link-color: #ffffff;
-    --breadcrumbs-bg: #F83A34;
-    --link-fg: #D82027;
+    --breadcrumbs-bg: #FF6B00;
+    --link-fg: #C2410C;
     --link-hover-color: #111827;
     --link-selected-fg: #111827;
-    --button-bg: #F83A34;
-    --button-hover-bg: #D82027;
+    --button-bg: #FF6B00;
+    --button-hover-bg: #C2410C;
     --default-button-bg: #111827;
     --default-button-hover-bg: #374151;
-    --selected-row: #FFF3F2;
+    --selected-row: #FFF7ED;
     --object-tools-bg: #111827;
-    --object-tools-hover-bg: #F83A34;
+    --object-tools-hover-bg: #FF6B00;
   }
-  #site-name a { font-weight: 800; letter-spacing: .3px; }
+  #site-name a { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .3px; }
+  #site-name span { padding-left: 12px; border-left: 1px solid #374151; font-size: .8rem; color: #FF7F07; text-transform: uppercase; }
+  #header { border-bottom: 4px solid #FF6B00; }
 </style>
 {% endblock %}

@@ -67,7 +67,7 @@ export default function Espacio({ subdominio: delHost }) {
         <>
           <div className="titulo-pagina">
             <div>
-              <span className="badge badge-rojo">{sub}.paradero</span>
+              <span className="badge badge-naranja">{sub}.paradero</span>
               <h1>Espacio de {espacio.datos.nombre}</h1>
               <p>Paraderos que administra y los anuncios que se muestran en sus pantallas.</p>
             </div>

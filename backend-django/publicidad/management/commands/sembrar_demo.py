@@ -8,6 +8,7 @@ los planes, una Raspberry Pi con sus pines, una empresa de ejemplo y los anuncio
 predeterminados con enlaces. Requiere haber ejecutado antes `importar_gtfs`.
 La clave de las cuentas demo se toma de DEMO_PASSWORD (por defecto tecsup2026).
 """
+import base64
 import os
 from decimal import Decimal
 from pathlib import Path
@@ -41,7 +42,7 @@ PLANES = [
 # (archivo, título, subtítulo, línea extra, enlace, color de fondo)
 ANUNCIOS = [
     ('gowayki', 'Viaja con GoWayki', 'Rutas, paraderos y tiempos', 'de todo Arequipa en tu celular',
-     settings.PUBLIC_URL + '/', ('#F83A34', '#D82027')),
+     settings.PUBLIC_URL + '/', ('#FF6B00', '#C2410C')),
     ('turismo', 'Descubre Arequipa', 'Monasterio de Santa Catalina,', 'el Colca y la Ciudad Blanca',
      'https://www.peru.travel/es/destinos/arequipa', ('#111827', '#374151')),
     ('muni', 'Arequipa ordenada', 'Servicios y trámites de la', 'Municipalidad Provincial',
@@ -51,7 +52,7 @@ ANUNCIOS = [
     ('tecsup', 'Estudia en Tecsup', 'Carreras de tecnología', 'con laboratorios reales',
      'https://www.tecsup.edu.pe/', ('#0F766E', '#115E59')),
     ('publicita', 'Tu marca aquí', 'Anuncia en los paraderos', 'digitales de Arequipa desde S/ 49.90',
-     settings.PUBLIC_URL + '/registro', ('#F83A34', '#111827')),
+     settings.PUBLIC_URL + '/registro', ('#FF6B00', '#111827')),
 ]
 
 
@@ -67,9 +68,18 @@ def partir(texto, max_chars=14):
     return lineas + [actual]
 
 
-def svg_anuncio(titulo, sub1, sub2, colores):
+def zorro_base64(tam):
+    """El zorrito de GoWayki Go incrustado en el SVG (un <img> con SVG no carga imágenes externas)."""
+    datos = (Path(settings.BASE_DIR) / 'static' / 'marca' / f'gowayki-go-{tam}.png').read_bytes()
+    return 'data:image/png;base64,' + base64.b64encode(datos).decode()
+
+
+def svg_anuncio(titulo, sub1, sub2, colores, zorro_grande=False):
     """Pieza vertical 1080x1920 con la paleta GoWayki (sin emojis, para que se vea igual en la Raspberry)."""
     c1, c2 = colores
+    zorro = zorro_base64(192)
+    grande = (f'<image x="600" y="1110" width="360" height="360" href="{zorro_base64(512)}" '
+              f'transform="rotate(-6 780 1290)"/>' if zorro_grande else '')
     lineas = partir(titulo)
     y0 = 860 - (len(lineas) - 1) * 110
     titulo_svg = ''.join(
@@ -80,13 +90,12 @@ def svg_anuncio(titulo, sub1, sub2, colores):
   <rect width="1080" height="1920" fill="url(#g)"/>
   <circle cx="930" cy="250" r="330" fill="#ffffff" opacity="0.07"/>
   <circle cx="120" cy="1650" r="420" fill="#ffffff" opacity="0.06"/>
-  <rect x="90" y="150" width="190" height="190" rx="48" fill="#ffffff"/>
-  <path d="M150 300 v-70 a35 35 0 0 1 35-35 h70 a35 35 0 0 1 35 35 v70 z" fill="#F83A34" transform="translate(-28,-12)"/>
-  <circle cx="160" cy="300" r="14" fill="#111827"/><circle cx="226" cy="300" r="14" fill="#111827"/>
+  <image x="90" y="150" width="190" height="190" href="{zorro}"/>
+  {grande}
   <text x="310" y="235" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="700" fill="#ffffff">GoWayki</text>
-  <text x="310" y="290" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#FFE7E5">Paradero digital</text>
+  <text x="310" y="290" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#FFEDD5">Paradero digital</text>
   {titulo_svg}
-  <rect x="90" y="910" width="160" height="12" rx="6" fill="#FFE7E5"/>
+  <rect x="90" y="910" width="160" height="12" rx="6" fill="#FFEDD5"/>
   <text x="90" y="1040" font-family="Arial, Helvetica, sans-serif" font-size="56" fill="#ffffff">{sub1}</text>
   <text x="90" y="1120" font-family="Arial, Helvetica, sans-serif" font-size="56" fill="#ffffff">{sub2}</text>
   <rect x="90" y="1560" width="900" height="150" rx="75" fill="#ffffff"/>
@@ -132,7 +141,8 @@ class Command(BaseCommand):
         carpeta = Path(settings.BASE_DIR) / 'static' / 'anuncios'
         carpeta.mkdir(parents=True, exist_ok=True)
         for archivo, titulo, sub1, sub2, enlace, colores in ANUNCIOS:
-            (carpeta / f'{archivo}.svg').write_text(svg_anuncio(titulo, sub1, sub2, colores), encoding='utf-8')
+            (carpeta / f'{archivo}.svg').write_text(
+                svg_anuncio(titulo, sub1, sub2, colores, zorro_grande=archivo == 'gowayki'), encoding='utf-8')
             Anuncio.objects.update_or_create(
                 propietario=admin, titulo=titulo,
                 defaults={'descripcion': f'{sub1} {sub2}', 'tipo': Anuncio.Tipo.IMAGEN,

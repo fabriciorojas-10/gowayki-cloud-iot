@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GoWayki Cloud | Iniciar Sesión</title>
-  <link rel="icon" type="image/svg+xml" href="/images/logo.svg">
+  <link rel="icon" type="image/png" href="/images/gowayki-go-64.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -12,7 +12,7 @@
       theme: {
         extend: {
           colors: {
-            gowayki: { 500: '#F83A34', 600: '#D82027' }
+            gowayki: { 500: '#FF6B00', 600: '#C2410C' }
           }
         }
       }
@@ -28,7 +28,7 @@
     }
     /* MODO AMOLED DARK */
     .dark body {
-      background: radial-gradient(circle at 50% -10%, #2a0706 0%, #05050a 50%, #000000 100%);
+      background: radial-gradient(circle at 50% -10%, #2a1406 0%, #05050a 50%, #000000 100%);
       color: #f3f4f6;
     }
     .dark .liquid-glass {
@@ -46,7 +46,7 @@
 
     /* MODO APPLE LIGHT */
     html:not(.dark) body {
-      background: radial-gradient(circle at 50% -20%, #FFE7E5 0%, #f4f5f9 50%, #e2e8f0 100%);
+      background: radial-gradient(circle at 50% -20%, #FFEDD5 0%, #f4f5f9 50%, #e2e8f0 100%);
       color: #1d1d1f;
     }
     html:not(.dark) .liquid-glass {
@@ -54,7 +54,7 @@
       backdrop-filter: blur(40px);
       -webkit-backdrop-filter: blur(40px);
       border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 40px 80px -15px rgba(216, 32, 39, 0.12), 0 15px 35px -5px rgba(0, 0, 0, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 1);
+      box-shadow: 0 40px 80px -15px rgba(194, 65, 12, 0.12), 0 15px 35px -5px rgba(0, 0, 0, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 1);
     }
     html:not(.dark) .input-field {
       background: rgba(255, 255, 255, 0.85);
@@ -63,14 +63,14 @@
     }
 
     .glow-gowayki {
-      box-shadow: 0 0 60px -10px rgba(248, 58, 52, 0.38);
+      box-shadow: 0 0 60px -10px rgba(255, 107, 0, 0.38);
     }
   </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
 
   <!-- Luces de Fondo Dinámicas -->
-  <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#F83A34]/20 rounded-full blur-[150px] pointer-events-none"></div>
+  <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#FF6B00]/20 rounded-full blur-[150px] pointer-events-none"></div>
 
   <!-- Botón de Conmutador de Tema (Dark / Light) Top Right -->
   <div class="absolute top-6 right-6 z-50">
@@ -86,16 +86,14 @@
     <!-- Branding Header + Logo Prominente -->
     <div class="flex flex-col items-center text-center mb-8">
       
-      <!-- Contenedor del Logo de Gran Tamaño con Glow Interno -->
-      <div class="w-32 h-32 rounded-3xl bg-gradient-to-br from-[#F83A34]/20 to-[#E92F2F]/10 border border-[#F83A34]/30 p-3 mb-5 flex items-center justify-center shadow-2xl backdrop-blur-xl relative group">
-        <div class="absolute inset-0 bg-[#F83A34]/20 rounded-3xl blur-xl group-hover:blur-2xl transition-all"></div>
-        <img src="/images/logo.svg" alt="GoWayki Logo" class="w-full h-full object-contain relative z-10 drop-shadow-xl transform group-hover:scale-105 transition-transform duration-300">
-      </div>
+      <!-- Logo de GoWayki: versión con "Go" oscuro en tema claro y "Go" blanco en tema oscuro -->
+      <img src="/images/gowayki-logo.png" alt="GoWayki" class="dark:hidden w-64 mb-4 drop-shadow-sm">
+      <img src="/images/gowayki-logo-oscuro.png" alt="GoWayki" class="hidden dark:block w-64 mb-4 drop-shadow-xl">
 
-      <h1 class="text-3xl font-extrabold tracking-tight">GoWayki Cloud</h1>
-      <p class="text-xs text-[#F83A34] font-bold uppercase tracking-widest mt-1">IoT Enterprise Platform</p>
+      <h1 class="text-2xl font-extrabold tracking-tight">Cloud IoT</h1>
+      <p class="text-xs text-[#FF6B00] font-bold uppercase tracking-widest mt-1">IoT Enterprise Platform</p>
       <% if (espacio) { %>
-        <p class="mt-3 text-sm font-mono opacity-80">Espacio de <strong class="text-[#F83A34]"><%= espacio %></strong></p>
+        <p class="mt-3 text-sm font-mono opacity-80">Espacio de <strong class="text-[#FF6B00]"><%= espacio %></strong></p>
       <% } %>
     </div>
 
@@ -111,15 +109,15 @@
     <form action="/login" method="POST" class="space-y-5">
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Usuario MQTT</label>
-        <input type="text" name="username" required placeholder="tu usuario de Mosquitto" autocomplete="username" value="<%= espacio || '' %>" <%= espacio ? 'readonly' : '' %> class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83A34]/50 transition-all font-mono">
+        <input type="text" name="username" required placeholder="tu usuario de Mosquitto" autocomplete="username" value="<%= espacio || '' %>" <%= espacio ? 'readonly' : '' %> class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/50 transition-all font-mono">
       </div>
 
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider mb-2 pl-1 opacity-80">Clave MQTT</label>
-        <input type="password" name="password" required placeholder="••••••••" autocomplete="current-password" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#F83A34]/50 transition-all font-mono">
+        <input type="password" name="password" required placeholder="••••••••" autocomplete="current-password" class="input-field w-full rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/50 transition-all font-mono">
       </div>
 
-      <button type="submit" class="w-full py-4 px-6 rounded-2xl font-extrabold text-sm tracking-wider bg-gradient-to-r from-[#F83A34] via-[#E92F2F] to-[#D82027] hover:brightness-110 text-white transition-all duration-300 shadow-xl shadow-[#F83A34]/30 active:scale-95 flex items-center justify-center gap-2 mt-3">
+      <button type="submit" class="w-full py-4 px-6 rounded-2xl font-extrabold text-sm tracking-wider bg-gradient-to-r from-[#FF6B00] via-[#FF7F07] to-[#C2410C] hover:brightness-110 text-white transition-all duration-300 shadow-xl shadow-[#FF6B00]/30 active:scale-95 flex items-center justify-center gap-2 mt-3">
         <span>ACCEDER AL DASHBOARD</span>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
       </button>

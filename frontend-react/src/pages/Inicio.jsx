@@ -19,7 +19,7 @@ export default function Inicio() {
     <>
       <section className="hero">
         <div>
-          <span className="badge badge-rojo">Arequipa · pantallas en paraderos</span>
+          <span className="badge badge-naranja">Arequipa · pantallas en paraderos</span>
           <h1>Tu marca donde Arequipa espera su micro</h1>
           <p>
             Paradero Digital GoWayki muestra rutas, tiempos y publicidad en pantallas conectadas
@@ -31,8 +31,8 @@ export default function Inicio() {
           </div>
         </div>
         <div className="hero-pantalla" aria-hidden="true">
-          <div className="hero-pantalla-cab">Paradero · Av. Ejército</div>
-          <div className="hero-pantalla-ruta"><b style={{ background: '#F83A34' }}>2A</b> Cono Norte – Centro</div>
+          <div className="hero-pantalla-cab"><img src="/gowayki-logo-oscuro.png" alt="" />Av. Ejército</div>
+          <div className="hero-pantalla-ruta"><b style={{ background: '#FF6B00' }}>2A</b> Cono Norte – Centro</div>
           <div className="hero-pantalla-ruta"><b style={{ background: '#111827' }}>7</b> Cayma – Paucarpata</div>
           <div className="hero-pantalla-anuncio">TU ANUNCIO AQUÍ<small>Escanea el QR</small></div>
         </div>

@@ -73,7 +73,7 @@ export default function Kiosco() {
   if (!playlist) {
     return (
       <div className="kiosco k-cargando">
-        <img src="/favicon.svg" alt="" />
+        <img src="/gowayki-go-192.png" alt="" />
         <p>{sinRed ? 'Sin conexión con GoWayki. Reintentando…' : 'Cargando paradero…'}</p>
       </div>
     )
@@ -82,7 +82,7 @@ export default function Kiosco() {
   return (
     <div className="kiosco">
       <header className="k-cab">
-        <div className="k-marca"><img src="/favicon.svg" alt="" /><span>GoWayki<small>Paradero Digital</small></span></div>
+        <div className="k-marca"><img src="/gowayki-logo-oscuro.png" alt="GoWayki" /><small>Paradero Digital</small></div>
         <h1>{playlist.paradero.nombre}</h1>
         <Reloj />
       </header>

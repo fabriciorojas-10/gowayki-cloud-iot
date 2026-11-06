@@ -11,8 +11,8 @@
 .ide-window {
   width: 100%; max-width: 1650px; display: flex; flex-direction: column;
   background: var(--card-bg, rgba(14, 17, 26, 0.95));
-  border: 1px solid rgba(248, 58, 52, 0.35); border-radius: 20px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 60px rgba(248, 58, 52, 0.12);
+  border: 1px solid rgba(255, 107, 0, 0.35); border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 60px rgba(255, 107, 0, 0.12);
   overflow: hidden;
 }
 
@@ -29,7 +29,7 @@
   box-shadow: 0 0 18px rgba(0, 151, 157, 0.45);
 }
 .ide-title b { display: block; font-size: 1.05rem; letter-spacing: 1px; }
-.ide-title small { display: block; font-family: monospace; font-size: 0.72rem; color: var(--gowayki-orange, #F83A34); font-weight: 700; }
+.ide-title small { display: block; font-family: monospace; font-size: 0.72rem; color: var(--gowayki-orange, #FF6B00); font-weight: 700; }
 .ide-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 .ide-chip {
   font-family: monospace; font-size: 0.74rem; font-weight: 700; padding: 5px 11px; border-radius: 20px;
@@ -55,8 +55,8 @@
   font-size: 0.84rem; font-weight: 800; letter-spacing: 0.3px; color: #fff;
   background: #161e2e; border: 1px solid var(--card-border, rgba(255, 255, 255, 0.1)); transition: all 0.18s ease;
 }
-.ide-btn:hover:not(:disabled) { border-color: var(--gowayki-orange, #F83A34); transform: translateY(-1px); }
-.ide-btn.primary { background: linear-gradient(135deg, #F83A34, #D82027); border-color: transparent; box-shadow: 0 4px 18px rgba(248, 58, 52, 0.35); }
+.ide-btn:hover:not(:disabled) { border-color: var(--gowayki-orange, #FF6B00); transform: translateY(-1px); }
+.ide-btn.primary { background: linear-gradient(135deg, #FF6B00, #C2410C); border-color: transparent; box-shadow: 0 4px 18px rgba(255, 107, 0, 0.35); }
 .ide-btn.teal { background: linear-gradient(135deg, #00979d, #00767a); border-color: transparent; }
 .ide-btn.ghost { background: transparent; color: var(--text-muted, #94a3b8); }
 .ide-btn.active { border-color: var(--accent-cyan, #38bdf8); color: var(--accent-cyan, #38bdf8); }
@@ -78,9 +78,9 @@
   font-family: monospace; font-size: 0.8rem; padding: 8px 14px; border-radius: 8px 8px 0 0; cursor: pointer;
   color: var(--text-muted, #94a3b8); background: #11151f; border: 1px solid transparent; border-bottom: none; white-space: nowrap;
 }
-.ide-tab.active { color: #fff; background: #1b1d1e; border-color: rgba(248, 58, 52, 0.35); }
+.ide-tab.active { color: #fff; background: #1b1d1e; border-color: rgba(255, 107, 0, 0.35); }
 .ide-tab .lock { opacity: 0.6; margin-left: 6px; }
-.ide-tab .dot { color: var(--gowayki-orange, #F83A34); margin-left: 6px; }
+.ide-tab .dot { color: var(--gowayki-orange, #FF6B00); margin-left: 6px; }
 .ide-editor { flex: 1; min-height: 0; position: relative; }
 .ide-editor .CodeMirror {
   position: absolute; inset: 0; height: 100%; font-size: 13.5px;
@@ -103,7 +103,7 @@
   padding: 3px 9px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; text-transform: none; letter-spacing: 0;
 }
 .ide-progress { height: 4px; background: #11151f; overflow: hidden; }
-.ide-progress div { height: 100%; width: 0; background: linear-gradient(90deg, #F83A34, #38bdf8); transition: width 0.25s ease; }
+.ide-progress div { height: 100%; width: 0; background: linear-gradient(90deg, #FF6B00, #38bdf8); transition: width 0.25s ease; }
 .ide-progress.indeterminate div { width: 35%; animation: ide-indet 1.1s ease-in-out infinite; }
 @keyframes ide-indet { from { margin-left: -35%; } to { margin-left: 100%; } }
 .ide-console {
@@ -122,11 +122,11 @@
   flex: 1; background: #0b0b0f; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 7px 10px;
   color: #fff; font-family: monospace; font-size: 0.8rem; outline: none;
 }
-.ide-send input:focus { border-color: var(--gowayki-orange, #F83A34); }
+.ide-send input:focus { border-color: var(--gowayki-orange, #FF6B00); }
 .ide-send button { background: #161e2e; color: #fff; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 0 12px; cursor: pointer; font-weight: 700; }
 .ide-help { font-size: 0.76rem; color: var(--text-muted, #94a3b8); line-height: 1.55; padding: 4px 6px; }
 .ide-help b { color: #e2e8f0; }
-.ide-help code { font-family: monospace; color: var(--gowayki-orange, #F83A34); }
+.ide-help code { font-family: monospace; color: var(--gowayki-orange, #FF6B00); }
 .ide-panel[hidden] { display: none; }
 /* El panel aplica una fuente a todos los elementos (*): el editor y las consolas necesitan monoespaciada */
 .ide-editor .CodeMirror, .ide-editor .CodeMirror pre, .ide-editor .CodeMirror span,

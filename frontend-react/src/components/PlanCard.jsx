@@ -5,7 +5,7 @@ export default function PlanCard({ plan, elegido, onElegir, textoBoton = 'Elegir
   const destacado = plan.nombre === 'Estándar'
   return (
     <div className={`tarjeta plan ${elegido ? 'plan-elegido' : ''} ${destacado ? 'plan-destacado' : ''}`}>
-      {destacado && <span className="badge badge-rojo plan-cinta">Más elegido</span>}
+      {destacado && <span className="badge badge-naranja plan-cinta">Más elegido</span>}
       <h3>{plan.nombre}</h3>
       <div className="plan-precio">{soles(plan.precio)}</div>
       <p className="vacio">{plan.descripcion}</p>
