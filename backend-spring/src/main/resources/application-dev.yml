@@ -1,0 +1,6 @@
+# Perfil dev: corre sin PostgreSQL con una base H2 en archivo (./data/pagos.mv.db)
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/pagos;AUTO_SERVER=FALSE
+    username: sa
+    password: ""

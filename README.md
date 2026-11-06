@@ -15,6 +15,11 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `python/ejercicio3.py` | Cliente MQTTS en Python (suscriptor + publicador) |
 | `deploy/` | Configuración de referencia de NGINX y Mosquitto |
 | `.env.example` | Variables de entorno del servidor |
+| `backend-django/` | **Paradero Digital**: API REST (Django + DRF + JWT) de rutas, paraderos, anuncios, campañas, órdenes y Raspberry Pi |
+| `backend-spring/` | **Paradero Digital**: servicio de pagos con tarjeta (Spring Boot 3, Culqi o modo simulado) y boletas en PDF |
+| `frontend-react/` | **Paradero Digital**: portal de empresas, panel GoWayki, espacio por integrante y pantalla del paradero (React + Vite) |
+| `pi-agent/` | Agente de la Raspberry Pi (vinculación, latidos, GPIO y Chromium en modo kiosco) |
+| `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |
 
 ---
 
@@ -198,6 +203,41 @@ El mismo firmware sirve para la **semana 10** (MQ-2, UART2, LED en GPIO 23) y la
 5. Escribir el nombre del alumno (10 s) y verificar `[MQTT] ... OK (TLS)`.
 
 El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root_ca.h`).
+
+---
+
+## 🚏 Paradero Digital GoWayki (proyecto final)
+
+Publicidad y rutas en pantallas de paraderos de Arequipa. Las empresas contratan campañas y pagan con tarjeta;
+cada pantalla es una Raspberry Pi que abre `/paradero/<id>` en modo kiosco.
+
+```
+Navegador ──HTTPS──▶ NGINX ─┬─ /                → React (frontend-react/dist)
+                            ├─ /api/pagos/      → Spring Boot :8081 ──▶ Culqi
+                            └─ /api /admin /r   → Django :8000 ──▶ PostgreSQL
+Raspberry Pi (pi-agent) ──latidos──▶ /api/kiosco/   ·   Panel IoT ──X-Panel-Token──▶ Django
+```
+
+| Dirección | Para quién |
+|---|---|
+| `https://paradero.172-214-154-175.sslip.io` | Portada, planes, registro y panel de empresas |
+| `https://paradero.172-214-154-175.sslip.io/admin-panel` | Panel GoWayki (ventas, aprobación de anuncios, pantallas) |
+| `https://<integrante>.paradero.172-214-154-175.sslip.io` | Espacio de cada integrante con sus paraderos y anuncios |
+| `https://paradero.172-214-154-175.sslip.io/paradero/<id>` | Pantalla del paradero (la abre la Raspberry) |
+
+**Instalación en la VM** (rama `feat/paradero-digital`):
+
+```bash
+cd ~/iot-dashboard && git fetch && git checkout feat/paradero-digital && git pull
+sudo bash deploy/paradero/instalar-paradero.sh
+```
+
+Pagos: sin llaves de Culqi funciona en **modo simulado** (tarjeta `4111 1111 1111 1111` aprobada,
+`4000 0000 0000 0002` rechazada). Para Culqi de prueba se ponen `CULQI_PUBLIC_KEY` y `CULQI_SECRET_KEY` en
+`/etc/gowayki/pagos.env` y `sudo systemctl restart gowayki-pagos`.
+
+Cuentas demo (clave `tecsup2026`): `admin`, `cafemisti` (empresa) y los 5 integrantes.
+Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association/trufi-arequipa) (ODbL), © colaboradores de OpenStreetMap.
 
 ---
 

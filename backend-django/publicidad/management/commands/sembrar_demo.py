@@ -169,7 +169,7 @@ class Command(BaseCommand):
             campania = Campania.objects.create(anuncio=anuncio, plan=plan)
             campania.paraderos.set(paraderos[2:5])
             Orden.objects.create(empresa=empresa, campania=campania, monto=plan.precio, estado=Orden.Estado.PAGADA,
-                                 pagada_en=timezone.now(), referencia_pago='demo', comprobante='B001-00000001')
+                                 pagada_en=timezone.now(), referencia_pago='demo', comprobante='')
             campania.activar()
 
         self.stdout.write(self.style.SUCCESS(

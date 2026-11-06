@@ -1,0 +1,16 @@
+[Unit]
+Description=GoWayki Paradero Digital - Pagos (Spring Boot)
+After=network.target postgresql.service gowayki-django.service
+
+[Service]
+User=__USUARIO__
+WorkingDirectory=__REPO__/backend-spring
+EnvironmentFile=/etc/gowayki/pagos.env
+# Memoria acotada: la VM tiene 2 GB y comparte con Mosquitto, Node-RED y el panel
+ExecStart=/usr/bin/java -Xmx256m -Xss512k -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -jar __REPO__/backend-spring/target/gowayki-pagos.jar
+MemoryMax=400M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

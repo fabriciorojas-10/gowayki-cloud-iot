@@ -1,0 +1,31 @@
+# Configuración por variables de entorno (archivo .env o EnvironmentFile del servicio systemd)
+server:
+  port: ${PORT:8081}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: gowayki-pagos
+  datasource:
+    # PostgreSQL en producción (misma base de Django, tablas propias pago/comprobante)
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/gowayki}
+    username: ${SPRING_DATASOURCE_USERNAME:gowayki}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 4
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+gowayki:
+  django-url: ${DJANGO_URL:http://127.0.0.1:8000}
+  internal-token: ${PAGOS_INTERNAL_TOKEN:dev-token-pagos}
+  culqi-secret-key: ${CULQI_SECRET_KEY:}
+  culqi-public-key: ${CULQI_PUBLIC_KEY:}
+  culqi-url: ${CULQI_URL:https://api.culqi.com/v2/charges}
+  cors-origins: ${CORS_ORIGINS:https://paradero.172-214-154-175.sslip.io,https://*.paradero.172-214-154-175.sslip.io,http://localhost:5173}
+  serie-boleta: B001

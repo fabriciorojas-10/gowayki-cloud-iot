@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Instala el Paradero Digital GoWayki en la VM (Ubuntu), junto al panel IoT que ya existe.
+# Uso, desde la raíz del repo y en la rama feat/paradero-digital:
+#   sudo bash deploy/paradero/instalar-paradero.sh
+# Se puede volver a correr para actualizar: no borra datos ni regenera claves existentes.
+set -euo pipefail
+
+DOMINIO="172-214-154-175.sslip.io"
+BASE="paradero.$DOMINIO"
+INTEGRANTES=(sebastian nicolas leonardo avril sharon)
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+USUARIO="${SUDO_USER:-$(stat -c %U "$REPO")}"
+PANEL_DIR="${PANEL_DIR:-/home/$USUARIO/iot-dashboard}"
+como() { sudo -u "$USUARIO" -H bash -c "$*"; }
+token() { python3 -c 'import secrets; print(secrets.token_urlsafe(40))'; }
+paso() { echo; echo "==> $*"; }
+
+[ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo."; exit 1; }
+
+paso "Paquetes del sistema (PostgreSQL, Python, Java 17, Maven)"
+apt-get update -qq
+apt-get install -y -qq postgresql python3-venv python3-dev libpq-dev openjdk-17-jdk-headless maven nginx certbot python3-certbot-nginx >/dev/null
+
+paso "Claves (se generan solo la primera vez)"
+ENV_DJ="$REPO/backend-django/.env"
+if [ ! -f "$ENV_DJ" ]; then
+  PG_CLAVE="$(token)"; INTERNO="$(token)"; PANEL="$(token)"
+  cat > "$ENV_DJ" <<EOT
+DJANGO_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')
+DJANGO_DEBUG=0
+DJANGO_ALLOWED_HOSTS=$BASE,.$BASE,127.0.0.1,localhost
+DJANGO_CSRF_TRUSTED_ORIGINS=https://$BASE,https://*.$BASE
+DATABASE_URL=postgres://gowayki:$PG_CLAVE@127.0.0.1:5432/gowayki
+PUBLIC_URL=https://$BASE
+CORS_ALLOWED_ORIGINS=https://$BASE
+PAGOS_INTERNAL_TOKEN=$INTERNO
+PAGOS_SERVICE_URL=http://127.0.0.1:8081
+PANEL_IOT_TOKEN=$PANEL
+DJANGO_MEDIA_ROOT=/opt/gowayki/media
+DEMO_PASSWORD=tecsup2026
+EOT
+  chown "$USUARIO": "$ENV_DJ"; chmod 600 "$ENV_DJ"
+fi
+leer() { grep "^$1=" "$ENV_DJ" | cut -d= -f2-; }
+PG_CLAVE="$(leer DATABASE_URL | sed -E 's|.*://gowayki:([^@]+)@.*|\1|')"
+
+paso "PostgreSQL: usuario y base gowayki"
+sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='gowayki'" | grep -q 1 \
+  || sudo -u postgres psql -c "CREATE ROLE gowayki LOGIN PASSWORD '$PG_CLAVE'"
+sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='gowayki'" | grep -q 1 \
+  || sudo -u postgres createdb -O gowayki gowayki
+
+paso "Carpetas públicas"
+mkdir -p /opt/gowayki/frontend /opt/gowayki/static /opt/gowayki/media /etc/gowayki
+chown -R "$USUARIO": /opt/gowayki
+
+paso "Django: dependencias, migraciones, archivos estáticos y datos"
+como "cd '$REPO/backend-django' && [ -d .venv ] || python3 -m venv .venv"
+como "cd '$REPO/backend-django' && .venv/bin/pip install -q -r requirements.txt"
+como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py migrate --noinput \
+  && .venv/bin/python manage.py collectstatic --noinput -v0 && rm -rf /opt/gowayki/static/* && cp -r staticfiles/. /opt/gowayki/static/"
+if [ "$(como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py shell -c 'from transporte.models import Paradero; print(Paradero.objects.count())'")" = "0" ]; then
+  como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py importar_gtfs && .venv/bin/python manage.py sembrar_demo"
+fi
+
+paso "Spring Boot: compilar el servicio de pagos (tarda unos minutos la primera vez)"
+como "cd '$REPO/backend-spring' && mvn -q -DskipTests package"
+if [ ! -f /etc/gowayki/pagos.env ]; then
+  cat > /etc/gowayki/pagos.env <<EOT
+PORT=8081
+SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/gowayki
+SPRING_DATASOURCE_USERNAME=gowayki
+SPRING_DATASOURCE_PASSWORD=$PG_CLAVE
+DJANGO_URL=http://127.0.0.1:8000
+PAGOS_INTERNAL_TOKEN=$(leer PAGOS_INTERNAL_TOKEN)
+# Llaves de prueba de Culqi (panel de Culqi > Desarrollo > API Keys). Vacías = modo simulado.
+CULQI_PUBLIC_KEY=
+CULQI_SECRET_KEY=
+EOT
+  chown root:"$USUARIO" /etc/gowayki/pagos.env; chmod 640 /etc/gowayki/pagos.env
+fi
+
+paso "React: compilar el frontend"
+como "cd '$REPO/frontend-react' && npm ci --no-audit --no-fund --loglevel=error && npm run build"
+rm -rf /opt/gowayki/frontend/*
+cp -r "$REPO/frontend-react/dist/." /opt/gowayki/frontend/
+
+paso "Servicios systemd"
+for s in gowayki-django gowayki-pagos; do
+  sed -e "s|__REPO__|$REPO|g" -e "s|__USUARIO__|$USUARIO|g" "$REPO/deploy/paradero/$s.service" > "/etc/systemd/system/$s.service"
+done
+systemctl daemon-reload
+systemctl enable -q gowayki-django gowayki-pagos
+systemctl restart gowayki-django gowayki-pagos
+
+paso "NGINX y certificado HTTPS (un certificado para los 6 nombres)"
+cp "$REPO/deploy/paradero/nginx-paradero.conf" /etc/nginx/sites-available/paradero
+ln -sf /etc/nginx/sites-available/paradero /etc/nginx/sites-enabled/paradero
+nginx -t && systemctl reload nginx
+DOMINIOS=(-d "$BASE"); for u in "${INTEGRANTES[@]}"; do DOMINIOS+=(-d "$u.$BASE"); done
+certbot --nginx "${DOMINIOS[@]}" --redirect --non-interactive --agree-tos --register-unsafely-without-email \
+  --keep-until-expiring --expand --cert-name "$BASE"
+systemctl reload nginx
+
+paso "Panel IoT: conectar las pestañas Raspberry Pi y Paradero"
+if [ -f "$PANEL_DIR/.env" ]; then
+  for kv in "DJANGO_URL=http://127.0.0.1:8000" "PANEL_IOT_TOKEN=$(leer PANEL_IOT_TOKEN)" "PARADERO_PUBLIC_URL=https://$BASE"; do
+    k="${kv%%=*}"
+    sed -i "/^$k=/d" "$PANEL_DIR/.env"; echo "$kv" >> "$PANEL_DIR/.env"
+  done
+  como "cd '$PANEL_DIR' && npx pm2 restart server --update-env >/dev/null 2>&1 || pm2 restart server --update-env >/dev/null 2>&1 || true"
+else
+  echo "  (no encontré $PANEL_DIR/.env; agrega a mano DJANGO_URL, PANEL_IOT_TOKEN y PARADERO_PUBLIC_URL)"
+fi
+
+paso "Comprobación"
+sleep 25
+curl -fsS "https://$BASE/api/health/" && echo
+curl -fsS "https://$BASE/api/pagos/config" && echo
+echo
+echo "Listo:"
+echo "  Portal        https://$BASE"
+echo "  Admin Django  https://$BASE/admin/   (admin / tecsup2026)"
+for u in "${INTEGRANTES[@]}"; do echo "  Espacio       https://$u.$BASE"; done
+echo "  Logs: journalctl -u gowayki-django -f   |   journalctl -u gowayki-pagos -f"
