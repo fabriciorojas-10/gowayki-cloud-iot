@@ -234,6 +234,9 @@ cd ~/gowayki-paradero && sudo bash deploy/paradero/instalar-paradero.sh
 # Para actualizar después:  cd ~/gowayki-paradero && git pull && sudo bash deploy/paradero/instalar-paradero.sh
 ```
 
+Funciona en la VM **B1s de 1 GB** (gratis en Azure for Students): si detecta menos de 1,8 GB de RAM, el instalador
+crea 3 GB de swap, usa 1 proceso de Gunicorn y limita Java a 160 MB. La primera instalación tarda más (compila con swap).
+
 Pagos: sin llaves de Culqi funciona en **modo simulado** (tarjeta `4111 1111 1111 1111` aprobada,
 `4000 0000 0000 0002` rechazada). Para Culqi de prueba se ponen `CULQI_PUBLIC_KEY` y `CULQI_SECRET_KEY` en
 `/etc/gowayki/pagos.env` y `sudo systemctl restart gowayki-pagos`.

@@ -17,6 +17,17 @@ paso() { echo; echo "==> $*"; }
 
 [ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo."; exit 1; }
 
+# Modo ahorro: en una VM de 1 GB (B1s, gratis en Azure for Students) se crea swap y se usa menos memoria
+RAM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$RAM_MB" -lt 1800 ]; then AHORRO=1; else AHORRO=0; fi
+
+if [ "$AHORRO" = 1 ] && ! swapon --show | grep -q .; then
+  paso "VM con ${RAM_MB} MB de RAM: creando 3 GB de swap"
+  fallocate -l 3G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -q vm.swappiness=20 && echo 'vm.swappiness=20' > /etc/sysctl.d/99-gowayki.conf
+fi
+
 paso "Paquetes del sistema (PostgreSQL, Python, Java 17, Maven)"
 apt-get update -qq
 apt-get install -y -qq postgresql python3-venv python3-dev libpq-dev openjdk-17-jdk-headless maven nginx certbot python3-certbot-nginx >/dev/null
@@ -64,7 +75,7 @@ if [ "$(como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv
 fi
 
 paso "Spring Boot: compilar el servicio de pagos (tarda unos minutos la primera vez)"
-como "cd '$REPO/backend-spring' && mvn -q -DskipTests package"
+como "cd '$REPO/backend-spring' && MAVEN_OPTS='-Xmx384m' mvn -q -DskipTests package"
 if [ ! -f /etc/gowayki/pagos.env ]; then
   cat > /etc/gowayki/pagos.env <<EOT
 PORT=8081
@@ -81,7 +92,9 @@ EOT
 fi
 
 paso "React: compilar el frontend"
-como "cd '$REPO/frontend-react' && npm ci --no-audit --no-fund --loglevel=error && npm run build"
+if [ "$AHORRO" = 1 ]; then pm2_parar=1; como "pm2 stop node-red >/dev/null 2>&1 || true"; fi  # libera RAM mientras compila
+como "cd '$REPO/frontend-react' && npm ci --no-audit --no-fund --loglevel=error && NODE_OPTIONS=--max-old-space-size=512 npm run build"
+[ "${pm2_parar:-0}" = 1 ] && como "pm2 start node-red >/dev/null 2>&1 || true"
 rm -rf /opt/gowayki/frontend/*
 cp -r "$REPO/frontend-react/dist/." /opt/gowayki/frontend/
 
@@ -89,6 +102,11 @@ paso "Servicios systemd"
 for s in gowayki-django gowayki-pagos; do
   sed -e "s|__REPO__|$REPO|g" -e "s|__USUARIO__|$USUARIO|g" "$REPO/deploy/paradero/$s.service" > "/etc/systemd/system/$s.service"
 done
+if [ "$AHORRO" = 1 ]; then
+  # 1 proceso de Gunicorn con hilos y Java con menos heap: ~250 MB menos en total
+  sed -i 's|--workers 2|--workers 1 --threads 4|' /etc/systemd/system/gowayki-django.service
+  sed -i 's|-Xmx256m|-Xmx160m|; s|MemoryMax=400M|MemoryMax=320M|' /etc/systemd/system/gowayki-pagos.service
+fi
 systemctl daemon-reload
 systemctl enable -q gowayki-django gowayki-pagos
 systemctl restart gowayki-django gowayki-pagos
