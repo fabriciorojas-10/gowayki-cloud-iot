@@ -1,5 +1,7 @@
 # Semana 11 — Node-RED y HTTP Request ("IoT-Core")
 
+**Guía actual del laboratorio:** [LABORATORIO.md](LABORATORIO.md). Incluye publicación HTTPS autenticada de `/ui/`, dashboard importable, firmware FreeRTOS dedicado, pruebas y evidencias pendientes. Las instrucciones históricas de acceso directo por HTTP de este archivo quedan sustituidas por esa guía: mantener 1880 cerrado al exterior.
+
 Node-RED corre en la misma VM que Mosquitto y el dashboard de la semana 10 (`172-214-154-175.sslip.io`), y usa los mismos usuarios MQTT del grupo.
 
 | Archivo | Para qué |
@@ -45,17 +47,17 @@ pm2 startup          # copiar y ejecutar la línea "sudo env PATH=..." que impri
 ```
 
 ```bash
-echo "tecsup2026" | bash deploy/activar-adminauth.sh
+bash deploy/activar-adminauth.sh  # solicita una contraseña nueva por teclado
 pm2 restart nodered
 pm2 status
 pm2 logs nodered --lines 20 --nostream
 ```
 
-Abrir el puerto 1880 en el firewall de Azure (y `sudo ufw allow 1880/tcp` si UFW está activo).
+Publicar mediante el proxy HTTPS autenticado de `LABORATORIO.md`; mantener 1880 en loopback.
 
 ## Retos 2 y 3 — Importar los flujos
 
-1. `http://172-214-154-175.sslip.io:1880` → iniciar sesión.
+1. `https://<dominio-aprobado>/admin/` → iniciar sesión.
 2. Menú ☰ → **Import** → **select a file to import** → `flows-semana11.json` → **Import**.
 3. Doble clic en un nodo MQTT → lápiz junto a **Bróker de la clase (MQTTS)** → pestaña **Security** → usuario y clave MQTT → **Update**.
 4. **Deploy**.
@@ -74,4 +76,4 @@ Cada integrante importa **su propio archivo** de `flows-integrantes/` y trabaja 
 
 Cada pestaña tiene su propio bróker (conectado con el usuario MQTT del integrante), los botones del Reto 2, el debug del potenciómetro, la API REST y la página del Reto 3. Todos controlan el mismo ESP32 y sus **4 LEDs** (`casa/led`, `casa/led2`, `casa/led3`, `casa/led4`).
 
-Pasos: entrar con su usuario → ☰ Import → su archivo → abrir su pestaña → doble clic en un nodo MQTT → lápiz del bróker → Security: su usuario y `tecsup2026` → Update → Done → **Deploy**. Hacer Deploy de a uno.
+Pasos: entrar con su usuario → ☰ Import → su archivo → abrir su pestaña → doble clic en un nodo MQTT → lápiz del bróker → Security: sus credenciales MQTT configuradas localmente → Update → Done → **Deploy**. Hacer Deploy de a uno.

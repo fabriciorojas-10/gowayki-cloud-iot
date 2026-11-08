@@ -83,7 +83,7 @@
 
   <script>
     // Base de la API: la misma dirección desde donde se abrió la página (Node-RED)
-    const API = '/api/luces';
+    const API = location.pathname.replace(/\/luces\/?$/, '') + '/api/luces';
     const $ = (id) => document.getElementById(id);
 
     function pintarLed(n, estado) {
@@ -95,6 +95,7 @@
     async function consultar() {
       try {
         const res = await fetch(API, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const d = await res.json();
         for (const n of [1, 2, 3, 4]) pintarLed(n, d['led' + n]);
         const pct = d.potenciometro ?? 0;
@@ -114,8 +115,12 @@
     async function cambiar(led, estado) {
       document.querySelectorAll('button').forEach((b) => (b.disabled = true));
       try {
-        await fetch(`${API}/cambiar?led=${led}&estado=${estado}`, { cache: 'no-store' });
+        const res = await fetch(`${API}/cambiar?led=${led}&estado=${estado}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         await consultar();
+      } catch (e) {
+        $('api').textContent = 'No se pudo enviar la orden';
+        $('api').className = 'bad';
       } finally {
         document.querySelectorAll('button').forEach((b) => (b.disabled = false));
       }
