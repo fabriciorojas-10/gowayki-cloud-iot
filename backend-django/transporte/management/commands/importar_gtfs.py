@@ -11,6 +11,7 @@ import csv
 import io
 import zipfile
 from collections import defaultdict
+from datetime import time
 
 import requests
 from django.conf import settings
@@ -20,6 +21,12 @@ from django.db import transaction
 from transporte.models import Operador, Paradero, Ruta, RutaParadero
 
 COLORES = ['#FF6B00', '#C2410C', '#2563EB', '#059669', '#D97706', '#7C3AED', '#DB2777', '#0891B2', '#65A30D', '#EA580C']
+
+
+def hora(texto):
+    """'05:30:00' -> time(5, 30). Las horas GTFS pueden pasar de 24 (servicio de madrugada)."""
+    h, m, *_ = (int(x) for x in texto.split(':'))
+    return time(min(h, 23), m if h < 24 else 59)
 
 
 def simplificar(puntos, eps=0.00008):
@@ -98,10 +105,15 @@ class Command(BaseCommand):
         for t in viajes:
             viaje_por_ruta.setdefault(t['route_id'], t)
         frec = defaultdict(list)
+        horario = {}
         ruta_de_viaje = {t['trip_id']: t['route_id'] for t in viajes}
         for f in self.leer(z, 'frequencies.txt'):
             if f['trip_id'] in ruta_de_viaje:
-                frec[ruta_de_viaje[f['trip_id']]].append(int(f['headway_secs']))
+                rid = ruta_de_viaje[f['trip_id']]
+                frec[rid].append(int(f['headway_secs']))
+                ini, fin = hora(f['start_time']), hora(f['end_time'])
+                previo = horario.get(rid)
+                horario[rid] = (min(previo[0], ini), max(previo[1], fin)) if previo else (ini, fin)
         paradas_viaje = defaultdict(list)
         primeros = {t['trip_id'] for t in viaje_por_ruta.values()}
         for st in self.leer(z, 'stop_times.txt'):
@@ -126,6 +138,8 @@ class Command(BaseCommand):
                           'codigo': (r.get('route_short_name') or r['route_id'])[:60],
                           'nombre': (r.get('route_long_name') or '')[:255], 'color': color.upper(),
                           'frecuencia_min': round(sum(heads) / len(heads) / 60) if heads else None,
+                          'servicio_inicio': horario.get(r['route_id'], (None, None))[0],
+                          'servicio_fin': horario.get(r['route_id'], (None, None))[1],
                           'trazado': puntos})
             if viaje:
                 orden = 0

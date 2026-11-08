@@ -22,3 +22,13 @@ export function textoSobre(hex) {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
   return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#111827' : '#fff'
 }
+
+// Color fuerte de la empresa, legible sobre fondo claro (trazados y textos). Los micros blancos
+// o plateados (Albotran, Cono Norte...) usan el color de sus franjas.
+export const acentoRuta = (r) => r.corredor?.acento || colorRuta(r)
+// Borde para que un chip blanco o muy claro no se pierda sobre fondo blanco
+export const bordeRuta = (r) => (textoSobre(colorRuta(r)) === '#111827' ? acentoRuta(r) : colorRuta(r))
+// 'Avenida Mariscal Castilla' -> 'Av. Mariscal Castilla'
+export const calleCorta = (c) => c
+  .replace(/^Avenida /, 'Av. ').replace(/^Calle /, 'Ca. ').replace(/^Pasaje /, 'Psje. ')
+  .replace(/^Carretera /, 'Carr. ').replace(/^Prolongación /, 'Prol. ').replace(/^Urbanización /, 'Urb. ')

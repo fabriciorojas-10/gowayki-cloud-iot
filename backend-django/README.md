@@ -25,7 +25,8 @@ El cobro con tarjeta lo hace el servicio **Spring Boot** (`../backend-spring`) c
 | CRUD | `/api/usuarios/` | Usuarios | admin |
 | CRUD | `/api/operadores/` · `/api/rutas/` · `/api/paraderos/` | Transporte (lectura pública) | admin escribe |
 | GET | `/api/paraderos/cercanos/?lat=&lon=&radio=` | Paraderos cercanos | público |
-| GET | `/api/paraderos/{id}/rutas/` · `/api/paraderos/{id}/playlist/` | Rutas que pasan · anuncios a mostrar | público |
+| GET | `/api/paraderos/{id}/rutas/` · `/api/paraderos/{id}/playlist/` | Rutas que pasan (con empresa, color y micro) · anuncios a mostrar | público |
+| GET | `/api/paraderos/{id}/tablero/?hora=HH:MM` | Pantalla del paradero: rutas con micro, trazado, calles por las que siguen y próxima pasada estimada | público |
 | CRUD | `/api/dispositivos/` · `/api/pines/` | Pantallas y pines GPIO | admin |
 | POST | `/api/dispositivos/{id}/codigo/` · `/comando/` | Código de 6 dígitos · reload/unpair/reboot | admin |
 | POST | `/api/pines/{id}/cambiar/` | Encender/apagar un pin de salida | admin |
@@ -49,11 +50,22 @@ python manage.py migrate
 python manage.py importar_gtfs      # 227 rutas y 10 239 paraderos de Arequipa
 python manage.py sembrar_demo       # admin, 5 integrantes, planes, anuncios, Raspberry, empresa demo
 python manage.py runserver
-python manage.py test tests         # 16 pruebas de la API
+python manage.py test tests         # 21 pruebas de la API
 ```
 
 Sin `DATABASE_URL` usa SQLite; en el servidor, PostgreSQL (ver `.env.example`).
 Cuentas demo: `admin`, `sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`, `cafemisti` (clave `DEMO_PASSWORD`).
+
+## Tablero del paradero
+
+`transporte/catalogo.py` guarda la identidad de cada empresa (C-2 Cono Norte … C-11 Cotum, Albotran,
+Chiguata): el color de su flota (`route_color` del GTFS), un color de acento legible sobre blanco y la
+ilustración de sus micros (`frontend-react/public/micros/*.webp`, 32 micros dibujados a partir de fotos).
+Cada ruta toma el micro de su código (`7A: Huarangal`, `F2`, `T: Quequeña`…) o, si no tiene uno propio,
+el de su empresa; C-5 y C-11 se muestran con una silueta en su color.
+
+La próxima pasada se **estima** con la frecuencia y el horario de `frequencies.txt` (no hay GPS en los
+micros). `?hora=07:40` simula otra hora para mostrar la pantalla de día en una demo nocturna.
 
 ## Datos
 

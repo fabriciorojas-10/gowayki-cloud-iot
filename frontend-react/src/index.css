@@ -202,5 +202,8 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5em; }
 .espacio-paradero { display: grid; grid-template-columns: 220px 1fr; gap: 22px; }
 @media (max-width: 640px) { .espacio-paradero { grid-template-columns: 1fr; } }
 .rutas-lista { display: flex; flex-wrap: wrap; gap: 8px; }
-.ruta-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--gris-200); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 0.8rem; }
-.ruta-chip b { background: var(--c); color: var(--t, #fff); border-radius: 999px; padding: 2px 9px; }
+.ruta-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--gris-200); border-left: 4px solid var(--a, var(--c)); border-radius: 12px; padding: 4px 12px 4px 6px; font-size: 0.8rem; background: #fff; }
+.ruta-chip b { background: var(--c); color: var(--t, #fff); border: 2px solid var(--b, var(--c)); border-radius: 8px; padding: 1px 8px; white-space: nowrap; }
+.ruta-chip > span { line-height: 1.2; }
+.ruta-chip small { display: block; color: var(--a, var(--gris-500)); font-weight: 700; font-size: 0.7rem; }
+.ruta-chip-micro { width: 54px; height: 34px; object-fit: contain; flex: none; }

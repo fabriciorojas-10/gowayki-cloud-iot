@@ -211,6 +211,11 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 Publicidad y rutas en pantallas de paraderos de Arequipa. Las empresas contratan campañas y pagan con tarjeta;
 cada pantalla es una Raspberry Pi que abre `/paradero/<id>` en modo kiosco.
 
+La pantalla muestra, junto a los anuncios, los micros que pasan por ese paradero con la ilustración y
+los colores de cada empresa (C-2 Cono Norte, C-4 Unión AQP, C-10 MegaBus, Albotran…), el trazado real
+de la ruta en un mapa esquemático que funciona sin internet, las calles por las que sigue y la próxima
+pasada estimada según la frecuencia del GTFS. Detalles en `backend-django/README.md` (Tablero del paradero).
+
 ```
 Navegador ──HTTPS──▶ NGINX ─┬─ /                → React (frontend-react/dist)
                             ├─ /api/pagos/      → Spring Boot :8081 ──▶ Culqi

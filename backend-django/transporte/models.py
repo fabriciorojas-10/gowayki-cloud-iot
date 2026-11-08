@@ -50,6 +50,8 @@ class Ruta(models.Model):
     nombre = models.CharField(max_length=255, help_text='Nombre largo (route_long_name)')
     color = models.CharField(max_length=7, default='#FF6B00')
     frecuencia_min = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Cada cuántos minutos pasa')
+    servicio_inicio = models.TimeField(null=True, blank=True, help_text='Primera salida (frequencies.txt)')
+    servicio_fin = models.TimeField(null=True, blank=True, help_text='Última salida (frequencies.txt)')
     trazado = models.JSONField(default=list, blank=True, help_text='Polilínea simplificada [[lat, lon], ...]')
     paraderos = models.ManyToManyField(Paradero, through='RutaParadero', related_name='rutas')
 

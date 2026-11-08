@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from . import catalogo
 from .models import Operador, Paradero, Ruta, RutaParadero
 
 
@@ -30,14 +31,32 @@ class ParaderoSerializer(serializers.ModelSerializer):
 
 
 class RutaListaSerializer(serializers.ModelSerializer):
-    """Versión liviana (sin el trazado) para listados."""
+    """Versión liviana (sin el trazado) para listados, con la identidad de la empresa y su micro."""
 
     operador_nombre = serializers.CharField(source='operador.nombre', read_only=True)
     tarifa = serializers.DecimalField(source='operador.tarifa', max_digits=6, decimal_places=2, read_only=True)
+    corredor = serializers.SerializerMethodField()
+    micro = serializers.SerializerMethodField()
+    origen = serializers.SerializerMethodField()
+    destino = serializers.SerializerMethodField()
 
     class Meta:
         model = Ruta
-        fields = ['id', 'gtfs_id', 'codigo', 'nombre', 'color', 'frecuencia_min', 'operador', 'operador_nombre', 'tarifa']
+        fields = ['id', 'gtfs_id', 'codigo', 'nombre', 'color', 'frecuencia_min', 'servicio_inicio', 'servicio_fin',
+                  'operador', 'operador_nombre', 'tarifa', 'corredor', 'micro', 'origen', 'destino']
+
+    def get_corredor(self, ruta):
+        return catalogo.corredor(ruta.operador.nombre)
+
+    def get_micro(self, ruta):
+        slug = catalogo.micro_de(ruta.operador.nombre, ruta.codigo)
+        return f'/micros/{slug}.webp' if slug else None
+
+    def get_origen(self, ruta):
+        return catalogo.extremos(ruta.nombre)[0]
+
+    def get_destino(self, ruta):
+        return catalogo.extremos(ruta.nombre)[1]
 
 
 class RutaParaderoSerializer(serializers.ModelSerializer):

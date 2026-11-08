@@ -2,10 +2,63 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../../api/cliente'
-import { colorRuta, rutaCorta, textoSobre } from '../../utils/espacio'
+import MapaRutas from '../../components/rutas/MapaRutas'
+import Micro from '../../components/rutas/Micro'
+import { acentoRuta, bordeRuta, calleCorta, colorRuta, rutaCorta, soles, textoSobre } from '../../utils/espacio'
 import './kiosco.css'
 
 const RECARGA_MS = 60000
+const DESTACADA_MS = 9000
+const POR_PAGINA = 6
+
+const hhmm = (t) => (t ? t.slice(0, 5) : '')
+
+function Chip({ ruta, grande = false }) {
+  const fondo = colorRuta(ruta)
+  return (
+    <b className={`k-chip ${grande ? 'k-chip-grande' : ''}`} style={{ background: fondo, color: textoSobre(fondo), borderColor: bordeRuta(ruta) }}>
+      {rutaCorta(ruta)}
+    </b>
+  )
+}
+
+// Cuánto falta (estimado con la frecuencia del GTFS; no hay GPS en los micros)
+function Pasada({ ruta }) {
+  if (!ruta.en_servicio) return <span className="k-pasada k-fuera">Fuera de horario{ruta.servicio_inicio ? ` · desde ${hhmm(ruta.servicio_inicio)}` : ''}</span>
+  if (ruta.proxima_min == null) return <span className="k-pasada">En servicio</span>
+  return <span className="k-pasada">~{ruta.proxima_min} <small>min</small></span>
+}
+
+// Tarjeta grande de la ruta en foco: micro de la empresa, destino, recorrido y por dónde sigue
+function RutaDestacada({ ruta, paradero, rutas }) {
+  const acento = acentoRuta(ruta)
+  return (
+    <section className="k-destacada" style={{ '--c': colorRuta(ruta), '--a': acento }}>
+      <div key={ruta.id} className="k-dest-cab">
+        <Micro ruta={ruta} className="k-dest-micro" />
+        <div className="k-dest-info">
+          <div className="k-dest-linea"><Chip ruta={ruta} grande /><span>{ruta.corredor?.etiqueta} {ruta.corredor?.empresa}</span></div>
+          <h2>→ {ruta.destino || ruta.nombre}</h2>
+          {ruta.origen && <p>Desde {ruta.origen}</p>}
+          <div className="k-dest-datos">
+            <Pasada ruta={ruta} />
+            <span>{ruta.frecuencia_min ? `cada ${ruta.frecuencia_min} min` : ''}{ruta.tarifa ? ` · ${soles(ruta.tarifa)}` : ''}</span>
+          </div>
+        </div>
+      </div>
+      <MapaRutas paradero={paradero} rutas={rutas} destacada={ruta} />
+      {ruta.pasa_por?.length > 0 && (
+        <div className="k-sigue">
+          <small>Sigue por</small>
+          <ol>
+            {ruta.pasa_por.map((c) => <li key={c}>{calleCorta(c)}</li>)}
+            <li className="k-sigue-fin">{ruta.destino}</li>
+          </ol>
+        </div>
+      )}
+    </section>
+  )
+}
 
 function Reloj() {
   const [ahora, setAhora] = useState(new Date())
@@ -28,9 +81,12 @@ function Reloj() {
  */
 export default function Kiosco() {
   const { id } = useParams()
+  // ?hora=07:30 simula otra hora del día (para mostrar la pantalla de día en una demo nocturna)
+  const horaSimulada = new URLSearchParams(window.location.search).get('hora') || undefined
   const [playlist, setPlaylist] = useState(null)
-  const [rutas, setRutas] = useState([])
+  const [tablero, setTablero] = useState(null)
   const [indice, setIndice] = useState(0)
+  const [foco, setFoco] = useState(0)
   const [sinRed, setSinRed] = useState(false)
   const anuncios = playlist?.anuncios || []
   const actual = anuncios.length ? anuncios[indice % anuncios.length] : null
@@ -41,10 +97,10 @@ export default function Kiosco() {
     let vivo = true
     const cargar = async () => {
       try {
-        const [pl, rs] = await Promise.all([api.get(`/paraderos/${id}/playlist/`), api.get(`/paraderos/${id}/rutas/`)])
+        const [pl, tb] = await Promise.all([api.get(`/paraderos/${id}/playlist/`), api.get(`/paraderos/${id}/tablero/`, { params: { hora: horaSimulada } })])
         if (!vivo) return
         setPlaylist(pl.data)
-        setRutas(rs.data)
+        setTablero(tb.data)
         setSinRed(false)
       } catch {
         if (vivo) setSinRed(true)
@@ -53,7 +109,20 @@ export default function Kiosco() {
     cargar()
     const t = setInterval(cargar, RECARGA_MS)
     return () => { vivo = false; clearInterval(t) }
-  }, [id])
+  }, [id, horaSimulada])
+
+  // La ruta en foco va rotando (primero las que están en servicio, ya vienen ordenadas)
+  const rutas = tablero?.rutas || []
+  useEffect(() => {
+    const t = setInterval(() => setFoco((f) => f + 1), DESTACADA_MS)
+    return () => clearInterval(t)
+  }, [])
+  const enServicio = rutas.filter((r) => r.en_servicio)
+  const rotan = enServicio.length ? enServicio : rutas
+  const destacada = rotan.length ? rotan[foco % rotan.length] : null
+  const paginas = Math.max(1, Math.ceil(rutas.length / POR_PAGINA))
+  const pagina = Math.floor(foco / 2) % paginas
+  const visibles = rutas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
 
   // Cambia de anuncio al terminar su duración y registra la impresión
   useEffect(() => {
@@ -88,43 +157,59 @@ export default function Kiosco() {
       </header>
 
       <main className="k-cuerpo">
-        <section className="k-anuncio">
-          {actual ? (
-            <>
-              {actual.tipo === 'video'
-                ? <video key={`${actual.id}-${indice}`} ref={videoRef} src={actual.url} autoPlay muted playsInline onEnded={() => setIndice((i) => i + 1)} onError={() => setIndice((i) => i + 1)} />
-                : <img key={`${actual.id}-${indice}`} src={actual.url} alt={actual.titulo} onError={() => setIndice((i) => i + 1)} />}
-              {actual.qr_url && (
-                <div className="k-qr">
-                  <QRCodeSVG value={actual.qr_url} size={256} marginSize={2} level="M" />
-                  <span>Escanéame con tu celular</span>
+        <div className="k-izquierda">
+          <section className="k-anuncio">
+            {actual ? (
+              <>
+                {actual.tipo === 'video'
+                  ? <video key={`${actual.id}-${indice}`} ref={videoRef} src={actual.url} autoPlay muted playsInline onEnded={() => setIndice((i) => i + 1)} onError={() => setIndice((i) => i + 1)} />
+                  : <img key={`${actual.id}-${indice}`} src={actual.url} alt={actual.titulo} onError={() => setIndice((i) => i + 1)} />}
+                {actual.qr_url && (
+                  <div className="k-qr">
+                    <QRCodeSVG value={actual.qr_url} size={256} marginSize={2} level="M" />
+                    <span>Escanéame con tu celular</span>
+                  </div>
+                )}
+                {actual.patrocinado && <span className="k-patrocinado">Publicidad</span>}
+                <div className="k-progreso">
+                  {anuncios.map((a, i) => <i key={a.id} className={i === indice % anuncios.length ? 'activo' : ''} />)}
                 </div>
-              )}
-              {actual.patrocinado && <span className="k-patrocinado">Publicidad</span>}
-              <div className="k-progreso">
-                {anuncios.map((a, i) => <i key={a.id} className={i === indice % anuncios.length ? 'activo' : ''} />)}
-              </div>
-            </>
-          ) : <div className="k-vacio">Bienvenido a GoWayki</div>}
-        </section>
+              </>
+            ) : <div className="k-vacio">Bienvenido a GoWayki</div>}
+          </section>
 
-        <aside className="k-rutas">
-          <h2>Rutas en este paradero</h2>
-          {rutas.length ? rutas.slice(0, 9).map((r) => (
-            <div key={r.id} className="k-ruta">
-              <b style={{ background: colorRuta(r), color: textoSobre(colorRuta(r)) }}>{rutaCorta(r)}</b>
-              <div>
-                <span>{r.nombre}</span>
-                <small>{r.operador_nombre}{r.frecuencia_min ? ` · cada ${r.frecuencia_min} min` : ''}{r.tarifa ? ` · S/ ${Number(r.tarifa).toFixed(2)}` : ''}</small>
-              </div>
+          <section className="k-tablero">
+            <div className="k-tablero-cab">
+              <h2>Micros que pasan por aquí</h2>
+              <span>{rutas.length} rutas{paginas > 1 ? ` · ${pagina + 1}/${paginas}` : ''}</span>
             </div>
-          )) : <p className="k-nota">Sin rutas registradas.</p>}
-          {rutas.length > 9 && <p className="k-nota">y {rutas.length - 9} rutas más</p>}
+            {rutas.length ? (
+              <div key={pagina} className="k-fila">
+                {visibles.map((r) => (
+                  <article key={r.id} className={`k-tarjeta ${r === destacada ? 'activa' : ''} ${r.en_servicio ? '' : 'apagada'}`}
+                    style={{ '--c': colorRuta(r), '--a': acentoRuta(r) }}>
+                    <Micro ruta={r} className="k-tarjeta-micro" />
+                    <div className="k-tarjeta-pie">
+                      <div className="k-tarjeta-fila"><Chip ruta={r} /><Pasada ruta={r} /></div>
+                      <b>→ {r.destino || r.nombre}</b>
+                      <small>{[r.corredor?.etiqueta, r.corredor?.empresa].filter(Boolean).join(' · ')}</small>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="k-nota">Sin rutas registradas.</p>}
+          </section>
+        </div>
+
+        <aside className="k-panel">
+          {destacada && tablero
+            ? <RutaDestacada ruta={destacada} paradero={tablero.paradero} rutas={rutas} />
+            : <p className="k-nota">Cargando rutas…</p>}
         </aside>
       </main>
 
       <footer className="k-pie">
-        {sinRed ? '⚠ Sin conexión — mostrando la última información' : 'Planifica tu viaje con GoWayki'} · Datos: Trufi Association / OpenStreetMap
+        {sinRed ? '⚠ Sin conexión — mostrando la última información' : 'Planifica tu viaje con GoWayki'} · Tiempos estimados según la frecuencia de cada ruta (no es seguimiento GPS) · Datos: Trufi Association / OpenStreetMap
       </footer>
     </div>
   )

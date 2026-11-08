@@ -1,14 +1,52 @@
 import math
+from collections import defaultdict
 
 from django.db.models import Count
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from cuentas.permisos import EsAdminOSoloLectura
 
-from .models import Operador, Paradero, Ruta
+from .models import Operador, Paradero, Ruta, RutaParadero
 from .serializers import OperadorSerializer, ParaderoSerializer, RutaDetalleSerializer, RutaListaSerializer
+
+
+def reducir(puntos, maximo=220):
+    """Deja como mucho `maximo` puntos del trazado (conserva el primero y el último)."""
+    if len(puntos) <= maximo:
+        return puntos
+    paso = (len(puntos) - 1) / (maximo - 1)
+    return [puntos[round(i * paso)] for i in range(maximo)]
+
+
+def calles(nombre):
+    """'Avenida Goyeneche y Calle Tacna' -> ['Avenida Goyeneche', 'Calle Tacna'] (sin 'Innominada')."""
+    return [c.strip() for c in (nombre or '').split(' y ') if c.strip() and c.strip() != 'Innominada']
+
+
+def minutos(t):
+    return t.hour * 60 + t.minute
+
+
+def proxima_pasada(ruta, ahora):
+    """
+    Minutos estimados hasta el siguiente micro según la frecuencia del GTFS (no hay GPS de buses).
+    Devuelve (en_servicio, minutos o None).
+    """
+    actual = minutos(ahora)
+    if ruta.servicio_inicio and ruta.servicio_fin:
+        ini, fin = minutos(ruta.servicio_inicio), minutos(ruta.servicio_fin)
+        if not ini <= actual <= fin:
+            return False, None
+    else:
+        ini = 5 * 60
+    if not ruta.frecuencia_min:
+        return True, None
+    f = ruta.frecuencia_min
+    # desfase fijo por ruta para que no lleguen todas a la vez en la pantalla
+    return True, f - (actual - ini + ruta.id * 7) % f
 
 
 def distancia_m(lat1, lon1, lat2, lon2):
@@ -58,6 +96,57 @@ class ParaderoViewSet(viewsets.ModelViewSet):
         """GET /api/paraderos/{id}/rutas/ — rutas que pasan por el paradero."""
         rutas = self.get_object().rutas.select_related('operador').distinct()
         return Response(RutaListaSerializer(rutas, many=True).data)
+
+    @action(detail=True)
+    def tablero(self, request, pk=None):
+        """
+        GET /api/paraderos/{id}/tablero/ — todo lo que necesita la pantalla del paradero: las rutas
+        con el color y el micro de su empresa, su trazado, por dónde siguen desde aquí y la
+        próxima pasada estimada según la frecuencia. Con ?hora=HH:MM se simula otra hora (vista previa).
+        """
+        paradero = self.get_object()
+        rutas = list(paradero.rutas.select_related('operador').distinct())
+        ahora = timezone.localtime()
+        try:
+            h, m = (int(x) for x in request.query_params['hora'].split(':'))
+            ahora = ahora.replace(hour=h, minute=m)
+        except (KeyError, ValueError):
+            pass
+
+        # Paradas de todas las rutas en una sola consulta, para saber por qué calles siguen
+        paradas = defaultdict(list)
+        for ruta_id, paradero_id, nombre in (RutaParadero.objects.filter(ruta__in=rutas)
+                                             .order_by('ruta_id', 'orden')
+                                             .values_list('ruta_id', 'paradero_id', 'paradero__nombre')):
+            paradas[ruta_id].append((paradero_id, nombre))
+
+        datos = []
+        for ruta, base in zip(rutas, RutaListaSerializer(rutas, many=True).data):
+            lista = paradas[ruta.id]
+            aqui = next((i for i, (pid, _) in enumerate(lista) if pid == paradero.id), 0)
+            # Calles por las que sigue el micro desde aquí (sin repetir, en orden)
+            pasa_por, aqui_calles = [], calles(paradero.nombre)
+            for _, nombre in lista[aqui + 1:]:
+                for calle in calles(nombre):
+                    if calle not in pasa_por and calle not in aqui_calles:
+                        pasa_por.append(calle)
+                if len(pasa_por) >= 5:
+                    break
+            pasa_por = pasa_por[:5]
+            trazado = ruta.trazado or []
+            indice = min(range(len(trazado)), default=None,
+                         key=lambda i: (trazado[i][0] - paradero.lat) ** 2 + (trazado[i][1] - paradero.lon) ** 2)
+            en_servicio, proxima = proxima_pasada(ruta, ahora)
+            datos.append({**base, 'trazado': reducir(trazado), 'avance': round(indice / max(len(trazado) - 1, 1), 3)
+                          if indice is not None else None, 'pasa_por': pasa_por,
+                          'en_servicio': en_servicio, 'proxima_min': proxima})
+        # Primero las que están en servicio y pasan antes
+        datos.sort(key=lambda r: (not r['en_servicio'], r['proxima_min'] if r['proxima_min'] is not None else 999))
+        return Response({
+            'paradero': {'id': paradero.id, 'nombre': paradero.nombre, 'lat': paradero.lat, 'lon': paradero.lon},
+            'hora': ahora.strftime('%H:%M'),
+            'rutas': datos,
+        })
 
 
 class RutaViewSet(viewsets.ModelViewSet):

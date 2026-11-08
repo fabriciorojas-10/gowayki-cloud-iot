@@ -72,6 +72,9 @@ como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/pyt
   && .venv/bin/python manage.py collectstatic --noinput -v0 && rm -rf /opt/gowayki/static/* && cp -r staticfiles/. /opt/gowayki/static/"
 if [ "$(como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py shell -c 'from transporte.models import Paradero; print(Paradero.objects.count())'")" = "0" ]; then
   como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py importar_gtfs && .venv/bin/python manage.py sembrar_demo"
+elif [ "$(como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py shell -c 'from transporte.models import Ruta; print(Ruta.objects.filter(servicio_inicio__isnull=False).count())'")" = "0" ]; then
+  # Bases creadas antes del horario de servicio: se vuelve a importar (no borra pantallas ni responsables)
+  como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py importar_gtfs"
 fi
 
 paso "Spring Boot: compilar el servicio de pagos (tarda unos minutos la primera vez)"

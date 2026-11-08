@@ -11,8 +11,9 @@
 .k-reloj { text-align: right; }
 .k-reloj b { display: block; font-size: 4vh; line-height: 1; }
 .k-reloj span { font-size: 1.5vh; text-transform: capitalize; opacity: 0.9; }
-.k-cuerpo { display: grid; grid-template-columns: 1fr 30vw; min-height: 0; }
-.k-anuncio { position: relative; display: flex; align-items: center; justify-content: center; background: #000; min-height: 0; }
+.k-cuerpo { display: grid; grid-template-columns: 1fr 34vw; min-height: 0; }
+.k-izquierda { display: grid; grid-template-rows: 1fr 27vh; min-height: 0; min-width: 0; }
+.k-anuncio { position: relative; display: flex; align-items: center; justify-content: center; background: #000; min-height: 0; overflow: hidden; }
 .k-anuncio img, .k-anuncio video { width: 100%; height: 100%; object-fit: contain; animation: aparecer 0.6s ease; }
 @keyframes aparecer { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
 .k-qr { position: absolute; right: 2vw; bottom: 3vh; background: #fff; color: #111827; padding: 10px; border-radius: 16px; text-align: center; font-weight: 800; font-size: 1.5vh; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
@@ -22,14 +23,107 @@
 .k-progreso i { width: 22px; height: 5px; border-radius: 4px; background: rgba(255,255,255,.35); }
 .k-progreso i.activo { background: #FF6B00; width: 44px; }
 .k-vacio { font-size: 4vh; font-weight: 800; }
-.k-rutas { padding: 2.4vh 1.6vw; overflow: hidden; background: #fff; color: #111827; }
-.k-rutas h2 { font-size: 2.4vh; margin-bottom: 1.6vh; color: #C2410C; }
-.k-ruta { display: flex; align-items: center; gap: 14px; padding: 1.1vh 0; border-bottom: 1px solid #f3f4f6; }
-.k-ruta b { flex: none; min-width: 6vh; max-width: 12vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.8vh 0.6vh; border-radius: 10px; color: #fff; text-align: center; font-size: 2vh; }
-.k-ruta span { display: block; font-weight: 700; font-size: 1.8vh; line-height: 1.2; }
-.k-ruta small { color: #6b7280; font-size: 1.4vh; }
-.k-nota { color: #6b7280; font-size: 1.6vh; }
+.k-nota { color: #6b7280; font-size: 1.6vh; padding: 1vh 1.4vw; }
+
+/* Chip con el código de la ruta, en el color de la flota (borde para los micros blancos) */
+.k-chip { flex: none; display: inline-block; min-width: 5vh; max-width: 11vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.5vh 0.8vh; border: 0.3vh solid; border-radius: 1vh; text-align: center; font-size: 1.9vh; font-weight: 900; line-height: 1.2; }
+.k-chip-grande { font-size: 3vh; min-width: 7vh; max-width: 16vh; padding: 0.6vh 1.2vh; border-radius: 1.3vh; }
+.k-pasada { flex: none; font-size: 2.3vh; font-weight: 900; color: #C2410C; white-space: nowrap; }
+.k-pasada small { font-size: 0.6em; font-weight: 700; }
+.k-fuera { font-size: 1.35vh; font-weight: 700; color: #9ca3af; white-space: normal; }
+
+/* Tablero inferior: los micros que pasan, con su ilustración */
+.k-tablero { display: flex; flex-direction: column; min-height: 0; padding: 1.2vh 1.4vw 1.4vh; background: #1f2937; }
+.k-tablero-cab { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1vh; }
+.k-tablero-cab h2 { margin: 0; font-size: 2.1vh; color: #FF7F07; text-transform: uppercase; letter-spacing: 0.1vh; }
+.k-tablero-cab span { font-size: 1.5vh; color: #9ca3af; }
+.k-fila { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8vw; min-height: 0; }
+.k-tarjeta { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 1.4vh; overflow: hidden; background: #fff; color: #111827; border-top: 0.8vh solid var(--c); box-shadow: inset 0 0 0 0.25vh color-mix(in srgb, var(--a) 35%, transparent); animation: subir 0.5s ease both; transition: transform .3s, box-shadow .3s; }
+.k-tarjeta:nth-child(2) { animation-delay: .05s } .k-tarjeta:nth-child(3) { animation-delay: .1s } .k-tarjeta:nth-child(4) { animation-delay: .15s } .k-tarjeta:nth-child(5) { animation-delay: .2s } .k-tarjeta:nth-child(6) { animation-delay: .25s }
+.k-tarjeta.activa { transform: translateY(-0.6vh); box-shadow: 0 0 0 0.45vh #FF6B00, 0 1vh 2.5vh rgba(0,0,0,.45); }
+.k-tarjeta.apagada .micro { filter: grayscale(.85); opacity: .55; }
+.k-tarjeta-micro { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 0.8vh 0.6vw 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, #fff), #fff); }
+.k-tarjeta-pie { padding: 0.6vh 0.6vw 0.8vh; min-width: 0; }
+.k-tarjeta-fila { display: flex; align-items: center; justify-content: space-between; gap: 0.4vw; margin-bottom: 0.4vh; }
+.k-tarjeta-pie b { display: block; font-size: 1.5vh; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-tarjeta-pie > small { display: block; font-size: 1.15vh; color: var(--a); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-tarjeta-pie .k-pasada { font-size: 2vh; }
+.k-tarjeta-pie .k-fuera { font-size: 1.1vh; text-align: right; }
+.k-tarjeta-pie .k-chip { max-width: 60%; }
+@keyframes subir { from { opacity: 0; transform: translateY(1.5vh); } }
+
+/* Panel derecho: la ruta en foco */
+.k-panel { min-height: 0; overflow: hidden; background: #fff; color: #111827; }
+.k-destacada { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+.k-dest-cab { position: relative; display: flex; align-items: center; gap: 1vw; padding: 1.8vh 1.4vw 1.6vh; background: linear-gradient(120deg, color-mix(in srgb, var(--c) 30%, #fff) 0%, #fff 70%); border-bottom: 0.6vh solid var(--a); animation: aparecer .5s ease; }
+.k-dest-micro { flex: none; width: 15vw; height: 16vh; object-fit: contain; filter: drop-shadow(0 1vh 1vh rgba(0,0,0,.25)); animation: llegar .9s cubic-bezier(.2,.8,.2,1); }
+.micro-silueta { display: inline-flex; align-items: center; justify-content: center; }
+.micro-silueta svg { width: 100%; height: 100%; }
+@keyframes llegar { from { opacity: 0; transform: translateX(-6vw); } }
+.k-dest-info { flex: 1; min-width: 0; }
+.k-dest-linea { display: flex; align-items: center; gap: 0.8vw; font-size: 1.6vh; font-weight: 800; color: var(--a); text-transform: uppercase; letter-spacing: 0.05vh; }
+.k-dest-info h2 { margin: 0.8vh 0 0.2vh; font-size: 3.3vh; line-height: 1.1; }
+.k-dest-info p { margin: 0; font-size: 1.6vh; color: #6b7280; }
+.k-dest-datos { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.4vh 1vw; margin-top: 1vh; font-size: 1.6vh; color: #374151; }
+.k-dest-datos .k-pasada { font-size: 3.4vh; }
+.mapa-caja { position: relative; min-height: 0; overflow: hidden; background: #FFF7ED; }
+.mapa-rutas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mapa-trazo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dibujar 1.6s ease forwards; }
+@keyframes dibujar { to { stroke-dashoffset: 0; } }
+.mapa-pulso { transform-box: fill-box; transform-origin: center; animation: pulso 1.8s ease-out infinite; }
+@keyframes pulso { from { opacity: .55; transform: scale(1); } to { opacity: 0; transform: scale(3.2); } }
+.k-sigue { padding: 1.3vh 1.4vw 1.6vh; border-top: 1px solid #f3f4f6; }
+.k-sigue small { font-size: 1.4vh; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.1vh; }
+.k-sigue ol { display: flex; margin: 1.2vh 0 0; padding: 0; list-style: none; }
+.k-sigue li { position: relative; flex: 1; min-width: 0; padding-top: 2.4vh; font-size: 1.35vh; font-weight: 700; line-height: 1.15; text-align: center; }
+.k-sigue li::before { content: ''; position: absolute; top: 0.55vh; left: 0; right: 0; height: 0.7vh; background: var(--a); }
+.k-sigue li:first-child::before { left: 50%; }
+.k-sigue li:last-child::before { right: 50%; }
+.k-sigue li::after { content: ''; position: absolute; top: 0; left: 50%; width: 1.8vh; height: 1.8vh; margin-left: -0.9vh; border: 0.45vh solid var(--a); border-radius: 50%; background: #fff; box-sizing: border-box; }
+.k-sigue li.k-sigue-fin { color: var(--a); font-weight: 900; }
+.k-sigue li.k-sigue-fin::after { border-radius: 0.4vh; background: var(--a); }
 .k-pie { padding: 1vh 2vw; font-size: 1.4vh; background: #1f2937; color: #d1d5db; text-align: center; }
+/* Monitor vertical (1080×1920): los tamaños pasan a depender del ancho */
 @media (orientation: portrait) {
-  .k-cuerpo { grid-template-columns: 1fr; grid-template-rows: 1fr 32vh; }
+  .k-cab { flex-wrap: wrap; gap: 1vh 3vw; padding: 1.4vh 3vw; }
+  .k-marca { flex: 1; }
+  .k-cab h1 { order: 3; flex-basis: 100%; text-align: left; }
+  .k-marca img { height: 7vw; }
+  .k-marca small { font-size: 1.8vw; }
+  .k-cab h1 { font-size: 4.6vw; line-height: 1.15; }
+  .k-reloj b { font-size: 5.4vw; }
+  .k-reloj span { font-size: 1.8vw; }
+  .k-cuerpo { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .k-izquierda { grid-template-rows: 21vh 20vh; }
+  .k-tarjeta-micro { min-height: 5.5vh; }
+  .k-destacada { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .k-tablero { padding: 1.2vh 3vw 1.4vh; }
+  .k-tablero-cab h2 { font-size: 2.8vw; }
+  .k-tablero-cab span { font-size: 2vw; }
+  .k-fila { grid-template-columns: repeat(3, 1fr); gap: 2vw; }
+  .k-fila .k-tarjeta:nth-child(n+4) { display: none; }
+  .k-chip { font-size: 2.8vw; min-width: 7vw; max-width: 22vw; }
+  .k-chip-grande { font-size: 3.6vw; max-width: 34vw; }
+  .k-pasada { font-size: 3.6vw; }
+  .k-fuera { font-size: 1.9vw; }
+  .k-tarjeta-pie { padding: 1vw 1.4vw 1.4vw; }
+  .k-tarjeta-pie b { font-size: 2.3vw; }
+  .k-tarjeta-pie > small { font-size: 1.8vw; }
+  .k-tarjeta-pie .k-pasada { font-size: 3vw; }
+  .k-tarjeta-pie .k-fuera { font-size: 1.6vw; }
+  .k-dest-cab { gap: 3vw; padding: 2vw 3vw; }
+  .k-dest-micro { width: 26vw; height: 8vh; }
+  .k-dest-linea { font-size: 2.2vw; }
+  .k-dest-info h2 { font-size: 4.2vw; }
+  .k-dest-info p, .k-dest-datos { font-size: 2.2vw; }
+  .k-dest-datos .k-pasada { font-size: 4.2vw; }
+  .k-dest-datos { margin-top: 0.4vh; }
+  .k-sigue { padding: 1.6vw 3vw 2vw; }
+  .k-sigue small { font-size: 2vw; }
+  .k-sigue li { font-size: 2vw; padding-top: 4vw; }
+  .k-sigue li::before { top: 1vw; height: 1.1vw; }
+  .k-sigue li::after { width: 3.2vw; height: 3.2vw; margin-left: -1.6vw; border-width: 0.8vw; }
+  .k-qr svg { width: 10vh; height: 10vh; }
+  .k-qr { font-size: 1.6vw; }
+  .k-pie { font-size: 1.8vw; }
 }

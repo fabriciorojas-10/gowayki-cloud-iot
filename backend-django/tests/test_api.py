@@ -54,6 +54,44 @@ class TransporteTests(BaseAPITest):
         self.assertEqual([p['nombre'] for p in r.data['paradas']], ['Av. Goyeneche', 'Av. Ejército'])
         self.assertEqual(len(r.data['trazado']), 2)
 
+    def test_tablero_del_paradero_con_micro_trazado_y_calles(self):
+        op = Operador.objects.create(gtfs_id='a4', nombre='C4 - Unión Aqp', tarifa='1.30')
+        ruta = Ruta.objects.create(
+            gtfs_id='r4', operador=op, codigo='7A: Huarangal', color='#FF6900', frecuencia_min=10,
+            servicio_inicio='05:00', servicio_fin='21:00',
+            nombre='C-4 Bus "7A: Huarangal": Av. Salaverry → Huarangal',
+            trazado=[[-16.41, -71.52], [-16.40, -71.53], [-16.39, -71.55]])
+        p4 = Paradero.objects.create(gtfs_id='s4', nombre='Avenida Ejército y Calle Tacna', lat=-16.38, lon=-71.56)
+        for orden, p in enumerate([self.p3, self.p1, self.p2, p4], 1):
+            RutaParadero.objects.create(ruta=ruta, paradero=p, orden=orden)
+
+        r = self.client.get(f'/api/paraderos/{self.p1.id}/tablero/?hora=08:00')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data['paradero']['nombre'], 'Av. Goyeneche')
+        t = next(x for x in r.data['rutas'] if x['id'] == ruta.id)
+        self.assertEqual(t['micro'], '/micros/c4_union_aqp_7a_huarangal.webp')
+        self.assertEqual(t['corredor']['etiqueta'], 'C-4')
+        self.assertEqual((t['origen'], t['destino']), ('Av. Salaverry', 'Huarangal'))
+        self.assertEqual(t['avance'], 0.5)  # el paradero está a mitad del trazado
+        self.assertEqual(t['pasa_por'], ['Av. Ejército', 'Avenida Ejército', 'Calle Tacna'])
+        self.assertTrue(t['en_servicio'])
+        self.assertTrue(1 <= t['proxima_min'] <= 10)
+
+        # De madrugada la ruta está fuera de horario y queda al final
+        r = self.client.get(f'/api/paraderos/{self.p1.id}/tablero/?hora=23:30')
+        t = next(x for x in r.data['rutas'] if x['id'] == ruta.id)
+        self.assertFalse(t['en_servicio'])
+        self.assertIsNone(t['proxima_min'])
+
+    def test_catalogo_de_micros_por_empresa(self):
+        from transporte import catalogo
+        self.assertEqual(catalogo.clave_corredor('C10 - MegaBus'), 'C10')
+        self.assertEqual(catalogo.micro_de('C10 - MegaBus', 'M'), 'c10_megabus_m')
+        self.assertEqual(catalogo.micro_de('C4 - Unión Aqp', '7A: Mirador'), 'c4_union_aqp_7a_huarangal')
+        self.assertEqual(catalogo.micro_de('Albotran', 'S: U. Católica'), 'albotran_sin_letra')  # micro de la empresa
+        self.assertIsNone(catalogo.micro_de('C5 - EtraBus', 'Atalaya'))  # sin ilustración: silueta en la pantalla
+        self.assertEqual(catalogo.corredor('Chiguata')['acento'], '#0369A1')
+
     def test_paraderos_cercanos(self):
         r = self.client.get('/api/paraderos/cercanos/?lat=-16.40&lon=-71.53&radio=300')
         self.assertEqual(r.status_code, 200)

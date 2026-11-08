@@ -8,7 +8,8 @@ import { SegunEstado, Vacio } from '../../components/ui/Estado'
 import Modal from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
-import { colorRuta, rutaCorta, textoSobre } from '../../utils/espacio'
+import Micro from '../../components/rutas/Micro'
+import { acentoRuta, bordeRuta, colorRuta, rutaCorta, textoSobre } from '../../utils/espacio'
 
 // Vista previa en vivo de un paradero del integrante
 function ParaderoEnVivo({ paradero }) {
@@ -28,8 +29,11 @@ function ParaderoEnVivo({ paradero }) {
             {rutas.datos?.length ? (
               <div className="rutas-lista">
                 {rutas.datos.slice(0, 12).map((r) => (
-                  <span key={r.id} className="ruta-chip" style={{ '--c': colorRuta(r), '--t': textoSobre(colorRuta(r)) }}>
-                    <b>{rutaCorta(r)}</b>{r.nombre}
+                  <span key={r.id} className="ruta-chip" title={r.nombre}
+                    style={{ '--c': colorRuta(r), '--t': textoSobre(colorRuta(r)), '--b': bordeRuta(r), '--a': acentoRuta(r) }}>
+                    <Micro ruta={r} className="ruta-chip-micro" />
+                    <b>{rutaCorta(r)}</b>
+                    <span>→ {r.destino || r.nombre}<small>{r.corredor?.etiqueta} {r.corredor?.empresa}</small></span>
                   </span>
                 ))}
               </div>
