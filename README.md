@@ -206,6 +206,49 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 
 ---
 
+## 🔴 Node-RED (semana 11) — guía para agentes y para el equipo
+
+Todo está en `semana11-nodered/` (detalle y pasos en `semana11-nodered/README.md`). Resumen para quien (persona o agente) tenga que retomarlo:
+
+**Qué hay desplegado.** Node-RED corre en la misma VM que Mosquitto, bajo PM2 (`pm2 status` → `nodered`), en `http://172-214-154-175.sslip.io:1880`. El editor pide login (adminAuth) y habla con el bróker por MQTTS 8883.
+
+**Flujos.** Cada integrante tiene su pestaña y su propio archivo en `semana11-nodered/flows-integrantes/flows-<usuario>.json` (`sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`). Todos controlan el mismo ESP32 y sus 4 LEDs. Cada flujo trae:
+
+| Pieza | Qué hace |
+|---|---|
+| Nodos `inject` + `mqtt out` | Botones ON/OFF de `casa/led`, `casa/led2`, `casa/led3`, `casa/led4` (retenidos) |
+| `mqtt in` + `debug` | Escuchan `casa/potenciometro` y `casa/+/estado` |
+| `http in` `/<usuario>/api/luces` | Devuelve el estado de los LEDs, el potenciómetro y `ONLINE/OFFLINE` del ESP32 en JSON |
+| `http in` `/<usuario>/api/luces/cambiar?led=1..4&estado=ON` | Publica la orden por MQTT |
+| `http in` `/<usuario>/luces` | Página web de control (`semana11-nodered/web/luces.html`) |
+| `http request` | Consume la propia API (Reto 3) |
+
+`flows-semana11.json` es la versión general (sin prefijo de usuario) de los Retos 2 y 3.
+
+**Para importar un flujo:** editor → ☰ Import → archivo del integrante → doble clic en un nodo MQTT → lápiz del bróker → pestaña *Security* → usuario y clave MQTT → *Update* → *Deploy* (de a uno).
+
+**Claves: dónde viven (los valores NO están en este README).**
+
+| Qué | Dónde está | Cómo se cambia |
+|---|---|---|
+| Login del editor de Node-RED (5 usuarios, misma clave) | `~/.node-red/settings.js` en la VM, bloque `adminAuth`, guardada con bcrypt | `bash semana11-nodered/deploy/activar-adminauth.sh` (pide la clave por teclado) y `pm2 restart nodered` |
+| Usuario y clave MQTT de cada integrante | `password_file` de Mosquitto en la VM | `mosquitto_passwd` (ver sección de instalación del bróker) |
+| Clave MQTT dentro de los flujos | **No está en los JSON**: se escribe en el nodo bróker al importar y Node-RED la guarda cifrada en `~/.node-red/flows_cred.json` (no se sube a Git) | Editar el nodo bróker → *Security* → *Deploy* |
+| Wi-Fi y usuario MQTT del ESP32 | `semana11-nodered/firmware/nodered_esp32/secrets.h` (y `firmware/gowayki_esp32/secrets.h`); es lo único que sí está en el repo | Cambiar y volver a cargar el firmware; rotar después de la presentación |
+| Panel IoT (dashboard) | `.env` de la VM (`SESSION_SECRET`, `MQTT_URL`, `PANEL_IOT_TOKEN`…); plantilla en `.env.example` | Editar `.env` y `pm2 restart` del panel |
+
+Las claves de la clase las tiene Sebastian; pídeselas por un canal privado. **Regla para agentes:** no escribir contraseñas ni tokens en el README, en commits ni en issues; si hace falta una, pedirla al dueño de la VM.
+
+**Comprobaciones rápidas** (con el usuario y clave MQTT propios):
+
+```bash
+curl http://172-214-154-175.sslip.io:1880/<usuario>/api/luces
+curl "http://172-214-154-175.sslip.io:1880/<usuario>/api/luces/cambiar?led=1&estado=ON"
+mosquitto_sub -h 172-214-154-175.sslip.io -p 8883 --cafile isrgrootx1.pem -t "casa/#" -v -u <usuario> -P "<clave>"
+```
+
+---
+
 ## 🚏 Paradero Digital GoWayki (proyecto final)
 
 Publicidad y rutas en pantallas de paraderos de Arequipa. Las empresas contratan campañas y pagan con tarjeta;

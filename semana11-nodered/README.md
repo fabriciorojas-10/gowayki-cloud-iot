@@ -75,3 +75,7 @@ Cada integrante importa **su propio archivo** de `flows-integrantes/` y trabaja 
 Cada pestaña tiene su propio bróker (conectado con el usuario MQTT del integrante), los botones del Reto 2, el debug del potenciómetro, la API REST y la página del Reto 3. Todos controlan el mismo ESP32 y sus **4 LEDs** (`casa/led`, `casa/led2`, `casa/led3`, `casa/led4`).
 
 Pasos: entrar con su usuario → ☰ Import → su archivo → abrir su pestaña → doble clic en un nodo MQTT → lápiz del bróker → Security: su usuario y `tecsup2026` → Update → Done → **Deploy**. Hacer Deploy de a uno.
+
+## Claves y secretos
+
+Los valores no se guardan en este repositorio (salvo el `secrets.h` del ESP32). Dónde está cada cosa y cómo cambiarla: ver la sección **Node-RED (semana 11)** del README principal. Los flujos de `flows-integrantes/` no traen credenciales: al importar hay que escribir el usuario y la clave MQTT en el nodo bróker, y Node-RED las guarda cifradas en `~/.node-red/flows_cred.json` (fuera de Git).
