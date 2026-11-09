@@ -214,8 +214,7 @@
     "y": 580,
     "wires": [
       [
-        "dbg_pot",
-        "lab_gauge"
+        "dbg_pot"
       ]
     ]
   },
@@ -253,8 +252,7 @@
     "y": 640,
     "wires": [
       [
-        "dbg_estados",
-        "lab_feedback"
+        "dbg_estados"
       ]
     ]
   },
@@ -927,120 +925,6 @@
     "wires": [
       [
         "req"
-      ]
-    ]
-  },
-  {
-    "id": "lab_ui_tab",
-    "type": "ui_tab",
-    "name": "Laboratorio IoT",
-    "icon": "dashboard",
-    "order": 1,
-    "disabled": false,
-    "hidden": false
-  },
-  {
-    "id": "lab_ui_group",
-    "type": "ui_group",
-    "name": "ESP32 · órdenes y telemetría",
-    "tab": "lab_ui_tab",
-    "order": 1,
-    "disp": true,
-    "width": "6",
-    "collapse": false
-  },
-  {
-    "id": "lab_switch1",
-    "type": "ui_switch",
-    "z": "tab_reto2",
-    "name": "LED 1",
-    "label": "LED 1",
-    "group": "lab_ui_group",
-    "order": 1,
-    "width": 3,
-    "height": 1,
-    "passthru": false,
-    "decouple": "false",
-    "topic": "",
-    "onvalue": "ON",
-    "onvalueType": "str",
-    "offvalue": "OFF",
-    "offvalueType": "str",
-    "x": 650,
-    "y": 170,
-    "wires": [
-      [
-        "out_led1"
-      ]
-    ]
-  },
-  {
-    "id": "lab_switch2",
-    "type": "ui_switch",
-    "z": "tab_reto2",
-    "name": "LED 2",
-    "label": "LED 2",
-    "group": "lab_ui_group",
-    "order": 2,
-    "width": 3,
-    "height": 1,
-    "passthru": false,
-    "decouple": "false",
-    "topic": "",
-    "onvalue": "ON",
-    "onvalueType": "str",
-    "offvalue": "OFF",
-    "offvalueType": "str",
-    "x": 650,
-    "y": 240,
-    "wires": [
-      [
-        "out_led2"
-      ]
-    ]
-  },
-  {
-    "id": "lab_gauge",
-    "type": "ui_gauge",
-    "z": "tab_reto2",
-    "name": "Potenciómetro",
-    "group": "lab_ui_group",
-    "order": 3,
-    "width": 6,
-    "height": 3,
-    "gtype": "gage",
-    "title": "Potenciómetro",
-    "label": "%",
-    "format": "{{value}}",
-    "min": 0,
-    "max": 100,
-    "colors": [
-      "#00b500",
-      "#e6e600",
-      "#ca3838"
-    ],
-    "seg1": "",
-    "seg2": "",
-    "x": 650,
-    "y": 580,
-    "wires": []
-  },
-  {
-    "id": "lab_feedback",
-    "type": "function",
-    "z": "tab_reto2",
-    "name": "Estado confirmado → interruptor",
-    "func": "const topics = {'casa/led/estado':0, 'casa/led2/estado':1};\nif (!Object.hasOwn(topics,msg.topic) || !['ON','OFF'].includes(String(msg.payload))) return null;\nconst out=[null,null]; out[topics[msg.topic]]=msg; return out;",
-    "outputs": 2,
-    "noerr": 0,
-    "x": 650,
-    "y": 660,
-    "wires": [
-      [
-        "lab_switch1"
-      ],
-      [
-        "lab_switch2"
       ]
     ]
   }
