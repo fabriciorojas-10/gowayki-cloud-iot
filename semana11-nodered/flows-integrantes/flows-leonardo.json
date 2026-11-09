@@ -921,5 +921,44 @@
         "leonardo_req"
       ]
     ]
+  },
+  {
+    "id": "lab1_ui_tab_leonardo",
+    "type": "ui_tab",
+    "name": "Leonardo",
+    "icon": "dashboard",
+    "order": 4,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "lab1_ui_group_leonardo",
+    "type": "ui_group",
+    "name": "Semana 11 · Leonardo",
+    "tab": "lab1_ui_tab_leonardo",
+    "order": 1,
+    "disp": true,
+    "width": "24",
+    "collapse": false
+  },
+  {
+    "id": "lab1_ui_page_leonardo",
+    "type": "ui_template",
+    "z": "tab_leonardo",
+    "group": "lab1_ui_group_leonardo",
+    "name": "Página existente /leonardo/luces",
+    "order": 1,
+    "width": 24,
+    "height": 18,
+    "format": "<iframe title=\"Control de luces · leonardo\" src=\"/leonardo/luces\" style=\"width:100%;height:100%;min-height:650px;border:0;border-radius:8px\" loading=\"lazy\"></iframe>",
+    "storeOutMessages": false,
+    "fwdInMessages": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "x": 1100,
+    "y": 1050,
+    "wires": [
+      []
+    ]
   }
 ]

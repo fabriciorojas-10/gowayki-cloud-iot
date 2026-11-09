@@ -2,7 +2,9 @@
 
 Base: main, d180a0b4e9d469b10f449e13a09a62917c5f0816.
 
-El servicio original está en 1880. Contiene 241 nodos y las cinco pestañas Semana 11 de los integrantes. Sebastian usa tab_sebastian, broker_sebastian y las rutas /sebastian/api/luces, /sebastian/api/luces/cambiar y /sebastian/luces. Sus flujos ya incluyen MQTT in/out, debug, HTTP in/response/request y control de cuatro LEDs.
+**Estado vigente de la parte 1:** ver [parte1/README.md](parte1/README.md). Se publicó el servicio original con HTTPS, autenticación y las páginas existentes dentro del módulo solicitado. Los 241 nodos anteriores permanecen íntegros; se añadieron únicamente 15 nodos de presentación. El resto de este informe describe la revisión previa a esa publicación.
+
+El servicio original está en 1880. Contiene las cinco pestañas Semana 11 de los integrantes. Sebastian usa tab_sebastian, broker_sebastian y las rutas /sebastian/api/luces, /sebastian/api/luces/cambiar y /sebastian/luces. Sus flujos ya incluyen MQTT in/out, debug, HTTP in/response/request y control de cuatro LEDs.
 
 La implementación debe extender estos flujos y conservar su identidad, conexiones, tópicos y funcionalidades. No importar otro conjunto completo sobre el servicio ni sustituir el dashboard Express.
 

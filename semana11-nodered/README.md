@@ -1,5 +1,7 @@
 # Semana 11 — Node-RED y HTTP Request ("IoT-Core")
 
+**Parte 1 publicada sobre este mismo Node-RED:** [URLs, configuración NGINX y verificaciones](parte1/README.md). El editor está ahora en HTTPS `/admin/` y el dashboard reutiliza las páginas existentes en `/ui/`. No se abre el puerto 1880 al exterior.
+
 **Guía actual del laboratorio:** [LABORATORIO.md](LABORATORIO.md). Incluye publicación HTTPS autenticada de `/ui/`, dashboard importable, firmware FreeRTOS dedicado, pruebas y evidencias pendientes. Las instrucciones históricas de acceso directo por HTTP de este archivo quedan sustituidas por esa guía: mantener 1880 cerrado al exterior.
 
 Node-RED corre en la misma VM que Mosquitto y el dashboard de la semana 10 (`172-214-154-175.sslip.io`), y usa los mismos usuarios MQTT del grupo.
