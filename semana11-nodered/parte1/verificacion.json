@@ -1,0 +1,57 @@
+[
+  {
+    "ruta": "/ui/",
+    "autenticado": false,
+    "http": 401
+  },
+  {
+    "ruta": "/ui/",
+    "autenticado": true,
+    "http": 200
+  },
+  {
+    "ruta": "/admin/",
+    "autenticado": false,
+    "http": 401
+  },
+  {
+    "ruta": "/admin/",
+    "autenticado": true,
+    "http": 200
+  },
+  {
+    "ruta": "/sebastian/luces",
+    "autenticado": false,
+    "http": 401
+  },
+  {
+    "ruta": "/sebastian/luces",
+    "autenticado": true,
+    "http": 200
+  },
+  {
+    "ruta": "/sebastian/api/luces",
+    "autenticado": false,
+    "http": 401
+  },
+  {
+    "ruta": "/sebastian/api/luces",
+    "autenticado": true,
+    "http": 200
+  },
+  {
+    "ruta": "/ui/socket.io/?EIO=4&transport=polling",
+    "autenticado": false,
+    "http": 401
+  },
+  {
+    "ruta": "/ui/socket.io/?EIO=4&transport=polling",
+    "autenticado": true,
+    "http": 200
+  },
+  {
+    "TLS": "TLSv1.3",
+    "certificado_verificado": true,
+    "vence": "Jan 27 04:15:44 2027 GMT"
+  }
+]

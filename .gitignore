@@ -4,3 +4,4 @@ node_modules/
 __pycache__/
 .venv/
 data/
+semana11-nodered/firmware/lab_freertos/secrets.h
