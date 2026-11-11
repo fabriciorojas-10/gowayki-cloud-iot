@@ -10,10 +10,12 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 |---|---|
 | `server.js` | Backend Express: login contra Mosquitto, API REST y canal en tiempo real (Socket.IO) |
 | `views/login.ejs` | Pantalla de acceso (usuario y clave **MQTT** de cada integrante) |
-| `views/index.ejs` | Dashboard: potenciómetro, MQ-2, LED/relé, Digital Twin y consola MQTT |
+| `views/index.ejs` | Panel: potenciómetro, MQ-2, 5 LEDs con brillo y escenas, Digital Twin, actividad en vivo y consola MQTT |
 | `firmware/gowayki_esp32/` | Firmware del ESP32 (Arduino IDE) |
 | `python/ejercicio3.py` | Cliente MQTTS en Python (suscriptor + publicador) |
-| `deploy/` | Configuración de referencia de NGINX y Mosquitto |
+| `arduino-ide.js`, `public/` | ARDUINO-IDE del panel (servidor y cliente) y recursos estáticos |
+| `deploy/` | Configuración de referencia de NGINX y Mosquitto, y scripts de instalación |
+| `deploy/nodered/` | Plantilla y script que actualizan el dashboard `/ui/` de Node-RED |
 | `.env.example` | Variables de entorno del servidor |
 
 ---
@@ -57,7 +59,9 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | UART2 TX | GPIO 17 (TX2) | Serial 9600 | `casa/mensaje` → segunda placa |
 | UART2 RX | GPIO 16 (RX2) | Serial 9600 | segunda placa → `casa/uart` |
 
-**Nota eléctrica:** las entradas del ESP32 son de 3.3 V. La salida analógica del MQ-2 y las señales UART de placas de 5 V deben adaptarse (divisor resistivo o conversor de niveles). Si el relé se activa con LOW, cambiar `SALIDA_ACTIVA_EN_BAJO` a `true` en el firmware.
+El brillo de cada LED se ordena en `casa/ledN/brillo` (0-100) y el ESP32 lo confirma en `casa/ledN/brillo/estado` (para el LED 1, `casa/led/brillo`). El LED 1 es el **rojo**: también lo usa la alarma de gas.
+
+**Nota eléctrica:** las entradas del ESP32 son de 3.3 V. La salida analógica del MQ-2 y las señales UART de placas de 5 V deben adaptarse (divisor resistivo o conversor de niveles). Si alguna salida maneja un relé, poner `pwm` en `false` para ese pin en la tabla `leds[]` del firmware (un relé no admite PWM) y, si se activa con LOW, `SALIDA_ACTIVA_EN_BAJO` en `true`.
 
 ---
 
@@ -80,18 +84,61 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 
 ---
 
+## 🖥️ Funciones del panel
+
+| Sección | Qué ofrece |
+|---|---|
+| **Barra superior** | Estado del ESP32 (ONLINE / OFFLINE / **SIN DATOS** si no envía lecturas en 15 s), usuario, 🎙️ control por voz, 🌙/☀️ modo oscuro (AMOLED) o claro, ARDUINO-IDE y cierre de sesión |
+| **Potenciómetro** | Dial con aguja, voltaje y gráfico de los últimos 5 minutos |
+| **Sensor de humo (MQ-2)** | Lectura, gráfico de 5 minutos con la línea del umbral, alarma visual y sonora con umbral configurable, e interruptor de la **alarma en el ESP32** |
+| **Actuadores LED** | 5 LEDs con ON/OFF confirmado por el ESP32, **brillo** 0-100 % y escenas: solo pares, solo impares, ambiente 30 %, secuencia, 🎛️ **perilla** y 🎉 **fiesta** |
+| **Actividad en vivo** | Mensajes recibidos, LEDs encendidos, pico de humo, tiempo en línea y lista de eventos |
+| **Digital Twin** | Placa DevKit V1 con sus 30 pines: se iluminan los conectados (D34, D35, LEDs, UART2, VIN, 3V3 y GND) y el módulo muestra la red Wi-Fi con su señal |
+| **Parámetros del servidor** | Bróker, cifrado, sesión MQTT, canal web, firmware, red Wi-Fi (dBm), IP y alumno |
+| **Consola MQTT** | Suscribirse a tópicos, publicar mensajes y ver el tráfico |
+
+- **Escenas.** Las de LEDs las ejecuta el navegador con órdenes normales. La **fiesta** y la **perilla** las resuelve el ESP32, así que el panel envía una sola orden. Cualquier orden manual de LED o de brillo las detiene.
+- **Alarma en el ESP32.** El umbral se guarda en la memoria de la placa (`Preferences`). Si el MQ-2 lo supera, el LED 1 (rojo) parpadea aunque no haya Internet. Se apaga al bajar 50 por debajo del umbral.
+- **Control por voz** (Chrome o Edge, en HTTPS o `localhost`). Ejemplos: «enciende el LED dos», «apaga los LEDs 3 y 5», «apaga todo», «brillo cincuenta», «brillo 70 en el LED 4», «fiesta», «para la fiesta», «activa la perilla», «solo pares», «secuencia».
+- **Preferencias del navegador.** El tema, el umbral y el sonido de la alarma se guardan en cada navegador.
+
+### API del panel
+
+Todas las rutas requieren sesión iniciada y responden JSON.
+
+| Método y ruta | Cuerpo | Acción |
+|---|---|---|
+| `GET /api/sensor` | — | Estado actual (lecturas, LEDs, red, escena, perilla, alarma) |
+| `POST /api/control` | `{ "led": 1-5, "state": "ON" \| "OFF" }` | Enciende o apaga un LED |
+| `POST /api/brillo` | `{ "led": 1-5, "brillo": 0-100 }` | Brillo de un LED |
+| `POST /api/escena` | `{ "nombre": "fiesta" \| "off" }` | Inicia o detiene la fiesta |
+| `POST /api/perilla` | `{ "on": true \| false }` | El potenciómetro controla el brillo |
+| `POST /api/gas-auto` | `{ "on": true, "umbral": 50-4095 }` o `{ "on": false }` | Alarma de gas en el ESP32 |
+| `POST /api/subscribe`, `/api/unsubscribe` | `{ "topic": "..." }` | Suscripciones de la consola |
+| `POST /api/publish` | `{ "topic": "...", "message": "..." }` | Publica desde la consola |
+
+---
+
 ## 📡 Tópicos MQTT
 
 | Tópico | Quién publica | Función |
 |---|---|---|
 | `casa/potenciometro` | ESP32 (retenido) | Porcentaje del potenciómetro |
 | `casa/humo` | ESP32 | Lectura analógica del MQ-2 |
-| `casa/led` | Web / Python (retenido) | Orden ON/OFF para el LED/relé |
-| `casa/led/estado` | ESP32 (retenido) | Estado real del LED/relé |
-| `casa/led2` … `casa/led5` | Node-RED / Web (retenido) | Orden ON/OFF para los LEDs 2 a 5 |
-| `casa/led2/estado` … `casa/led5/estado` | ESP32 (retenido) | Estado real de cada LED |
+| `casa/led`, `casa/led2` … `casa/led5` | Web / Node-RED / Python (retenido) | Orden ON/OFF de cada LED |
+| `casa/led/estado` … `casa/led5/estado` | ESP32 (retenido) | Estado real de cada LED |
+| `casa/led/brillo` … `casa/led5/brillo` | Web (retenido) | Brillo 0-100 % (PWM) |
+| `casa/led/brillo/estado` … `casa/led5/brillo/estado` | ESP32 (retenido) | Brillo aplicado por el ESP32 |
+| `casa/escena` → `casa/escena/estado` | Web → ESP32 (estado retenido) | `fiesta` / `off`: ola de brillo animada por el ESP32 |
+| `casa/perilla` → `casa/perilla/estado` | Web → ESP32 (estado retenido) | `on` / `off`: el potenciómetro fija el brillo de los LEDs |
+| `casa/gas/auto` → `casa/gas/auto/estado` | Web → ESP32 (estado retenido) | `on:<umbral>` / `off`: alarma de gas resuelta en el ESP32 |
+| `casa/gas/alarma` | ESP32 (retenido) | `ON` / `OFF`: el LED 1 parpadea por gas |
 | `casa/status` | ESP32 (retenido, Last Will) | `ONLINE` / `OFFLINE` |
 | `casa/alumno` | ESP32 (retenido) | Nombre ingresado en el Monitor Serie |
+| `casa/version` | ESP32 (retenido) | Fecha y hora de compilación del firmware |
+| `casa/wifi`, `casa/ip` | ESP32 (retenido) | Red Wi-Fi (SSID) e IP local del ESP32 |
+| `casa/wifi/rssi` | ESP32 (cada 5 s) | Señal Wi-Fi en dBm |
+| `casa/ota` → `casa/ota/estado` | Panel → ESP32 | URL del firmware por OTA y avance de la actualización |
 | `casa/mensaje` | Web / Python / PC | Mensajes hacia el ESP32 y su UART2 |
 | `casa/uart` | ESP32 | Líneas recibidas por UART2 |
 | `grupo/<usuario>` | PC de cada integrante | Pruebas desde consola (las ve el dashboard) |
@@ -117,6 +164,36 @@ sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Sin esas cabeceras el dashboard también funciona en tiempo real, pero Socket.IO usa *long-polling* en vez de WebSocket.
+
+### Actualizar el panel
+
+`firmware/gowayki_esp32/secrets.h` no está en el repositorio: si la carpeta de la VM todavía tiene el que venía versionado, `git pull` lo elimina. Se guarda antes y se repone después:
+
+```bash
+cd ~/iot-dashboard
+cp firmware/gowayki_esp32/secrets.h ~/secrets-gowayki.h 2>/dev/null   # solo si existe
+git pull
+[ -f firmware/gowayki_esp32/secrets.h ] || cp ~/secrets-gowayki.h firmware/gowayki_esp32/secrets.h
+pm2 restart server                                                    # reinicia solo el panel
+```
+
+Para volver a la versión anterior: `git checkout <commit>` y `pm2 restart server`.
+
+### Probar cambios sin tocar el panel publicado
+
+Una copia de prueba de una rama en el puerto 3001 (solo local, sin NGINX), con las mismas librerías y `.env`:
+
+```bash
+cd ~/iot-dashboard && git fetch origin <rama>
+git worktree add ~/iot-dashboard-prueba origin/<rama>
+ln -s ~/iot-dashboard/node_modules ~/iot-dashboard-prueba/node_modules
+cp ~/iot-dashboard/.env ~/iot-dashboard-prueba/.env
+cd ~/iot-dashboard-prueba && PORT=3001 pm2 start server.js --name panel-prueba
+```
+
+Desde la PC se abre con un túnel SSH (`ssh -L 3001:127.0.0.1:3001 usuario@vm`) en `http://localhost:3001`. Para quitarla: `pm2 delete panel-prueba && git -C ~/iot-dashboard worktree remove --force ~/iot-dashboard-prueba`.
+
+> La subida por Wi-Fi (OTA) solo funciona desde el panel publicado: el ESP32 descarga el `.bin` del dominio público.
 
 ### Usuarios de cada integrante
 
@@ -190,7 +267,16 @@ Pide usuario y clave MQTT, se conecta por TLS al 8883, muestra el potenciómetro
 
 ## 🔌 Firmware ESP32 (`firmware/gowayki_esp32/`)
 
-El mismo firmware sirve para la **semana 10** (MQ-2, UART2, LED en GPIO 23) y la **semana 11** (además, LED 2 en GPIO 22). No hace falta cambiar de firmware entre una y otra.
+El mismo firmware sirve para la **semana 10** y la **semana 11**: potenciómetro, MQ-2, 5 LEDs con brillo (PWM), UART2, OTA y las funciones del panel.
+
+| Función | Cómo está hecha |
+|---|---|
+| LEDs y brillo | Tabla `leds[]` (pin, tópicos y si admite PWM); `analogWrite` para el brillo |
+| Escena fiesta | Ola senoidal de brillo cada 20 ms en el `loop()`, sin publicar por MQTT en cada paso |
+| Perilla | El potenciómetro fija el brillo de los LEDs con PWM mientras está activa |
+| Alarma de gas | Tarea FreeRTOS `tareaGas`: lee el MQ-2 cada 250 ms y hace parpadear el LED 1; no usa la red |
+| Conexión | Wi-Fi y MQTT se reintentan cada 5 s sin bloquear el `loop()`; la alarma sigue funcionando sin red |
+| Telemetría | Potenciómetro al cambiar (mín. cada 5 s), humo cada 1 s, señal Wi-Fi cada 5 s |
 
 1. Arduino IDE → placa **ESP32 Dev Module** (core esp32 de Espressif).
 2. Gestor de librerías → instalar **PubSubClient** (Nick O'Leary).
@@ -199,6 +285,18 @@ El mismo firmware sirve para la **semana 10** (MQ-2, UART2, LED en GPIO 23) y la
 5. Escribir el nombre del alumno (10 s) y verificar `[MQTT] ... OK (TLS)`.
 
 El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root_ca.h`).
+
+---
+
+## 📊 Dashboard de Node-RED (`/ui/`)
+
+El dashboard `/ui/` de cada integrante (node-red-dashboard, detrás de NGINX con HTTPS y usuario/contraseña) tiene el mismo estilo del panel: 5 LEDs, gráficos de 5 minutos, alarma de gas con umbral, red Wi-Fi, señal e IP del ESP32. Para aplicar o actualizar ese diseño en los 5 integrantes:
+
+```bash
+node deploy/nodered/actualizar-dashboard-ui.js     # pide el usuario y la clave del editor de Node-RED
+```
+
+El script guarda un respaldo de los flujos en `~/lab-backups/`, comprueba que existan las pestañas y los brókers de cada integrante y reemplaza solo los nodos `gw_<usuario>_panel`, `_estado` y `_guard`. La plantilla está en `deploy/nodered/dashboard-ui.html`.
 
 ---
 
