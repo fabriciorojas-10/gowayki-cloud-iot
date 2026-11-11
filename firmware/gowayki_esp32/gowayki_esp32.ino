@@ -12,7 +12,8 @@
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
  * - Versión        casa/version (fecha y hora de compilación)
- * - Wi-Fi          casa/wifi (nombre de la red a la que está conectado)
+ * - Wi-Fi          casa/wifi (nombre de la red), casa/wifi/rssi (señal en dBm, cada 5 s)
+ *                  y casa/ip (IP del ESP32 en la red local)
  * - OTA            casa/ota <- URL HTTPS del .bin; avisa en casa/ota/estado y se reinicia
  *                  (lo usa el botón ARDUINO-IDE del panel para cargar firmware por Wi-Fi)
  *
@@ -47,6 +48,8 @@ const char* T_OTA     = "casa/ota";
 const char* T_OTA_EST = "casa/ota/estado";
 const char* T_VERSION = "casa/version";
 const char* T_WIFI    = "casa/wifi";
+const char* T_RSSI    = "casa/wifi/rssi";
+const char* T_IP      = "casa/ip";
 
 // LEDs: pin, tópico de la orden y tópico donde el ESP32 confirma el estado real
 struct Led { int pin; const char* orden; const char* estado; };
@@ -66,7 +69,7 @@ String alumno = ALUMNO;
 String lineaUart;
 String otaPendiente;  // URL recibida por MQTT; se procesa en loop(), no dentro del callback
 int ultimoPct = -1;
-unsigned long tPot = 0, tHumo = 0, tPotForzado = 0;
+unsigned long tPot = 0, tHumo = 0, tPotForzado = 0, tRssi = 0;
 
 int leerAdc(int pin) {
   long suma = 0;
@@ -122,6 +125,8 @@ void conectarMQTT() {
       mqtt.publish(T_ALUMNO, alumno.c_str(), true);
       mqtt.publish(T_VERSION, FW_VERSION, true);
       mqtt.publish(T_WIFI, WiFi.SSID().c_str(), true);
+      mqtt.publish(T_IP, WiFi.localIP().toString().c_str(), true);
+      tRssi = 0;  // publica la señal enseguida
       for (int i = 0; i < NUM_LEDS; i++) mqtt.subscribe(leds[i].orden, 1);
       mqtt.subscribe(T_MENSAJE, 1);
       mqtt.subscribe(T_OTA, 1);
@@ -229,6 +234,12 @@ void loop() {
   if (ahora - tHumo >= 1000) {
     tHumo = ahora;
     mqtt.publish(T_HUMO, String(leerAdc(PIN_MQ2)).c_str());
+  }
+
+  // Señal Wi-Fi (RSSI en dBm): cada 5 s
+  if (ahora - tRssi >= 5000) {
+    tRssi = ahora;
+    mqtt.publish(T_RSSI, String(WiFi.RSSI()).c_str());
   }
 
   // UART2 -> MQTT (líneas que envía la segunda placa)

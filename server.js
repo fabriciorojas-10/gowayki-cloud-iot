@@ -28,7 +28,9 @@ const T = {
   ota: 'casa/ota',
   otaEstado: 'casa/ota/estado',
   version: 'casa/version',
-  wifi: 'casa/wifi'
+  wifi: 'casa/wifi',
+  rssi: 'casa/wifi/rssi',
+  ip: 'casa/ip'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
 const LEDS = [
@@ -39,7 +41,7 @@ const LEDS = [
   { n: 5, gpio: 18, topic: 'casa/led5' }
 ].map((l) => ({ ...l, estado: `${l.topic}/estado` }));
 const LED_ORDENES = LEDS.map((l) => l.topic);
-const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, ...LEDS.flatMap((l) => [l.topic, l.estado])];
+const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -58,7 +60,7 @@ const sessionMiddleware = session({
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: 8 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax' }
+  cookie: { maxAge: 8 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: 'auto' }
 });
 app.use(sessionMiddleware);
 io.engine.use(sessionMiddleware);
@@ -99,6 +101,8 @@ function emptyState() {
     alumno: '—',
     version: '—',
     wifi: '—',
+    rssi: null,
+    ip: '—',
     lastSeen: 'Sin datos'
   };
 }
@@ -166,6 +170,8 @@ function createLink(sid, user, client) {
     else if (topic === T.alumno) s.alumno = message;
     else if (topic === T.version) s.version = message;
     else if (topic === T.wifi) s.wifi = message.slice(0, 32);
+    else if (topic === T.rssi) { const r = Number(message); if (Number.isFinite(r)) s.rssi = Math.round(r); else changed = false; }
+    else if (topic === T.ip) s.ip = message.slice(0, 45);
     else if (topic === T.otaEstado) {
       changed = false;
       if (!packet.retain) room.emit('ide:device', { message, time: now() });
@@ -218,6 +224,29 @@ function requireAuth(req, res, next) {
   req.session.destroy(() => res.redirect('/login'));
 }
 
+// Límite de intentos fallidos de login: 5 por usuario e IP; luego espera 1 minuto.
+const LOGIN_MAX_FALLOS = 5;
+const LOGIN_BLOQUEO_MS = 60 * 1000;
+const fallosLogin = new Map(); // "ip|usuario" -> { n, hasta }
+function claveLogin(req, user) { return `${req.ip}|${user.toLowerCase()}`; }
+function loginBloqueado(clave) {
+  const f = fallosLogin.get(clave);
+  if (!f || !f.hasta) return 0;
+  const resta = f.hasta - Date.now();
+  if (resta <= 0) { fallosLogin.delete(clave); return 0; }
+  return Math.ceil(resta / 1000);
+}
+function registrarFallo(clave) {
+  const f = fallosLogin.get(clave) || { n: 0, hasta: 0 };
+  f.n += 1;
+  if (f.n >= LOGIN_MAX_FALLOS) { f.hasta = Date.now() + LOGIN_BLOQUEO_MS; f.n = 0; }
+  fallosLogin.set(clave, f);
+}
+setInterval(() => {
+  const ahora = Date.now();
+  for (const [k, f] of fallosLogin) if (!f.hasta || f.hasta < ahora) fallosLogin.delete(k);
+}, 10 * 60 * 1000).unref();
+
 app.get('/login', (req, res) => {
   if (req.session.user && links.has(req.sessionID)) return res.redirect('/');
   res.render('login', { error: null, espacio: espacioDe(req) });
@@ -231,9 +260,13 @@ app.post('/login', async (req, res) => {
   const fallo = (error) => res.render('login', { error, espacio });
   if (!user || !pass) return fallo('Ingresa tu usuario y clave MQTT.');
   if (espacio && user !== espacio) return fallo(`Este es el espacio de ${espacio}. Entra con tu propio subdominio.`);
+  const clave = claveLogin(req, user);
+  const espera = loginBloqueado(clave);
+  if (espera) return fallo(`Demasiados intentos fallidos. Espera ${espera} s y vuelve a intentar.`);
 
   try {
     const client = await connectBroker(user, pass);
+    fallosLogin.delete(clave);
     req.session.regenerate((err) => {
       if (err) { client.end(true); return fallo('Error de sesión.'); }
       req.session.user = user;
@@ -243,6 +276,7 @@ app.post('/login', async (req, res) => {
     });
   } catch (err) {
     console.warn(`[LOGIN FAIL] ${user} desde ${req.ip}: ${err.message}`);
+    if (/incorrectos/.test(err.message)) registrarFallo(clave);
     fallo(err.message);
   }
 });
