@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
 .gw{--card-bg:rgba(14,17,26,.85);--card-border:rgba(255,255,255,.08);--card-glow:0 20px 45px rgba(0,0,0,.85);--or:#ff6b00;--am:#ea580c;--glow:rgba(255,107,0,.38);--gr:#10b981;--rd:#ef4444;--cy:#38bdf8;--tx:#fff;--mu:#94a3b8;--dim:#475569;
   color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;width:100%;
@@ -152,6 +153,86 @@
 .gw-switch span{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#a1a1aa;transition:all .2s}
 .gw-switch.on{background:linear-gradient(135deg,#ef4444,#ff6b00);border-color:transparent}
 .gw-switch.on span{left:22px;background:#fff}
+
+/* ===== Tema AMOLED del panel GoWayki (Inter, negro puro, vidrio) ===== */
+md-content,body,.nr-dashboard-theme md-content{background:#000!important}
+ui-card-panel:has(.gw),.nr-dashboard-cardpanel:has(.gw),.nr-dashboard-cardcontainer:has(.gw),md-card:has(.gw){background:transparent!important;box-shadow:none!important;border:0!important}
+.gw{--card-bg:rgba(14,14,17,.62);--card-border:rgba(255,255,255,.07);--mu:#a1a1aa;--dim:#52525b;--sf:rgba(255,255,255,.025);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1400px 900px at 50% -10%,#1f0b00 0%,#05050a 50%,#000 100%) no-repeat,#000!important}
+.gw *{font-family:inherit}
+.gw-sub,.gw-wifi,.gw-pin,.gw-volt,.gw-chip,.gw-count,.gw-ctrl-h small,.gw-confirm,.gw-topic,.gw-spark-meta,.gw-row span:last-child,.gw-tag,.gw-plab,.gw-can small,.gw-ssid,.gw-brillo b,.gw-alarm-ctrl input{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace!important}
+.gw-nav{background:rgba(0,0,0,.72);border-bottom-color:rgba(255,255,255,.06)}
+.gw-title{font-weight:900}
+.gw-card{background:var(--card-bg);backdrop-filter:blur(40px);border-color:var(--card-border);box-shadow:0 50px 100px -20px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08)}
+.gw-ch h2{color:#e4e4e7!important;font-weight:800;font-size:.82rem;letter-spacing:1.6px}
+.gw-val{font-family:'Inter',sans-serif!important;font-weight:900;letter-spacing:-1.5px}
+.gw-track{stroke:#18181b}.gw-cap{background:#09090b}
+.gw-mq{background:radial-gradient(circle,#18181b 0%,#050507 100%)}
+.gw-mesh{background:radial-gradient(circle,#3f3f46 18%,transparent 19%) 0 0/8px 8px,radial-gradient(circle,#27272a 18%,transparent 19%) 4px 4px/8px 8px;border-color:#52525b}
+.gw-wifi{background:rgba(255,255,255,.03)}
+.gw-chip{background:var(--sf);font-size:.8rem}
+.gw-chip b{white-space:nowrap;font-family:'Inter',sans-serif!important}
+.gw-dot{background:radial-gradient(circle at 35% 30%,#52525b 0%,#27272a 60%,#18181b 100%)}
+.gw-chip.on .gw-dot{background:radial-gradient(circle at 35% 30%,#d1fae5 0%,#34d399 35%,#059669 100%);box-shadow:0 0 0 3px rgba(16,185,129,.18),0 0 14px rgba(16,185,129,.8)}
+.gw-ctrl{background:var(--sf)}
+.gw-ctrl-h b{font-weight:800}
+.gw-bulb{width:44px;height:44px;border-radius:14px;background:linear-gradient(160deg,#18181b,#09090b);border:1px solid rgba(255,255,255,.08)}
+.gw-ledico{width:24px;height:30px;overflow:visible}
+.gw-ledico .lens{fill:#3f3f46!important;stroke:#52525b;stroke-width:1}
+.gw-ledico .shine{fill:none!important;stroke:rgba(255,255,255,.35);stroke-width:1.4;stroke-linecap:round}
+.gw-ledico .rim{fill:#27272a!important;stroke:#52525b;stroke-width:1}
+.gw-ledico .leg{fill:none!important;stroke:#a1a1aa;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.gw-bulb.active{border-color:rgba(16,185,129,.55);background:radial-gradient(circle at 50% 35%,rgba(16,185,129,.28),#09090b 70%);box-shadow:0 0 calc(22px * var(--brillo,1)) rgba(16,185,129,.45)}
+.gw-bulb.active .lens{fill:#34d399!important;stroke:#a7f3d0;opacity:calc(.35 + .65 * var(--brillo,1));filter:drop-shadow(0 0 6px #10b981)}
+.gw-bulb.active .rim{fill:#059669!important;stroke:#6ee7b7}
+.gw-twin{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.06)}
+.gw-node{background:var(--sf);border-color:var(--card-border);font-size:.8rem;gap:10px}
+.gw-tag{white-space:nowrap}
+.gw-tag.vin{background:rgba(239,68,68,.15);color:#f87171;box-shadow:0 0 10px rgba(239,68,68,.45)}
+.gw-tag.gnd{background:rgba(96,165,250,.15);color:#93c5fd;box-shadow:0 0 10px rgba(96,165,250,.45)}
+.gw-tag.gr{box-shadow:0 0 10px rgba(16,185,129,.35)}
+/* Placa DevKit V1 */
+.gw-board{width:270px;min-height:420px;padding:18px 46px 0;position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;margin:0 auto;
+  background:radial-gradient(circle at 12px 12px,#3f3f46 3px,transparent 3.5px),radial-gradient(circle at calc(100% - 12px) 12px,#3f3f46 3px,transparent 3.5px),radial-gradient(circle at 12px calc(100% - 12px),#3f3f46 3px,transparent 3.5px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#3f3f46 3px,transparent 3.5px),linear-gradient(160deg,#111114 0%,#0a0a0c 55%,#060607 100%);
+  border:1px solid #27272a;border-radius:12px;box-shadow:0 30px 60px -15px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
+.gw-hdr{position:absolute;top:18px;display:flex;flex-direction:column;gap:3px}
+.gw-hdr.l{left:6px}.gw-hdr.r{right:6px}
+.gw-prow{display:flex;align-items:center;gap:5px;height:21px}
+.gw-hdr.r .gw-prow{justify-content:flex-end}
+.gw-plab{font-size:.55rem;font-weight:700;color:#71717a;min-width:22px}
+.gw-hdr.r .gw-plab{text-align:right}
+.gw-pad{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#0a0a0c 0 2.4px,#a16207 2.8px,#ca8a04 4.2px,#713f12 6px);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.gw-pad.pot{background:radial-gradient(circle,#e0f2fe 0 2.4px,#38bdf8 2.8px,#0284c7 6px);box-shadow:0 0 10px #38bdf8}.gw-plab.pot{color:#38bdf8}
+.gw-pad.mq{background:radial-gradient(circle,#ffedd5 0 2.4px,#ff6b00 2.8px,#c2410c 6px);box-shadow:0 0 10px #ff6b00}.gw-plab.mq{color:#ff6b00}
+.gw-pad.led{background:radial-gradient(circle,#d1fae5 0 2.4px,#10b981 2.8px,#047857 6px);box-shadow:0 0 10px #10b981}.gw-plab.led{color:#34d399}
+.gw-pad.vin{background:radial-gradient(circle,#fee2e2 0 2.4px,#ef4444 2.8px,#b91c1c 6px);box-shadow:0 0 10px #ef4444}.gw-plab.vin{color:#f87171}
+.gw-pad.v33{background:radial-gradient(circle,#d1fae5 0 2.4px,#22c55e 2.8px,#15803d 6px);box-shadow:0 0 8px #22c55e}.gw-plab.v33{color:#4ade80}
+.gw-pad.gnd{background:radial-gradient(circle,#dbeafe 0 2.4px,#60a5fa 2.8px,#1d4ed8 6px);box-shadow:0 0 8px #60a5fa}.gw-plab.gnd{color:#93c5fd}
+.gw-pad.uart{background:radial-gradient(circle,#ede9fe 0 2.4px,#a78bfa 2.8px,#6d28d9 6px);box-shadow:0 0 8px #a78bfa}.gw-plab.uart{color:#a78bfa}
+.gw-module{width:100%;display:flex;flex-direction:column;align-items:center}
+.gw-antsvg{width:100%;height:30px;padding:3px 6px;background:#0c0c0e;border:1px solid #27272a;border-bottom:none;border-radius:6px 6px 0 0}
+.gw-antsvg path{fill:none!important;stroke:#b45309;stroke-width:2.2;stroke-linejoin:round;opacity:.85}
+.gw-can{width:100%;min-height:150px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(145deg,#d4d4d8 0%,#a1a1aa 35%,#71717a 70%,#a1a1aa 100%);
+  border:1px solid #52525b;border-radius:0 0 6px 6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(0,0,0,.6)}
+.gw-can .mk{font-size:.55rem;font-weight:800;letter-spacing:2px;color:#3f3f46}
+.gw-can b{font-size:.82rem;font-weight:900;color:#18181b;letter-spacing:.4px}
+.gw-can small{font-size:.6rem;color:#3f3f46;font-weight:700}
+.gw-parts{display:flex;gap:14px;justify-content:center}
+.gw-ic{background:linear-gradient(160deg,#27272a,#0a0a0c);border:1px solid #3f3f46;border-radius:3px;display:flex;align-items:center;justify-content:center;position:relative}
+.gw-ic span{font-size:.45rem;font-weight:700;color:#71717a}
+.gw-ic.reg{width:46px;height:26px}.gw-ic.usb{width:34px;height:34px}
+.gw-ic.reg:before{content:"";position:absolute;top:-5px;left:8px;right:8px;height:4px;background:#a1a1aa;border-radius:1px}
+.gw-ic.usb:before{content:"";position:absolute;inset:-4px 4px;border-top:2px dotted #a1a1aa;border-bottom:2px dotted #a1a1aa}
+.gw-bottom{width:100%;display:flex;align-items:flex-end;justify-content:space-between;margin-top:auto;padding-bottom:26px}
+.gw-btn2,.gw-pwr{display:flex;flex-direction:column;align-items:center;gap:4px}
+.gw-btn2 i{width:22px;height:22px;border-radius:4px;background:#d4d4d8;border:1px solid #71717a;box-shadow:inset 0 0 0 4px #a1a1aa,inset 0 0 0 6px #18181b}
+.gw-btn2 span,.gw-pwr span:last-child{font-size:.5rem;font-weight:800;color:#71717a;letter-spacing:.6px}
+.gw-led2{width:9px;height:5px;border-radius:2px;background:#3f1d1d;border:1px solid #52525b}
+.gw-led2.on{background:#ef4444;border-color:#fca5a5;box-shadow:0 0 10px #ef4444,0 0 20px rgba(239,68,68,.6)}
+.gw-usb2{position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:54px;height:16px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#e4e4e7,#a1a1aa);border:1px solid #71717a;border-bottom:none}
+@media (max-width:1100px){.gw-twin{grid-template-columns:1fr}}
 </style>
 <div class="gw">
   <header class="gw-nav">
@@ -226,7 +307,7 @@
         <div class="gw-panel" ng-show="open">
           <div class="gw-ctrl" ng-repeat="l in leds">
             <div class="gw-ctrl-h">
-              <div class="gw-bulb" ng-class="{active: s.leds[l.n]==='ON'}"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/></svg></div>
+              <div class="gw-bulb" ng-class="{active: s.leds[l.n]==='ON'}" ng-style="{'--brillo': brilloDe(l.n) / 100}"><svg class="gw-ledico" viewBox="0 0 32 40"><path class="lens" d="M8 18 V11 a8 8 0 0 1 16 0 V18 Z"></path><path class="shine" d="M11.5 8.5 a5 5 0 0 1 3.5 -2.6"></path><rect class="rim" x="6" y="18" width="20" height="4" rx="1.2"></rect><path class="leg" d="M12 22 V36 M20 22 V31 l2 2 V38"></path></svg></div>
               <div><b>LED {{l.n}}</b><small>GPIO {{l.g}} · {{l.t}}</small></div>
             </div>
             <div class="gw-confirm">{{pend[l.n] ? 'Orden enviada, esperando ESP32…' : 'Confirmado por el ESP32'}}</div>
@@ -262,22 +343,30 @@
           <div class="gw-nodes">
             <div class="gw-node">GPIO 34 (POT): <span class="gw-tag cy">D34 ADC</span></div>
             <div class="gw-node">GPIO 35 (MQ-2): <span class="gw-tag or">D35 ADC</span></div>
-            <div class="gw-node">5.0V Alimentación: <span class="gw-tag">VIN</span></div>
+            <div class="gw-node">5.0V Alimentación: <span class="gw-tag" ng-class="{vin: on()}">VIN</span></div>
           </div>
-          <div class="gw-pcb">
-            <div class="gw-usb"></div>
-            <div class="gw-ant"></div>
-            <div class="gw-shield"><b>ESP32-WROOM-32</b><small>2.4 GHz · MQTTS</small>
-              <div class="gw-ssid" ng-class="{on: s.esp==='ONLINE'}"><span class="gw-bars n{{s.esp==='ONLINE' ? nivel() : 0}}"><i></i><i></i><i></i><i></i></span><span>{{s.esp==='ONLINE' ? (s.wifi && s.wifi!=='—' ? s.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi'}}</span></div>
+          <div class="gw-board">
+            <div class="gw-hdr l"><div class="gw-prow" ng-repeat="p in pinesIzq"><span class="gw-pad" ng-class="clasePin(p)" title="{{p}}"></span><span class="gw-plab" ng-class="clasePin(p)">{{p}}</span></div></div>
+            <div class="gw-hdr r"><div class="gw-prow" ng-repeat="p in pinesDer"><span class="gw-plab" ng-class="clasePin(p)">{{p}}</span><span class="gw-pad" ng-class="clasePin(p)" title="{{p}}"></span></div></div>
+            <div class="gw-module">
+              <svg class="gw-antsvg" viewBox="0 0 120 26"><path d="M6 22 V6 H18 V20 H30 V6 H42 V20 H54 V6 H66 V20 H78 V6 H90 V20 H102 V6 H114"></path></svg>
+              <div class="gw-can">
+                <span class="mk">ESPRESSIF</span><b>ESP32-WROOM-32</b><small>2.4 GHz · MQTTS</small>
+                <div class="gw-ssid" ng-class="{on: on()}"><span class="gw-bars n{{on() ? nivel() : 0}}"><i></i><i></i><i></i><i></i></span><span>{{on() ? (s.wifi && s.wifi!=='—' ? s.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi'}}</span></div>
+              </div>
             </div>
-            <div class="gw-pins l"><div class="gw-p"></div><div class="gw-p"></div><div class="gw-p cy"></div><div class="gw-p or"></div><div class="gw-p"></div><div class="gw-p"></div></div>
-            <div class="gw-pins r"><div class="gw-p" ng-repeat="l in leds" ng-class="{gr: s.leds[l.n]==='ON'}"></div><div class="gw-p"></div></div>
-            <div class="gw-pcb-ft"><span>3V3 / VIN</span><span>GND</span></div>
+            <div class="gw-parts"><div class="gw-ic reg"><span>AMS1117</span></div><div class="gw-ic usb"><span>CP2102</span></div></div>
+            <div class="gw-bottom">
+              <div class="gw-btn2"><i></i><span>EN</span></div>
+              <div class="gw-pwr"><span class="gw-led2" ng-class="{on: on()}"></span><span>PWR</span></div>
+              <div class="gw-btn2"><i></i><span>BOOT</span></div>
+            </div>
+            <div class="gw-usb2"></div>
           </div>
           <div class="gw-nodes">
             <div class="gw-node">LEDs: <span><span class="gw-tag" ng-repeat="l in leds" ng-class="{gr: s.leds[l.n]==='ON'}" style="margin-left:4px">D{{l.g}}</span></span></div>
-            <div class="gw-node">Línea Referencia: <span class="gw-tag gr">3V3</span></div>
-            <div class="gw-node">Masa Común: <span class="gw-tag">GND</span></div>
+            <div class="gw-node">Línea Referencia: <span class="gw-tag" ng-class="{gr: on()}">3V3</span></div>
+            <div class="gw-node">GND general · riel − protoboard: <span class="gw-tag" ng-class="{gnd: on()}">GND</span></div>
           </div>
         </div>
       </div>
@@ -306,6 +395,19 @@
   scope.onCount = function () { var c = 0; for (var k in scope.s.leds) if (scope.s.leds[k] === 'ON') c++; return c; };
   scope.set = function (l, v) { scope.pend[l.n] = v; scope.send({topic: l.t, payload: v}); };
   scope.all = function (v) { scope.leds.forEach(function (l) { scope.set(l, v); }); };
+  // Digital Twin: 30 pines del DevKit V1 en su posición real
+  scope.pinesIzq = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
+  scope.pinesDer = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
+  scope.on = function () { return scope.s.esp === 'ONLINE'; };
+  scope.clasePin = function (p) {
+    var led = scope.leds.filter(function (l) { return 'D' + l.g === p; })[0];
+    if (led) return scope.s.leds[led.n] === 'ON' ? 'led' : '';
+    if (p === 'D34') return 'pot';
+    if (p === 'D35') return 'mq';
+    if (p === 'TX2' || p === 'RX2') return 'uart';
+    if (!scope.on()) return '';
+    return p === 'VIN' ? 'vin' : p === '3V3' ? 'v33' : p === 'GND' ? 'gnd' : '';
+  };
   // Brillo (PWM): el deslizador muestra el brillo confirmado salvo mientras se mueve
   scope.br = {};
   var tocado = {};

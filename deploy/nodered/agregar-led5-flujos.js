@@ -151,8 +151,10 @@ async function enVivo() {
     total += c;
   }
   if (!total) return console.log('Nada que cambiar.');
+  // Despliegue "flows": reinicia solo las pestañas modificadas; sus nodos MQTT vuelven a
+  // suscribirse y reciben los valores retenidos (estado del ESP32, firmware, Wi-Fi, LEDs).
   const r = await fetch(BASE + '/flows', {
-    method: 'POST', headers: Object.assign({ 'Node-RED-Deployment-Type': 'nodes' }, H),
+    method: 'POST', headers: Object.assign({ 'Node-RED-Deployment-Type': 'flows' }, H),
     body: JSON.stringify({ rev: cur.rev, flows: cur.flows })
   });
   if (!r.ok) throw new Error('Deploy falló: HTTP ' + r.status + ' ' + (await r.text()));
