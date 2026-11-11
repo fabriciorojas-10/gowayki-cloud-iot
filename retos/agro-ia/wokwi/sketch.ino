@@ -174,7 +174,12 @@ void publicarEstado() {
 
 void moverServo(int angulo) {
   anguloServo = constrain(angulo, 0, 180);
+  // Pulsos de 1000-2000 us: rango estándar del TowerPro SG5010 (con 500-2400 us empuja
+  // contra su tope y vibra). Tras moverse se suelta la señal para que no zumbe en reposo.
+  servo.attach(PIN_SERVO, 1000, 2000);
   servo.write(anguloServo);
+  delay(700);
+  servo.detach();
   Serial.printf("\n  [SERVO] %d° (%s)\n", anguloServo, anguloServo > ANGULO_CERRADO ? "riego abierto" : "riego cerrado");
 }
 
@@ -240,7 +245,6 @@ void setup() {
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LOW);
   servo.setPeriodHertz(50);
-  servo.attach(PIN_SERVO, 500, 2400);
   moverServo(ANGULO_CERRADO);
 
   Serial.println("\n=== Reto IA · Riego inteligente (GoWayki) ===");
