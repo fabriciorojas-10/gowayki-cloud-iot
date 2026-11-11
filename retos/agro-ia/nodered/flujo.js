@@ -87,7 +87,7 @@ const cuerpo = {
         }
     }
 };
-const base = env.get('GEMINI_URL') || 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const base = env.get('GEMINI_URL') || 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
 flow.set('prompt', { texto: prompt, datos: d, cuerpo, url: base + '?key=TU_API_KEY', generado: new Date().toISOString() });
 
 const key = env.get('GEMINI_API_KEY');
@@ -385,7 +385,7 @@ function construir(opciones = {}) {
     fn('agro_fn_validar', 'Validar datos', FN.validar, 2, 380, 100, [['agro_fn_prompt'], ['agro_fn_vista']]),
     fn('agro_fn_prompt', 'Construir prompt Gemini', FN.prompt, 2, 600, 100, [['agro_req_gemini', 'agro_dbg_prompt'], ['agro_fn_respuesta']]),
     debug('agro_dbg_prompt', 'Petición a Gemini', 830, 60),
-    httpReq('agro_req_gemini', 'Gemini 2.5 Flash', 820, 100, [['agro_fn_respuesta']]),
+    httpReq('agro_req_gemini', 'Gemini 3.8 Flash', 820, 100, [['agro_fn_respuesta']]),
     fn('agro_fn_respuesta', 'Interpretar respuesta IA', FN.respuesta, 4, 1050, 100,
       [['agro_fn_vista', 'agro_dbg_ia'], ['agro_fn_bonus'], ['agro_fn_tg_enviar'], ['agro_resp_consultar']]),
     debug('agro_dbg_ia', 'Recomendación IA', 1280, 60),
