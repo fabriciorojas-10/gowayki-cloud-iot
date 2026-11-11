@@ -63,7 +63,9 @@ module.exports = function arduinoIde({ app, io, requireAuth, baseDir, topics }) 
     for (const name of [...EDITABLE, ...READONLY]) {
       const saved = path.join(savedDir, name);
       const editable = EDITABLE.includes(name);
-      const file = editable && fs.existsSync(saved) ? saved : path.join(repoDir, name);
+      let file = editable && fs.existsSync(saved) ? saved : path.join(repoDir, name);
+      // secrets.h no está en el repositorio: si nadie lo guardó todavía, se parte de la plantilla
+      if (name === 'secrets.h' && !fs.existsSync(file)) file = path.join(repoDir, 'secrets.example.h');
       files.push({ name, editable, content: await fsp.readFile(file, 'utf8') });
     }
     return files;

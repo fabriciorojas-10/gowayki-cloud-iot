@@ -128,7 +128,7 @@ sudo bash deploy/crear-usuarios.sh
 
 Para agregar uno suelto: `sudo mosquitto_passwd /etc/mosquitto/passwd <usuario>` (**sin `-c`**, que borraría los existentes) y `sudo systemctl restart mosquitto`.
 
-Con ese usuario y clave cada integrante entra al dashboard y se conecta desde su PC. El ESP32 puede usar cualquiera de ellos en `secrets.h`.
+Con ese usuario y clave cada integrante entra al dashboard y se conecta desde su PC. El ESP32 puede usar cualquiera de ellos en su `secrets.h` local (ver más abajo).
 
 ---
 
@@ -194,7 +194,7 @@ El mismo firmware sirve para la **semana 10** (MQ-2, UART2, LED en GPIO 23) y la
 
 1. Arduino IDE → placa **ESP32 Dev Module** (core esp32 de Espressif).
 2. Gestor de librerías → instalar **PubSubClient** (Nick O'Leary).
-3. `secrets.h` ya trae el Wi-Fi del grupo (`gowayki-wifi`) y el usuario MQTT; cambiarlo si se usa otra red u otro usuario.
+3. Copiar `secrets.example.h` como `secrets.h` (misma carpeta) y completar el Wi-Fi y el usuario MQTT. `secrets.h` **no se sube a GitHub** (está en `.gitignore`). En el panel, el ARDUINO-IDE guarda su propia copia en el servidor (`data/arduino/`).
 4. Compilar, cargar y abrir el Monitor Serie a **115200 baudios**.
 5. Escribir el nombre del alumno (10 s) y verificar `[MQTT] ... OK (TLS)`.
 
@@ -230,7 +230,8 @@ pm2 restart server
 
 - MQTT solo por TLS (8883) hacia afuera, sin acceso anónimo.
 - El dashboard no guarda contraseñas: cada sesión se autentica en Mosquitto con las credenciales del usuario.
-- `.env` fuera del repositorio. `secrets.h` del ESP32 sí está incluido (Wi-Fi y usuario MQTT del grupo) para cargar el firmware sin configurar nada: cambiar esas claves después de la presentación.
+- `.env` y `secrets.h` del ESP32 fuera del repositorio. Hay una plantilla en `firmware/gowayki_esp32/secrets.example.h`.
+- Versiones anteriores del repositorio incluían `secrets.h` con la clave del Wi-Fi y una clave MQTT: **cambiar esas claves** (siguen en el historial de Git).
 - Los mensajes MQTT se muestran como texto en la consola web (no se interpretan como HTML).
 - Las versiones anteriores de `server.js` tenían credenciales escritas en el código: **cambiar esas claves** en Mosquitto y en cualquier servicio donde se hayan reutilizado.
 - Restringir puertos con el firewall (22, 80, 443, 8883).

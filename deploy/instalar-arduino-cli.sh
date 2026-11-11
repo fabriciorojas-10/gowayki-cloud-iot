@@ -36,6 +36,8 @@ echo "== Instalando la librería PubSubClient"
 echo "== Compilación de prueba del firmware del grupo"
 TMP=$(mktemp -d)
 cp -r "$(dirname "$0")/../firmware/gowayki_esp32" "$TMP/"
+# secrets.h no está en el repositorio: para la compilación de prueba basta la plantilla
+[ -f "$TMP/gowayki_esp32/secrets.h" ] || cp "$TMP/gowayki_esp32/secrets.example.h" "$TMP/gowayki_esp32/secrets.h"
 "$CLI" compile --fqbn esp32:esp32:esp32 "$TMP/gowayki_esp32" | tail -3
 rm -rf "$TMP"
 
