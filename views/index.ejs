@@ -679,6 +679,16 @@
     .escenas-grid button.activa { background: linear-gradient(135deg, #ff6b00, #ea580c); color: #fff; border-color: transparent; box-shadow: 0 4px 18px rgba(255, 107, 0, 0.35); }
     html.light .escenas-grid button { color: #c2410c; }
     html.light .escenas-grid button.activa { color: #fff; }
+
+    /* ---------- GND general y 3V3: encendidos con el ESP32 ONLINE ---------- */
+    .gnd-badge, .v33-badge { background: rgba(255, 255, 255, 0.05); color: #94a3b8; transition: all 0.3s ease; }
+    .gnd-badge.on { background: rgba(96, 165, 250, 0.15); color: #93c5fd; box-shadow: 0 0 10px rgba(96, 165, 250, 0.45); }
+    .v33-badge.on { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+    .pin-header-dot.active-gnd { background: radial-gradient(circle, #dbeafe 0 2.4px, #60a5fa 2.8px, #1d4ed8 6px); box-shadow: 0 0 8px #60a5fa; }
+    .pin-row:has(.active-gnd) .pin-label { color: #93c5fd; }
+    html.light .gnd-badge:not(.on), html.light .v33-badge:not(.on) { background: rgba(0, 0, 0, 0.05); color: #52525b; }
+    html.light .gnd-badge.on { color: #1d4ed8; }
+    html.light .v33-badge.on { color: #047857; }
   </style>
 </head>
 <body>
@@ -894,6 +904,7 @@
               if (nombre === 'D35') return { cls: 'active-mq', title: 'Pin D35 - Sensor MQ-2' };
               if (nombre === 'VIN') return { id: 'hdr-vin', cls: online ? 'active-vin' : '', title: 'Pin VIN - Alimentación 5 V' };
               if (nombre === '3V3') return { id: 'hdr-3v3', cls: online ? 'active-3v3' : '', title: 'Pin 3V3 - Línea de referencia' };
+              if (nombre === 'GND') return { cls: 'pin-gnd' + (online ? ' active-gnd' : ''), title: 'Pin GND - unido al riel negativo (−) de la protoboard' };
               if (nombre === 'TX2' || nombre === 'RX2') return { cls: 'active-uart', title: 'Pin ' + nombre + ' - UART2 (segunda placa)' };
               return { cls: '', title: 'Pin ' + nombre };
             }
@@ -953,11 +964,11 @@
             </div>
             <div class="circuit-node" onclick="highlightPin('3V3')">
               <span class="node-pin-title">Línea Referencia:</span>
-              <span class="node-pin-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-green);">3V3</span>
+              <span id="v33-badge" class="node-pin-badge v33-badge <%= data.espStatus === 'ONLINE' ? 'on' : '' %>">3V3</span>
             </div>
-            <div class="circuit-node" onclick="highlightPin('GND')">
-              <span class="node-pin-title">Masa Común:</span>
-              <span class="node-pin-badge" style="background: rgba(255,255,255,0.05); color: #94a3b8;">GND</span>
+            <div class="circuit-node" onclick="highlightPin('GND')" title="GND del ESP32 unido al riel negativo (−) de la protoboard">
+              <span class="node-pin-title">GND general · riel − protoboard:</span>
+              <span id="gnd-badge" class="node-pin-badge gnd-badge <%= data.espStatus === 'ONLINE' ? 'on' : '' %>">GND</span>
             </div>
           </div>
         </div>
@@ -1222,6 +1233,9 @@
       const online = d.espStatus === 'ONLINE';
       $('hdr-vin').classList.toggle('active-vin', online);
       $('hdr-3v3').classList.toggle('active-3v3', online);
+      $('gnd-badge').classList.toggle('on', online);
+      $('v33-badge').classList.toggle('on', online);
+      document.querySelectorAll('.pin-gnd').forEach((p) => p.classList.toggle('active-gnd', online));
       $('pcb-pwr-led').classList.toggle('on', online);
       $('pcb-ssid').classList.toggle('on', online);
       $('pcb-ssid-text').textContent = online ? (d.wifi && d.wifi !== '—' ? d.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi';

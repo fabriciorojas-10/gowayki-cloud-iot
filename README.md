@@ -49,11 +49,11 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 |---|---|---|---|
 | Potenciómetro | GPIO 34 (D34) | ADC1_CH6 | 0–100 % → `casa/potenciometro` |
 | Detector de gas MQ-2 | GPIO 35 (D35) | ADC1_CH7 | RAW 0–4095 → `casa/humo` |
-| LED / Relé | GPIO 23 (D23) | Salida digital | `casa/led` → `casa/led/estado` |
-| LED 2 | GPIO 22 (D22) | Salida digital | `casa/led2` → `casa/led2/estado` |
-| LED 3 | GPIO 21 (D21) | Salida digital | `casa/led3` → `casa/led3/estado` |
-| LED 4 | GPIO 19 (D19) | Salida digital | `casa/led4` → `casa/led4/estado` |
-| LED 5 | GPIO 18 (D18) | Salida digital | `casa/led5` → `casa/led5/estado` |
+| LED 1 | GPIO 23 (D23) | Salida PWM (brillo 0-100 %) | `casa/led` → `casa/led/estado` |
+| LED 2 | GPIO 22 (D22) | Salida PWM (brillo 0-100 %) | `casa/led2` → `casa/led2/estado` |
+| LED 3 | GPIO 21 (D21) | Salida PWM (brillo 0-100 %) | `casa/led3` → `casa/led3/estado` |
+| LED 4 | GPIO 19 (D19) | Salida PWM (brillo 0-100 %) | `casa/led4` → `casa/led4/estado` |
+| LED 5 | GPIO 18 (D18) | Salida PWM (brillo 0-100 %) | `casa/led5` → `casa/led5/estado` |
 | UART2 TX | GPIO 17 (TX2) | Serial 9600 | `casa/mensaje` → segunda placa |
 | UART2 RX | GPIO 16 (RX2) | Serial 9600 | segunda placa → `casa/uart` |
 

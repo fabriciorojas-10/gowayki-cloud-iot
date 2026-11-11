@@ -33,9 +33,9 @@ const T = {
   ip: 'casa/ip'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
-// pwm: brillo regulable 0-100 % en casa/ledN/brillo (el LED 1 puede ser un relé: solo ON/OFF)
+// pwm: brillo regulable 0-100 % en casa/ledN/brillo (un relé iría con pwm: false, solo ON/OFF)
 const LEDS = [
-  { n: 1, gpio: 23, topic: 'casa/led', pwm: false },
+  { n: 1, gpio: 23, topic: 'casa/led', pwm: true },
   { n: 2, gpio: 22, topic: 'casa/led2', pwm: true },
   { n: 3, gpio: 21, topic: 'casa/led3', pwm: true },
   { n: 4, gpio: 19, topic: 'casa/led4', pwm: true },
@@ -323,7 +323,7 @@ app.post('/api/control', requireAuth, (req, res) => {
   });
 });
 
-// { led: 2..5, brillo: 0..100 } (solo LEDs con PWM)
+// { led: 1..5, brillo: 0..100 } (solo LEDs con PWM)
 app.post('/api/brillo', requireAuth, (req, res) => {
   const l = LEDS_PWM.find((x) => x.n === Number(req.body.led));
   const brillo = Number(req.body.brillo);

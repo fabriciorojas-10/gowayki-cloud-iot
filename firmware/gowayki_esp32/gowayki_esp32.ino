@@ -3,13 +3,13 @@
  *
  * - Potenciómetro  GPIO 34 -> casa/potenciometro (0-100 %)
  * - Sensor MQ-2    GPIO 35 -> casa/humo (RAW 0-4095)
- * - LED 1 / Relé   GPIO 23 <- casa/led  (ON/OFF), confirma en casa/led/estado
+ * - LED 1          GPIO 23 <- casa/led  (ON/OFF), confirma en casa/led/estado
  * - LED 2          GPIO 22 <- casa/led2 (ON/OFF), confirma en casa/led2/estado
  * - LED 3          GPIO 21 <- casa/led3 (ON/OFF), confirma en casa/led3/estado
  * - LED 4          GPIO 19 <- casa/led4 (ON/OFF), confirma en casa/led4/estado
  * - LED 5          GPIO 18 <- casa/led5 (ON/OFF), confirma en casa/led5/estado
- * - Brillo (PWM)   LEDs 2 a 5 <- casa/ledN/brillo (0-100), confirma en casa/ledN/brillo/estado
- *                  (el LED 1 queda solo ON/OFF porque puede ser un relé)
+ * - Brillo (PWM)   LEDs 1 a 5 <- casa/ledN/brillo (0-100), confirma en casa/ledN/brillo/estado
+ *                  (si conectas un relé en un pin, pon su pwm en false: un relé no admite PWM)
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
@@ -54,10 +54,10 @@ const char* T_RSSI    = "casa/wifi/rssi";
 const char* T_IP      = "casa/ip";
 
 // LEDs: pin, tópico de la orden, tópico donde el ESP32 confirma el estado real
-// y si admite brillo regulable (PWM). El LED 1 puede ser un relé: solo ON/OFF.
+// y si admite brillo regulable (PWM). Un relé debe ir con pwm = false (solo ON/OFF).
 struct Led { int pin; const char* orden; const char* estado; bool pwm; };
 Led leds[] = {
-  { 23, "casa/led",  "casa/led/estado",  false },
+  { 23, "casa/led",  "casa/led/estado",  true  },
   { 22, "casa/led2", "casa/led2/estado", true  },
   { 21, "casa/led3", "casa/led3/estado", true  },
   { 19, "casa/led4", "casa/led4/estado", true  },
