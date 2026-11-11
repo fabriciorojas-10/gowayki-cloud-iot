@@ -33,15 +33,17 @@ const T = {
   ip: 'casa/ip'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
+// pwm: brillo regulable 0-100 % en casa/ledN/brillo (el LED 1 puede ser un relé: solo ON/OFF)
 const LEDS = [
-  { n: 1, gpio: 23, topic: 'casa/led' },
-  { n: 2, gpio: 22, topic: 'casa/led2' },
-  { n: 3, gpio: 21, topic: 'casa/led3' },
-  { n: 4, gpio: 19, topic: 'casa/led4' },
-  { n: 5, gpio: 18, topic: 'casa/led5' }
-].map((l) => ({ ...l, estado: `${l.topic}/estado` }));
-const LED_ORDENES = LEDS.map((l) => l.topic);
-const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, ...LEDS.flatMap((l) => [l.topic, l.estado])];
+  { n: 1, gpio: 23, topic: 'casa/led', pwm: false },
+  { n: 2, gpio: 22, topic: 'casa/led2', pwm: true },
+  { n: 3, gpio: 21, topic: 'casa/led3', pwm: true },
+  { n: 4, gpio: 19, topic: 'casa/led4', pwm: true },
+  { n: 5, gpio: 18, topic: 'casa/led5', pwm: true }
+].map((l) => ({ ...l, estado: `${l.topic}/estado`, brillo: `${l.topic}/brillo`, brilloEstado: `${l.topic}/brillo/estado` }));
+const LEDS_PWM = LEDS.filter((l) => l.pwm);
+const LED_ORDENES = [...LEDS.map((l) => l.topic), ...LEDS_PWM.map((l) => l.brillo)];
+const SYSTEM_TOPICS = [...LEDS_PWM.flatMap((l) => [l.brillo, l.brilloEstado]), T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -96,7 +98,7 @@ function emptyState() {
   return {
     potenciometro: 0,
     humo: 0,
-    leds: Object.fromEntries(LEDS.map((l) => [l.n, { state: 'OFF', confirmado: false }])),
+    leds: Object.fromEntries(LEDS.map((l) => [l.n, { state: 'OFF', confirmado: false, brillo: 100, brilloConfirmado: false }])),
     espStatus: 'OFFLINE',
     alumno: '—',
     version: '—',
@@ -162,9 +164,14 @@ function createLink(sid, user, client) {
 
     if (topic === T.pot) s.potenciometro = Math.max(0, Math.min(100, Number(message) || 0));
     else if (topic === T.humo) s.humo = Number(message) || 0;
-    else if (LEDS.some((l) => l.topic === topic || l.estado === topic)) {
+    else if (LEDS_PWM.some((l) => l.brillo === topic || l.brilloEstado === topic)) {
+      const l = LEDS_PWM.find((x) => x.brillo === topic || x.brilloEstado === topic);
+      const pct = /^\d{1,3}$/.test(message) ? Number(message) : NaN;
+      if (pct >= 0 && pct <= 100) Object.assign(s.leds[l.n], { brillo: pct, brilloConfirmado: topic === l.brilloEstado });
+      else changed = false;
+    } else if (LEDS.some((l) => l.topic === topic || l.estado === topic)) {
       const l = LEDS.find((x) => x.topic === topic || x.estado === topic);
-      if (message === 'ON' || message === 'OFF') s.leds[l.n] = { state: message, confirmado: topic === l.estado };
+      if (message === 'ON' || message === 'OFF') Object.assign(s.leds[l.n], { state: message, confirmado: topic === l.estado });
       else changed = false;
     } else if (topic === T.status) s.espStatus = message;
     else if (topic === T.alumno) s.alumno = message;
@@ -313,6 +320,19 @@ app.post('/api/control', requireAuth, (req, res) => {
     if (err) return res.status(502).json({ error: err.message });
     io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message: state, time: now() });
     res.json({ success: true, led, state });
+  });
+});
+
+// { led: 2..5, brillo: 0..100 } (solo LEDs con PWM)
+app.post('/api/brillo', requireAuth, (req, res) => {
+  const l = LEDS_PWM.find((x) => x.n === Number(req.body.led));
+  const brillo = Number(req.body.brillo);
+  if (!l) return res.status(400).json({ error: 'Ese LED no tiene brillo regulable' });
+  if (!Number.isInteger(brillo) || brillo < 0 || brillo > 100) return res.status(400).json({ error: 'Brillo inválido (0-100)' });
+  req.link.client.publish(l.brillo, String(brillo), { qos: 1, retain: true }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic: l.brillo, message: String(brillo), time: now() });
+    res.json({ success: true, led: l.n, brillo });
   });
 });
 

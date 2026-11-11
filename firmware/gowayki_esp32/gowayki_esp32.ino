@@ -8,6 +8,8 @@
  * - LED 3          GPIO 21 <- casa/led3 (ON/OFF), confirma en casa/led3/estado
  * - LED 4          GPIO 19 <- casa/led4 (ON/OFF), confirma en casa/led4/estado
  * - LED 5          GPIO 18 <- casa/led5 (ON/OFF), confirma en casa/led5/estado
+ * - Brillo (PWM)   LEDs 2 a 5 <- casa/ledN/brillo (0-100), confirma en casa/ledN/brillo/estado
+ *                  (el LED 1 queda solo ON/OFF porque puede ser un relé)
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
@@ -51,16 +53,21 @@ const char* T_WIFI    = "casa/wifi";
 const char* T_RSSI    = "casa/wifi/rssi";
 const char* T_IP      = "casa/ip";
 
-// LEDs: pin, tópico de la orden y tópico donde el ESP32 confirma el estado real
-struct Led { int pin; const char* orden; const char* estado; };
+// LEDs: pin, tópico de la orden, tópico donde el ESP32 confirma el estado real
+// y si admite brillo regulable (PWM). El LED 1 puede ser un relé: solo ON/OFF.
+struct Led { int pin; const char* orden; const char* estado; bool pwm; };
 Led leds[] = {
-  { 23, "casa/led",  "casa/led/estado"  },
-  { 22, "casa/led2", "casa/led2/estado" },
-  { 21, "casa/led3", "casa/led3/estado" },
-  { 19, "casa/led4", "casa/led4/estado" },
-  { 18, "casa/led5", "casa/led5/estado" },
+  { 23, "casa/led",  "casa/led/estado",  false },
+  { 22, "casa/led2", "casa/led2/estado", true  },
+  { 21, "casa/led3", "casa/led3/estado", true  },
+  { 19, "casa/led4", "casa/led4/estado", true  },
+  { 18, "casa/led5", "casa/led5/estado", true  },
 };
 const int NUM_LEDS = sizeof(leds) / sizeof(leds[0]);
+bool ledOn[NUM_LEDS];         // estado ON/OFF de cada LED
+int ledBrillo[NUM_LEDS];      // brillo 0-100 % (solo LEDs con pwm)
+String topicBrillo[NUM_LEDS]; // casa/ledN/brillo
+String topicBrilloEst[NUM_LEDS]; // casa/ledN/brillo/estado
 
 WiFiClientSecure net;
 PubSubClient mqtt(net);
@@ -77,15 +84,38 @@ int leerAdc(int pin) {
   return suma / 8;
 }
 
+// Escribe la salida física: ON/OFF digital, o PWM (0-255) con el brillo elegido
+void escribirSalida(int i) {
+  if (leds[i].pwm) {
+    int duty = ledOn[i] ? map(ledBrillo[i], 0, 100, 0, 255) : 0;
+    analogWrite(leds[i].pin, SALIDA_ACTIVA_EN_BAJO ? 255 - duty : duty);
+  } else {
+    digitalWrite(leds[i].pin, (ledOn[i] != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
+  }
+}
+
 // i = 0..NUM_LEDS-1 (LED 1 = índice 0)
 void aplicarLed(int i, bool on) {
-  digitalWrite(leds[i].pin, (on != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
+  ledOn[i] = on;
+  escribirSalida(i);
   mqtt.publish(leds[i].estado, on ? "ON" : "OFF", true);
   Serial.printf("[LED %d] GPIO %d -> %s\n", i + 1, leds[i].pin, on ? "ON" : "OFF");
 }
 
+void aplicarBrillo(int i, int pct) {
+  ledBrillo[i] = constrain(pct, 0, 100);
+  escribirSalida(i);
+  mqtt.publish(topicBrilloEst[i].c_str(), String(ledBrillo[i]).c_str(), true);
+  Serial.printf("[LED %d] brillo %d %%\n", i + 1, ledBrillo[i]);
+}
+
 int indiceLed(const char* topic) {
   for (int i = 0; i < NUM_LEDS; i++) if (strcmp(topic, leds[i].orden) == 0) return i;
+  return -1;
+}
+
+int indiceBrillo(const char* topic) {
+  for (int i = 0; i < NUM_LEDS; i++) if (leds[i].pwm && topicBrillo[i] == topic) return i;
   return -1;
 }
 
@@ -95,9 +125,14 @@ void callback(char* topic, byte* payload, unsigned int len) {
   msg.trim();
 
   int i = indiceLed(topic);
+  int b = indiceBrillo(topic);
   if (i >= 0) {
     msg.toUpperCase();
     if (msg == "ON" || msg == "OFF") aplicarLed(i, msg == "ON");
+  } else if (b >= 0) {
+    char* fin;
+    long pct = strtol(msg.c_str(), &fin, 10);
+    if (msg.length() && *fin == '\0' && pct >= 0 && pct <= 100) aplicarBrillo(b, (int)pct);
   } else if (strcmp(topic, T_OTA) == 0) {
     if (msg.startsWith("https://")) otaPendiente = msg;
   } else if (strcmp(topic, T_MENSAJE) == 0) {
@@ -127,7 +162,10 @@ void conectarMQTT() {
       mqtt.publish(T_WIFI, WiFi.SSID().c_str(), true);
       mqtt.publish(T_IP, WiFi.localIP().toString().c_str(), true);
       tRssi = 0;  // publica la señal enseguida
-      for (int i = 0; i < NUM_LEDS; i++) mqtt.subscribe(leds[i].orden, 1);
+      for (int i = 0; i < NUM_LEDS; i++) {
+        mqtt.subscribe(leds[i].orden, 1);
+        if (leds[i].pwm) mqtt.subscribe(topicBrillo[i].c_str(), 1);
+      }
       mqtt.subscribe(T_MENSAJE, 1);
       mqtt.subscribe(T_OTA, 1);
       ultimoPct = -1;  // fuerza a publicar la lectura actual
@@ -191,8 +229,12 @@ void setup() {
   Serial.printf("\nGoWayki ESP32 - firmware %s\n", FW_VERSION);
   Serial2.begin(9600, SERIAL_8N1, PIN_RX2, PIN_TX2);
   for (int i = 0; i < NUM_LEDS; i++) {
+    ledOn[i] = false;
+    ledBrillo[i] = 100;
+    topicBrillo[i] = String(leds[i].orden) + "/brillo";
+    topicBrilloEst[i] = topicBrillo[i] + "/estado";
     pinMode(leds[i].pin, OUTPUT);
-    digitalWrite(leds[i].pin, SALIDA_ACTIVA_EN_BAJO ? HIGH : LOW);  // arrancan apagados
+    escribirSalida(i);  // arrancan apagados
   }
   analogReadResolution(12);
 

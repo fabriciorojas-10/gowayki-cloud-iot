@@ -646,6 +646,39 @@
     html.light .twin-led.on { color: #047857; background: rgba(16, 185, 129, 0.15); }
     html.light .vin-badge:not(.on) { background: rgba(0, 0, 0, 0.05); color: #52525b; }
     /* La placa del ESP32 y la consola se mantienen oscuras (como el hardware y una terminal real) */
+
+    /* ---------- Brillo (PWM) ---------- */
+    .led-chip-brillo { font-size: 0.68rem; color: var(--text-muted); margin-left: 2px; }
+    .led-chip:not(.on) .led-chip-brillo { opacity: 0.45; }
+    .brillo-row { display: flex; align-items: center; gap: 8px; }
+    .leds-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .led-ctrl { min-width: 0; }
+    .brillo-range { min-width: 0; width: 100%; }
+    .brillo-row svg { width: 15px; height: 15px; fill: #fbbf24; flex-shrink: 0; opacity: 0.85; }
+    .brillo-range {
+      --pct: 100%; flex: 1; height: 6px; border-radius: 999px; appearance: none; -webkit-appearance: none; outline: none; cursor: pointer;
+      background: linear-gradient(90deg, #ff6b00 0%, #fbbf24 var(--pct), rgba(255, 255, 255, 0.1) var(--pct));
+    }
+    .brillo-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #ff6b00; box-shadow: 0 0 10px rgba(255, 107, 0, 0.6); }
+    .brillo-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #ff6b00; box-shadow: 0 0 10px rgba(255, 107, 0, 0.6); }
+    .brillo-val { min-width: 38px; text-align: right; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: #fbbf24; }
+    .brillo-val.pendiente { color: var(--text-muted); }
+    .bulb-mini.active .led-lens { opacity: calc(0.35 + 0.65 * var(--brillo, 1)); }
+    .bulb-mini.active { box-shadow: 0 0 calc(22px * var(--brillo, 1)) rgba(16, 185, 129, calc(0.45 * var(--brillo, 1))), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+    html.light .brillo-range { background: linear-gradient(90deg, #ff6b00 0%, #fbbf24 var(--pct), rgba(0, 0, 0, 0.1) var(--pct)); }
+
+    /* ---------- Escenas ---------- */
+    .escenas { grid-column: span 2; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+    .escenas-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+    .escenas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .escenas-grid button {
+      padding: 9px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.78rem;
+      background: rgba(255, 107, 0, 0.06); color: #fdba74; border: 1px solid rgba(255, 107, 0, 0.25); transition: all 0.2s ease;
+    }
+    .escenas-grid button:hover { background: rgba(255, 107, 0, 0.14); border-color: #ff6b00; color: #fff; }
+    .escenas-grid button.activa { background: linear-gradient(135deg, #ff6b00, #ea580c); color: #fff; border-color: transparent; box-shadow: 0 4px 18px rgba(255, 107, 0, 0.35); }
+    html.light .escenas-grid button { color: #c2410c; }
+    html.light .escenas-grid button.activa { color: #fff; }
   </style>
 </head>
 <body>
@@ -769,6 +802,7 @@
               <span class="led-dot"></span>
               <span class="led-chip-name">LED <%= l.n %></span>
               <span class="led-chip-pin">D<%= l.gpio %></span>
+              <% if (l.pwm) { %><span class="led-chip-brillo" id="led-chip-brillo-<%= l.n %>"><%= st.brillo %>%</span><% } %>
               <span class="led-chip-state" id="led-chip-state-<%= l.n %>"><%= st.state %></span>
             </div>
           <% }); %>
@@ -792,6 +826,13 @@
                 <div><b>LED <%= l.n %></b><small>GPIO <%= l.gpio %> · <%= l.topic %></small></div>
               </div>
               <div class="led-ctrl-confirm" id="led-confirm-<%= l.n %>">&nbsp;</div>
+              <% if (l.pwm) { %>
+                <div class="brillo-row" title="Brillo (PWM) del LED <%= l.n %>">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 100 10 5 5 0 000-10zm0-5l1.5 3h-3L12 2zm0 20l-1.5-3h3L12 22zM2 12l3-1.5v3L2 12zm20 0l-3 1.5v-3l3 1.5zM4.9 4.9l3.2 1-2.1 2.1-1.1-3.1zm14.2 14.2l-3.2-1 2.1-2.1 1.1 3.1zM4.9 19.1l1-3.2 2.1 2.1-3.1 1.1zM19.1 4.9l-1 3.2-2.1-2.1 3.1-1.1z"/></svg>
+                  <input type="range" class="brillo-range" id="brillo-<%= l.n %>" data-led="<%= l.n %>" min="0" max="100" step="5" value="<%= st.brillo %>" aria-label="Brillo LED <%= l.n %>">
+                  <span class="brillo-val" id="brillo-val-<%= l.n %>"><%= st.brillo %>%</span>
+                </div>
+              <% } %>
               <button type="button" id="btn-led-<%= l.n %>" class="btn-gowayki btn-mini <%= st.state === 'ON' ? 'btn-gowayki-off' : 'btn-gowayki-on' %>" onclick="toggleLED(<%= l.n %>)">
                 <%= st.state === 'ON' ? 'APAGAR' : 'ENCENDER' %>
               </button>
@@ -800,6 +841,15 @@
           <div class="leds-all">
             <button type="button" onclick="setAllLeds('ON')">Encender todos</button>
             <button type="button" onclick="setAllLeds('OFF')">Apagar todos</button>
+          </div>
+          <div class="escenas">
+            <div class="escenas-title">Escenas</div>
+            <div class="escenas-grid">
+              <button type="button" data-escena="pares">Solo pares</button>
+              <button type="button" data-escena="impares">Solo impares</button>
+              <button type="button" data-escena="ambiente">Ambiente 30 %</button>
+              <button type="button" data-escena="secuencia" id="escena-secuencia">Secuencia</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1177,6 +1227,7 @@
       $('pcb-ssid-text').textContent = online ? (d.wifi && d.wifi !== '—' ? d.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi';
       for (const l of LEDS) {
         applyLEDUI(l.n, d.leds[l.n].state, d.leds[l.n].confirmado);
+        if (l.pwm && d.leds[l.n].brillo != null) applyBrilloUI(l.n, d.leds[l.n].brillo, d.leds[l.n].brilloConfirmado);
         const p = pendientes[l.n];
         if (p && d.leds[l.n].confirmado && d.leds[l.n].state === p.state) {
           clearTimeout(p.timer);
@@ -1340,6 +1391,78 @@
       }
       enAlarma = alarma;
     }
+
+    // ---------- Brillo (PWM) ----------
+    const arrastrando = {};
+    const temporizadorBrillo = {};
+    function applyBrilloUI(n, brillo, confirmado) {
+      const r = $(`brillo-${n}`);
+      if (!r) return;
+      if (!arrastrando[n]) r.value = brillo;
+      $(`brillo-val-${n}`).innerText = (arrastrando[n] ? r.value : brillo) + '%';
+      $(`brillo-val-${n}`).classList.toggle('pendiente', !confirmado);
+      $(`led-chip-brillo-${n}`).innerText = brillo + '%';
+      $(`bulb-box-${n}`).style.setProperty('--brillo', Math.max(0.15, brillo / 100));
+      r.style.setProperty('--pct', r.value + '%');
+    }
+    function enviarBrillo(n, valor) {
+      clearTimeout(temporizadorBrillo[n]);
+      return api('/api/brillo', { led: n, brillo: Number(valor) });
+    }
+    document.querySelectorAll('.brillo-range').forEach((r) => {
+      const n = Number(r.dataset.led);
+      r.addEventListener('input', () => {
+        arrastrando[n] = true;
+        $(`brillo-val-${n}`).innerText = r.value + '%';
+        r.style.setProperty('--pct', r.value + '%');
+        clearTimeout(temporizadorBrillo[n]);
+        temporizadorBrillo[n] = setTimeout(() => enviarBrillo(n, r.value), 250);
+      });
+      r.addEventListener('change', async () => {
+        await enviarBrillo(n, r.value);
+        arrastrando[n] = false;
+      });
+    });
+
+    // ---------- Escenas ----------
+    const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    let escenaActiva = null;
+    async function fijarLed(n, state) {
+      if (ledState[n] === state) return;
+      const json = await api('/api/control', { state, led: n });
+      if (json.success) applyLEDUI(n, state, false);
+    }
+    async function correrEscena(nombre) {
+      if (escenaActiva) { escenaActiva.parar = true; return; }
+      const ctx = { parar: false };
+      escenaActiva = ctx;
+      const btns = document.querySelectorAll('[data-escena]');
+      btns.forEach((b) => b.classList.toggle('activa', b.dataset.escena === nombre));
+      if (nombre === 'secuencia') $('escena-secuencia').textContent = 'Detener';
+      try {
+        if (nombre === 'pares' || nombre === 'impares') {
+          for (const l of LEDS) await fijarLed(l.n, (l.n % 2 === 0) === (nombre === 'pares') ? 'ON' : 'OFF');
+          toast('ok', nombre === 'pares' ? 'Escena: solo LEDs pares' : 'Escena: solo LEDs impares');
+        } else if (nombre === 'ambiente') {
+          for (const l of LEDS) {
+            if (l.pwm) { await enviarBrillo(l.n, 30); await fijarLed(l.n, 'ON'); } else await fijarLed(l.n, 'OFF');
+          }
+          toast('ok', 'Escena: ambiente al 30 % (LEDs con brillo regulable)');
+        } else if (nombre === 'secuencia') {
+          for (const l of LEDS) { if (ctx.parar) break; await fijarLed(l.n, 'OFF'); }
+          for (let vuelta = 0; vuelta < 2 && !ctx.parar; vuelta++) {
+            for (const l of LEDS) { if (ctx.parar) break; await fijarLed(l.n, 'ON'); await pausa(450); }
+            for (const l of LEDS) { if (ctx.parar) break; await fijarLed(l.n, 'OFF'); await pausa(300); }
+          }
+          toast('ok', ctx.parar ? 'Secuencia detenida' : 'Secuencia terminada');
+        }
+      } finally {
+        escenaActiva = null;
+        btns.forEach((b) => b.classList.remove('activa'));
+        $('escena-secuencia').textContent = 'Secuencia';
+      }
+    }
+    document.querySelectorAll('[data-escena]').forEach((b) => b.addEventListener('click', () => correrEscena(b.dataset.escena)));
 
     // ---------- Modo claro / oscuro (misma preferencia que el login) ----------
     $('btn-theme').addEventListener('click', () => {
