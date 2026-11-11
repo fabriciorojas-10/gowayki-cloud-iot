@@ -10,6 +10,8 @@
  * - LED 5          GPIO 18 <- casa/led5 (ON/OFF), confirma en casa/led5/estado
  * - Brillo (PWM)   LEDs 1 a 5 <- casa/ledN/brillo (0-100), confirma en casa/ledN/brillo/estado
  *                  (si conectas un relé en un pin, pon su pwm en false: un relé no admite PWM)
+ * - Escena fiesta  casa/escena <- "fiesta" / "off"; el ESP32 hace una ola suave de brillo
+ *                  entre los LEDs y confirma en casa/escena/estado. Cualquier orden de LED la detiene.
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
@@ -52,6 +54,8 @@ const char* T_VERSION = "casa/version";
 const char* T_WIFI    = "casa/wifi";
 const char* T_RSSI    = "casa/wifi/rssi";
 const char* T_IP      = "casa/ip";
+const char* T_ESCENA  = "casa/escena";
+const char* T_ESCENA_EST = "casa/escena/estado";
 
 // LEDs: pin, tópico de la orden, tópico donde el ESP32 confirma el estado real
 // y si admite brillo regulable (PWM). Un relé debe ir con pwm = false (solo ON/OFF).
@@ -77,6 +81,8 @@ String lineaUart;
 String otaPendiente;  // URL recibida por MQTT; se procesa en loop(), no dentro del callback
 int ultimoPct = -1;
 unsigned long tPot = 0, tHumo = 0, tPotForzado = 0, tRssi = 0;
+bool fiesta = false;                    // escena fiesta en curso
+unsigned long inicioFiesta = 0, tFiesta = 0;
 
 int leerAdc(int pin) {
   long suma = 0;
@@ -114,6 +120,38 @@ int indiceLed(const char* topic) {
   return -1;
 }
 
+// Escena fiesta: la anima el propio ESP32 (sin mandar mensajes por MQTT en cada paso)
+void iniciarFiesta() {
+  fiesta = true;
+  inicioFiesta = millis();
+  mqtt.publish(T_ESCENA_EST, "fiesta", true);
+  Serial.println("[ESCENA] fiesta");
+}
+
+void pararFiesta() {
+  if (!fiesta) return;
+  fiesta = false;
+  for (int i = 0; i < NUM_LEDS; i++) escribirSalida(i);  // vuelve al estado y brillo de cada LED
+  mqtt.publish(T_ESCENA_EST, "off", true);
+  Serial.println("[ESCENA] off");
+}
+
+// Ola suave: cada LED respira (seno) con un desfase, como una luz que recorre la fila
+void animarFiesta(unsigned long ahora) {
+  const float PERIODO_MS = 2400.0;
+  float t = (ahora - inicioFiesta) / PERIODO_MS * TWO_PI;
+  for (int i = 0; i < NUM_LEDS; i++) {
+    float nivel = (sin(t - i * TWO_PI / NUM_LEDS) + 1.0) / 2.0;
+    nivel = nivel * nivel;  // curva más suave a baja intensidad
+    if (leds[i].pwm) {
+      int duty = (int)(nivel * 255);
+      analogWrite(leds[i].pin, SALIDA_ACTIVA_EN_BAJO ? 255 - duty : duty);
+    } else {
+      digitalWrite(leds[i].pin, ((nivel > 0.5) != SALIDA_ACTIVA_EN_BAJO) ? HIGH : LOW);
+    }
+  }
+}
+
 int indiceBrillo(const char* topic) {
   for (int i = 0; i < NUM_LEDS; i++) if (leds[i].pwm && topicBrillo[i] == topic) return i;
   return -1;
@@ -126,6 +164,7 @@ void callback(char* topic, byte* payload, unsigned int len) {
 
   int i = indiceLed(topic);
   int b = indiceBrillo(topic);
+  if (i >= 0 || b >= 0) pararFiesta();  // una orden manual de LED termina la fiesta
   if (i >= 0) {
     msg.toUpperCase();
     if (msg == "ON" || msg == "OFF") aplicarLed(i, msg == "ON");
@@ -133,6 +172,10 @@ void callback(char* topic, byte* payload, unsigned int len) {
     char* fin;
     long pct = strtol(msg.c_str(), &fin, 10);
     if (msg.length() && *fin == '\0' && pct >= 0 && pct <= 100) aplicarBrillo(b, (int)pct);
+  } else if (strcmp(topic, T_ESCENA) == 0) {
+    msg.toLowerCase();
+    if (msg == "fiesta") iniciarFiesta();
+    else if (msg == "off") pararFiesta();
   } else if (strcmp(topic, T_OTA) == 0) {
     if (msg.startsWith("https://")) otaPendiente = msg;
   } else if (strcmp(topic, T_MENSAJE) == 0) {
@@ -168,6 +211,8 @@ void conectarMQTT() {
       }
       mqtt.subscribe(T_MENSAJE, 1);
       mqtt.subscribe(T_OTA, 1);
+      mqtt.subscribe(T_ESCENA, 1);
+      mqtt.publish(T_ESCENA_EST, fiesta ? "fiesta" : "off", true);
       ultimoPct = -1;  // fuerza a publicar la lectura actual
     } else {
       // rc 5 = usuario/clave incorrectos; rc -2 = sin conexión TCP/TLS
@@ -276,6 +321,12 @@ void loop() {
   if (ahora - tHumo >= 1000) {
     tHumo = ahora;
     mqtt.publish(T_HUMO, String(leerAdc(PIN_MQ2)).c_str());
+  }
+
+  // Escena fiesta: un paso de la animación cada 20 ms
+  if (fiesta && ahora - tFiesta >= 20) {
+    tFiesta = ahora;
+    animarFiesta(ahora);
   }
 
   // Señal Wi-Fi (RSSI en dBm): cada 5 s

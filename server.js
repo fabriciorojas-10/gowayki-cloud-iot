@@ -30,7 +30,9 @@ const T = {
   version: 'casa/version',
   wifi: 'casa/wifi',
   rssi: 'casa/wifi/rssi',
-  ip: 'casa/ip'
+  ip: 'casa/ip',
+  escena: 'casa/escena',
+  escenaEstado: 'casa/escena/estado'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
 // pwm: brillo regulable 0-100 % en casa/ledN/brillo (un relé iría con pwm: false, solo ON/OFF)
@@ -43,7 +45,7 @@ const LEDS = [
 ].map((l) => ({ ...l, estado: `${l.topic}/estado`, brillo: `${l.topic}/brillo`, brilloEstado: `${l.topic}/brillo/estado` }));
 const LEDS_PWM = LEDS.filter((l) => l.pwm);
 const LED_ORDENES = [...LEDS.map((l) => l.topic), ...LEDS_PWM.map((l) => l.brillo)];
-const SYSTEM_TOPICS = [...LEDS_PWM.flatMap((l) => [l.brillo, l.brilloEstado]), T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, ...LEDS.flatMap((l) => [l.topic, l.estado])];
+const SYSTEM_TOPICS = [...LEDS_PWM.flatMap((l) => [l.brillo, l.brilloEstado]), T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, T.escenaEstado, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -105,6 +107,7 @@ function emptyState() {
     wifi: '—',
     rssi: null,
     ip: '—',
+    escena: 'off',
     lastSeen: 'Sin datos'
   };
 }
@@ -179,6 +182,7 @@ function createLink(sid, user, client) {
     else if (topic === T.wifi) s.wifi = message.slice(0, 32);
     else if (topic === T.rssi) { const r = Number(message); if (Number.isFinite(r)) s.rssi = Math.round(r); else changed = false; }
     else if (topic === T.ip) s.ip = message.slice(0, 45);
+    else if (topic === T.escenaEstado) s.escena = message === 'fiesta' ? 'fiesta' : 'off';
     else if (topic === T.otaEstado) {
       changed = false;
       if (!packet.retain) room.emit('ide:device', { message, time: now() });
@@ -333,6 +337,17 @@ app.post('/api/brillo', requireAuth, (req, res) => {
     if (err) return res.status(502).json({ error: err.message });
     io.to(req.sessionID).emit('log', { dir: 'OUT', topic: l.brillo, message: String(brillo), time: now() });
     res.json({ success: true, led: l.n, brillo });
+  });
+});
+
+// { nombre: 'fiesta' | 'off' }: escena que anima el propio ESP32
+app.post('/api/escena', requireAuth, (req, res) => {
+  const nombre = String(req.body.nombre || '');
+  if (nombre !== 'fiesta' && nombre !== 'off') return res.status(400).json({ error: 'Escena inválida' });
+  req.link.client.publish(T.escena, nombre, { qos: 1, retain: false }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic: T.escena, message: nombre, time: now() });
+    res.json({ success: true, nombre });
   });
 });
 

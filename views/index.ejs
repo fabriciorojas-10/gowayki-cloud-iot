@@ -689,6 +689,43 @@
     html.light .gnd-badge:not(.on), html.light .v33-badge:not(.on) { background: rgba(0, 0, 0, 0.05); color: #52525b; }
     html.light .gnd-badge.on { color: #1d4ed8; }
     html.light .v33-badge.on { color: #047857; }
+
+    /* ---------- Fila superior: la tarjeta de LEDs ocupa dos filas y la actividad llena el hueco ---------- */
+    @media (min-width: 1025px) { #leds-card { grid-row: span 2; } }
+    #actividad-card { min-height: 0; }
+    .act-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .act-stat { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--card-border); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .act-stat-k { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-muted); }
+    .act-stat-v { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .act-list { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .act-empty { color: var(--text-muted); font-size: 0.82rem; padding: 18px 4px; text-align: center; }
+    .act-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface); border: 1px solid transparent; font-size: 0.84rem; animation: act-in 0.3s ease; }
+    .act-item:first-child { border-color: var(--card-border); }
+    .act-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #71717a; }
+    .act-item.ok .act-dot, .act-item.led .act-dot { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .act-item.off .act-dot { background: #52525b; }
+    .act-item.bad .act-dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .act-item.brillo .act-dot { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+    .act-item.fiesta .act-dot { background: linear-gradient(135deg, #ff6b00, #a78bfa, #38bdf8); box-shadow: 0 0 8px #a78bfa; }
+    .act-item.info .act-dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .act-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .act-time { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+    @keyframes act-in { from { opacity: 0; transform: translateY(-4px); } }
+    @media (max-width: 760px) { .act-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* ---------- Escena fiesta ---------- */
+    .escenas-grid .fiesta-btn { grid-column: span 2; color: #fff; border-color: rgba(167, 139, 250, 0.45);
+      background: linear-gradient(90deg, rgba(255, 107, 0, 0.18), rgba(167, 139, 250, 0.18), rgba(56, 189, 248, 0.18)); }
+    .escenas-grid .fiesta-btn:hover { border-color: #a78bfa; }
+    .escenas-grid .fiesta-btn.activa { background: linear-gradient(90deg, #ff6b00, #a78bfa, #38bdf8, #ff6b00); background-size: 300% 100%; animation: fiesta-fondo 3s linear infinite; box-shadow: 0 4px 22px rgba(167, 139, 250, 0.45); }
+    @keyframes fiesta-fondo { to { background-position: 300% 0; } }
+    #leds-card.fiesta .led-dot { animation: fiesta-led 2.4s ease-in-out infinite; }
+    #leds-card.fiesta .led-chip:nth-child(2) .led-dot { animation-delay: -1.92s; }
+    #leds-card.fiesta .led-chip:nth-child(3) .led-dot { animation-delay: -1.44s; }
+    #leds-card.fiesta .led-chip:nth-child(4) .led-dot { animation-delay: -0.96s; }
+    #leds-card.fiesta .led-chip:nth-child(5) .led-dot { animation-delay: -0.48s; }
+    @keyframes fiesta-led { 0%, 100% { background: #27272a; box-shadow: none; } 50% { background: #a78bfa; box-shadow: 0 0 14px #a78bfa, 0 0 4px #fff inset; } }
+    html.light .escenas-grid .fiesta-btn:not(.activa) { color: #6d28d9; }
   </style>
 </head>
 <body>
@@ -859,9 +896,25 @@
               <button type="button" data-escena="impares">Solo impares</button>
               <button type="button" data-escena="ambiente">Ambiente 30 %</button>
               <button type="button" data-escena="secuencia" id="escena-secuencia">Secuencia</button>
+              <button type="button" id="escena-fiesta" class="fiesta-btn <%= data.escena === 'fiesta' ? 'activa' : '' %>" title="El ESP32 hace una ola suave de brillo entre los 5 LEDs">🎉 <span id="escena-fiesta-txt"><%= data.escena === 'fiesta' ? 'Detener fiesta' : 'Fiesta' %></span></button>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Actividad en vivo: ocupa el espacio bajo el potenciómetro y el humo -->
+      <div class="card col-8" id="actividad-card">
+        <div class="card-header">
+          <h2>Actividad en vivo</h2>
+          <span class="pin-badge">TIEMPO REAL</span>
+        </div>
+        <div class="act-stats">
+          <div class="act-stat"><span class="act-stat-k">Mensajes recibidos</span><span class="act-stat-v" id="st-msgs">0</span></div>
+          <div class="act-stat"><span class="act-stat-k">LEDs encendidos</span><span class="act-stat-v" id="st-on">0 / <%= leds.length %></span></div>
+          <div class="act-stat"><span class="act-stat-k">Pico de humo · 5 min</span><span class="act-stat-v" id="st-humo">—</span></div>
+          <div class="act-stat"><span class="act-stat-k">ESP32 en línea</span><span class="act-stat-v" id="st-online">—</span></div>
+        </div>
+        <ul class="act-list" id="act-list"><li class="act-empty">Esperando eventos del ESP32…</li></ul>
       </div>
     </div>
 
@@ -1249,6 +1302,7 @@
           toast('ok', `LED ${l.n} ${p.state === 'ON' ? 'encendido' : 'apagado'} · confirmado por el ESP32`);
         }
       }
+      registrarActividad(d);
     }
 
     // ---------- Avisos flotantes ----------
@@ -1477,6 +1531,75 @@
       }
     }
     document.querySelectorAll('[data-escena]').forEach((b) => b.addEventListener('click', () => correrEscena(b.dataset.escena)));
+
+    // Escena fiesta: la anima el ESP32; el panel solo la inicia o la detiene
+    let fiestaActiva = false;
+    function pintarFiesta(activa) {
+      fiestaActiva = activa;
+      $('escena-fiesta').classList.toggle('activa', activa);
+      $('escena-fiesta-txt').textContent = activa ? 'Detener fiesta' : 'Fiesta';
+      $('leds-card').classList.toggle('fiesta', activa);
+    }
+    $('escena-fiesta').addEventListener('click', async () => {
+      if (escenaActiva) escenaActiva.parar = true;
+      const json = await api('/api/escena', { nombre: fiestaActiva ? 'off' : 'fiesta' });
+      if (json.success) toast('ok', json.nombre === 'fiesta' ? '🎉 Fiesta enviada al ESP32' : 'Fiesta detenida');
+    });
+
+    // ---------- Actividad en vivo ----------
+    const ACT_MAX = 40;
+    let prevEstado = null, totalMensajes = 0, onlineDesde = null;
+    function agregarActividad(tipo, texto) {
+      const lista = $('act-list');
+      const vacio = lista.querySelector('.act-empty');
+      if (vacio) vacio.remove();
+      const li = document.createElement('li');
+      li.className = 'act-item ' + tipo;
+      const dot = document.createElement('span'); dot.className = 'act-dot';
+      const txt = document.createElement('span'); txt.className = 'act-txt'; txt.textContent = texto;
+      const hora = document.createElement('span'); hora.className = 'act-time';
+      hora.textContent = new Date().toLocaleTimeString('es-PE', { hour12: false });
+      li.append(dot, txt, hora);
+      lista.prepend(li);
+      while (lista.childElementCount > ACT_MAX) lista.lastElementChild.remove();
+    }
+    function registrarActividad(d) {
+      totalMensajes++;
+      $('st-msgs').innerText = totalMensajes.toLocaleString('es-PE');
+      const encendidos = LEDS.filter((l) => d.leds[l.n].state === 'ON').length;
+      $('st-on').innerText = `${encendidos} / ${LEDS.length}`;
+      if (series.humo.length) $('st-humo').innerText = Math.max(...series.humo.map((p) => p.v));
+      const online = d.espStatus === 'ONLINE';
+      if (online && !onlineDesde) onlineDesde = Date.now();
+      if (!online) onlineDesde = null;
+      if (!prevEstado) {
+        agregarActividad('info', `Panel conectado · ESP32 ${d.espStatus}`);
+      } else {
+        if (d.espStatus !== prevEstado.espStatus) agregarActividad(online ? 'ok' : 'bad', `ESP32 ${d.espStatus}`);
+        for (const l of LEDS) {
+          const a = prevEstado.leds[l.n], b = d.leds[l.n];
+          if (b.confirmado && (b.state !== a.state || !a.confirmado)) {
+            if (b.state !== a.state) agregarActividad(b.state === 'ON' ? 'led' : 'off', `LED ${l.n} ${b.state === 'ON' ? 'encendido' : 'apagado'} (D${l.gpio})`);
+          }
+          if (l.pwm && b.brilloConfirmado && b.brillo !== a.brillo) agregarActividad('brillo', `LED ${l.n} · brillo ${b.brillo} %`);
+        }
+        if (d.escena !== prevEstado.escena) agregarActividad('fiesta', d.escena === 'fiesta' ? '🎉 Escena fiesta en el ESP32' : 'Escena fiesta terminada');
+        if (d.version !== prevEstado.version && d.version !== '—') agregarActividad('info', `Firmware ${d.version}`);
+      }
+      const alarmaAhora = (Number(d.humo) || 0) > umbralMq;
+      const alarmaAntes = prevEstado ? (Number(prevEstado.humo) || 0) > umbralMq : false;
+      if (alarmaAhora && !alarmaAntes) agregarActividad('bad', `Gas alto: ${d.humo} (umbral ${umbralMq})`);
+      if (!alarmaAhora && alarmaAntes) agregarActividad('ok', `Gas normalizado: ${d.humo}`);
+      pintarFiesta(d.escena === 'fiesta');
+      prevEstado = JSON.parse(JSON.stringify(d));
+    }
+    function pintarTiempoOnline() {
+      if (!onlineDesde) { $('st-online').innerText = espOnline ? '—' : 'OFFLINE'; return; }
+      const seg = Math.floor((Date.now() - onlineDesde) / 1000);
+      const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), ss = seg % 60;
+      $('st-online').innerText = (h ? h + 'h ' : '') + String(m).padStart(2, '0') + 'm ' + String(ss).padStart(2, '0') + 's';
+    }
+    setInterval(pintarTiempoOnline, 1000);
 
     // ---------- Modo claro / oscuro (misma preferencia que el login) ----------
     $('btn-theme').addEventListener('click', () => {
