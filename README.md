@@ -290,13 +290,21 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 
 ## 📊 Dashboard de Node-RED (`/ui/`)
 
-El dashboard `/ui/` de cada integrante (node-red-dashboard, detrás de NGINX con HTTPS y usuario/contraseña) tiene el mismo estilo del panel: 5 LEDs, gráficos de 5 minutos, alarma de gas con umbral, red Wi-Fi, señal e IP del ESP32. Para aplicar o actualizar ese diseño en los 5 integrantes:
+El dashboard `/ui/` de cada integrante (node-red-dashboard, detrás de NGINX con HTTPS y usuario/contraseña) tiene el mismo estilo del panel: 5 LEDs con brillo, escenas (pares, impares, ambiente 30 %, secuencia, perilla y fiesta), gráficos de 5 minutos, alarma de gas con umbral, interruptor de la alarma en el ESP32, red Wi-Fi, señal e IP. Las órdenes pasan por un nodo que solo deja salir tópicos y valores válidos hacia el ESP32. Para aplicar o actualizar ese diseño en los 5 integrantes:
 
 ```bash
 node deploy/nodered/actualizar-dashboard-ui.js     # pide el usuario y la clave del editor de Node-RED
 ```
 
 El script guarda un respaldo de los flujos en `~/lab-backups/`, comprueba que existan las pestañas y los brókers de cada integrante y reemplaza solo los nodos `gw_<usuario>_panel`, `_estado` y `_guard`. La plantilla está en `deploy/nodered/dashboard-ui.html`.
+
+Los flujos "Semana 11" de cada integrante (Reto 2 y Reto 3) también manejan el LED 5. En un Node-RED donde ya estaban importados con 4 LEDs se agrega sin reimportar:
+
+```bash
+node deploy/nodered/agregar-led5-flujos.js         # inyectores, mqtt out, API /api/luces y página /luces
+```
+
+Busca los nodos por nombre dentro de cada pestaña, guarda respaldo, no toca los demás nodos y se puede correr más de una vez.
 
 ---
 
