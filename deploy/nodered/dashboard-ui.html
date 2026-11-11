@@ -1,0 +1,314 @@
+<style>
+.gw{--card-bg:rgba(14,17,26,.85);--card-border:rgba(255,255,255,.08);--card-glow:0 20px 45px rgba(0,0,0,.85);--or:#ff6b00;--am:#ea580c;--glow:rgba(255,107,0,.38);--gr:#10b981;--rd:#ef4444;--cy:#38bdf8;--tx:#fff;--mu:#94a3b8;--dim:#475569;
+  color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;width:100%;
+  background:#050608;background-image:radial-gradient(circle at 50% -12%,rgba(255,107,0,.24) 0%,transparent 60%),radial-gradient(circle at 85% 90%,rgba(56,189,248,.05) 0%,transparent 50%)}
+.gw,.gw *{box-sizing:border-box}
+.gw svg path{fill:inherit!important}
+.gw-nav{height:74px;background:rgba(10,12,18,.9);backdrop-filter:blur(24px);border-bottom:1px solid var(--card-border);padding:0 36px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.gw-brand{display:flex;align-items:center;gap:14px}
+.gw-fox{width:46px;height:46px;background:linear-gradient(135deg,#ff6b00,#ea580c);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px var(--glow)}
+.gw-fox svg{width:30px;height:30px;fill:#fff!important}
+.gw-title{font-size:1.25rem;font-weight:800;letter-spacing:.5px}
+.gw-sub{font-size:.72rem;color:var(--or);font-family:monospace;font-weight:700;letter-spacing:1px}
+.gw-user{display:flex;align-items:center;gap:20px;font-size:.85rem;color:var(--mu)}
+.gw-user strong{color:var(--or);font-family:monospace}
+.gw-wifi{display:flex;align-items:center;gap:10px;background:#0d121c;border:1px solid var(--card-border);padding:6px 16px;border-radius:20px;font:700 .8rem monospace;color:var(--mu)}
+.gw-wifi svg{width:18px;height:18px;fill:#475569!important}
+.gw-wifi.online{border-color:rgba(16,185,129,.4);color:var(--gr)}
+.gw-wifi.online svg{fill:var(--gr)!important;filter:drop-shadow(0 0 6px var(--gr))}
+.gw-wifi.offline{border-color:rgba(239,68,68,.4);color:var(--rd)}
+.gw-wifi.offline svg{fill:var(--rd)!important}
+.gw-main{padding:32px;display:flex;flex-direction:column;gap:28px;max-width:1650px;margin:0 auto}
+.gw-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:start}
+.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media (max-width:1100px){.c4,.c8{grid-column:span 12}}
+.gw-card{background:var(--card-bg);backdrop-filter:blur(20px);border:1px solid var(--card-border);border-radius:20px;padding:26px;box-shadow:var(--card-glow);display:flex;flex-direction:column;transition:border-color .3s}
+.gw-card:hover{border-color:rgba(255,107,0,.35)}
+.gw-ch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.gw-ch h2{font-size:.85rem;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--mu)!important;margin:0;background:none!important;padding:0!important;line-height:1.3}
+.gw-pin{background:rgba(255,107,0,.12);border:1px solid rgba(255,107,0,.3);color:var(--or);padding:4px 12px;border-radius:8px;font:700 .75rem monospace;white-space:nowrap}
+.gw-topic{text-align:center;font:.72rem monospace;color:var(--mu);margin-top:10px}
+.gw-dial{position:relative;width:220px;height:220px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+.gw-dial svg{width:100%;height:100%;transform:rotate(135deg)}
+.gw-track{fill:none;stroke:#1e293b;stroke-width:14;stroke-linecap:round}
+.gw-ticks{fill:none;stroke:rgba(255,255,255,.15);stroke-width:2;stroke-dasharray:2 12}
+.gw-prog{fill:none;stroke:url(#gwGrad);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .4s cubic-bezier(.4,0,.2,1)}
+.gw-needle{position:absolute;width:4px;height:76px;background:linear-gradient(to top,transparent 15%,#ff6b00 100%);bottom:50%;left:calc(50% - 2px);transform-origin:bottom center;transition:transform .4s cubic-bezier(.4,0,.2,1);z-index:5}
+.gw-cap{position:absolute;width:24px;height:24px;background:#1e293b;border:3px solid #ff6b00;border-radius:50%;z-index:6;box-shadow:0 0 14px var(--glow)}
+.gw-val{font-size:2.8rem;font-weight:900;line-height:1;font-family:monospace;color:#fff;text-align:center;margin-top:8px}
+.gw-volt{font:700 .85rem monospace;color:var(--or);margin-top:4px;text-align:center}
+.gw-mq-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:15px 0}
+.gw-mq{width:125px;height:125px;border-radius:50%;background:radial-gradient(circle,#182030 0%,#0a0d16 100%);border:3px solid var(--card-border);display:flex;align-items:center;justify-content:center;position:relative;transition:all .4s;margin-bottom:12px}
+.gw-mq.active{border-color:var(--or);box-shadow:0 0 45px var(--glow)}
+.gw-mesh{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#334155 18%,transparent 19%) 0 0/8px 8px,radial-gradient(circle,#1e293b 18%,transparent 19%) 4px 4px/8px 8px;border:2px solid #475569;display:flex;align-items:center;justify-content:center}
+.gw-mesh svg{width:44px;height:44px;fill:#64748b!important;transition:all .3s}
+.gw-mq.active .gw-mesh svg{fill:var(--or)!important;filter:drop-shadow(0 0 12px var(--or));transform:scale(1.12)}
+.gw-mq-led{width:8px;height:8px;border-radius:50%;position:absolute;bottom:10px;right:28px;background:#334155}
+.gw-mq.active .gw-mq-led{background:var(--or);box-shadow:0 0 10px var(--or)}
+.gw-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gw-chip{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#0f1422;border:1px solid var(--card-border);font:.8rem monospace;transition:all .25s}
+.gw-dot{width:12px;height:12px;border-radius:50%;background:#334155;flex-shrink:0;transition:all .25s}
+.gw-chip b{font-weight:800;color:#fff}
+.gw-chip small{color:var(--dim);font-size:.7rem}
+.gw-chip .st{margin-left:auto;font-weight:800;color:var(--mu)}
+.gw-chip.on{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08)}
+.gw-chip.on .gw-dot{background:var(--gr);box-shadow:0 0 10px var(--gr)}
+.gw-chip.on .st{color:var(--gr)}
+.gw-count{text-align:center;font:.78rem monospace;color:var(--mu);margin:16px 0 12px}
+.gw-count b{color:var(--gr)}
+.gw-toggle{width:100%;padding:11px;border-radius:12px;cursor:pointer;font-weight:800;font-size:.85rem;letter-spacing:.5px;background:rgba(255,107,0,.1);color:var(--or);border:1px dashed rgba(255,107,0,.45)}
+.gw-toggle:hover{background:rgba(255,107,0,.18);border-style:solid}
+.gw-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.gw-ctrl{background:#0b0f19;border:1px solid var(--card-border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.gw-ctrl-h{display:flex;align-items:center;gap:10px}
+.gw-ctrl-h b{display:block;font-size:.88rem}
+.gw-ctrl-h small{display:block;font:.66rem monospace;color:var(--mu)}
+.gw-bulb{width:38px;height:38px;border-radius:50%;border:2px solid var(--card-border);background:#0e121b;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .3s}
+.gw-bulb svg{width:20px;height:20px;fill:var(--dim)!important}
+.gw-bulb.active{border-color:var(--gr);background:rgba(16,185,129,.15);box-shadow:0 0 18px rgba(16,185,129,.5)}
+.gw-bulb.active svg{fill:var(--gr)!important}
+.gw-confirm{font:.66rem monospace;color:var(--mu);min-height:1em}
+.gw-btn{width:100%;padding:9px;border-radius:9px;font-size:.78rem;font-weight:800;border:none;cursor:pointer;letter-spacing:.8px;color:#fff;transition:all .25s}
+.gw-btn.on{background:linear-gradient(135deg,#ff6b00,#ea580c);box-shadow:0 4px 25px var(--glow)}
+.gw-btn.off{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 4px 25px rgba(239,68,68,.4)}
+.gw-btn:hover{transform:translateY(-2px)}
+.gw-all{grid-column:span 2;display:flex;gap:10px}
+.gw-all button{flex:1;padding:9px;border-radius:9px;cursor:pointer;font-weight:700;font-size:.78rem;background:rgba(255,255,255,.04);color:var(--mu);border:1px solid var(--card-border)}
+.gw-all button:hover{border-color:var(--or);color:#fff}
+.gw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.92rem;color:#e2e8f0}
+.gw-row:last-child{border-bottom:0}
+.gw-row span:last-child{font:700 .88rem monospace;color:var(--or);text-align:right}
+.gw-twin{display:grid;grid-template-columns:1fr auto 1fr;gap:22px;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--card-border);border-radius:16px;padding:28px 22px}
+.gw-nodes{display:flex;flex-direction:column;gap:12px}
+.gw-node{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f1422;border:1px solid var(--card-border);border-radius:10px;padding:10px 14px;font-size:.8rem;color:var(--mu)}
+.gw-tag{padding:2px 8px;border-radius:5px;font:700 .72rem monospace;background:rgba(255,255,255,.05);color:var(--mu)}
+.gw-tag.cy{background:rgba(56,189,248,.15);color:var(--cy)}
+.gw-tag.or{background:rgba(255,107,0,.15);color:var(--or)}
+.gw-tag.gr{background:rgba(16,185,129,.15);color:var(--gr)}
+.gw-pcb{width:190px;height:270px;background:#0b0f19;border:2px solid #1e293b;border-radius:12px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:26px 14px 12px}
+.gw-usb{position:absolute;top:-12px;width:46px;height:18px;background:#475569;border-radius:3px}
+.gw-ant{width:140px;height:16px;background:repeating-linear-gradient(90deg,#475569 0 4px,transparent 4px 7px)}
+.gw-shield{width:126px;height:126px;background:linear-gradient(145deg,#1e293b,#0f172a);border:1px solid #334155;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.gw-shield b{font:800 .85rem monospace;letter-spacing:1px}
+.gw-shield small{font:700 .6rem monospace;color:var(--or)}
+.gw-pins{position:absolute;top:56px;display:flex;flex-direction:column;gap:8px}
+.gw-pins.l{left:8px}.gw-pins.r{right:8px}
+.gw-p{width:7px;height:7px;border-radius:50%;background:#334155}
+.gw-p.cy{background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.gw-p.or{background:var(--or);box-shadow:0 0 8px var(--or)}
+.gw-p.gr{background:var(--gr);box-shadow:0 0 8px var(--gr)}
+.gw-pcb-ft{width:100%;display:flex;justify-content:space-between;font:.62rem monospace;color:var(--mu)}
+@media (max-width:760px){.gw-nav{padding:0 16px}.gw-main{padding:16px}.gw-twin{grid-template-columns:1fr}.gw-pcb{margin:0 auto}.gw-user .gw-who{display:none}}
+
+.gw-spark{margin-top:14px}
+.gw-spark svg{width:100%;height:64px;display:block;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05)}
+.gw-spark .l{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.gw-spark .l.pot{stroke:#38bdf8}.gw-spark .a.pot{fill:rgba(56,189,248,.12)}
+.gw-spark .l.humo{stroke:#ff6b00}.gw-spark .a.humo{fill:rgba(255,107,0,.12)}
+.gw-spark .u{stroke:#ef4444;stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;opacity:.8}
+.gw-spark-meta{display:flex;justify-content:space-between;margin-top:6px;font:.68rem monospace;color:var(--mu)}
+.gw-alarm-label{display:none;margin-top:10px;padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:1px;color:#fecaca;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5)}
+.gw-card.alarma{border-color:rgba(239,68,68,.75);animation:gw-alarma 1.2s ease-in-out infinite}
+.gw-card.alarma .gw-alarm-label{display:inline-block}
+.gw-card.alarma .gw-val{color:#ef4444!important}
+@keyframes gw-alarma{50%{box-shadow:0 0 0 1px rgba(239,68,68,.6),0 0 45px rgba(239,68,68,.45)}}
+.gw-alarm-ctrl{margin-top:12px;font-size:.78rem;color:var(--mu)}
+.gw-alarm-ctrl input{width:76px;margin-left:6px;padding:5px 8px;border-radius:8px;font:.8rem monospace;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.12);outline:none}
+.gw-ssid{margin-top:8px;display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 9px;border-radius:999px;font:700 .6rem monospace;background:rgba(9,9,11,.85);color:#71717a;border:1px solid rgba(255,255,255,.08)}
+.gw-ssid span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gw-ssid.on{color:#34d399;border-color:rgba(16,185,129,.5);box-shadow:0 0 12px rgba(16,185,129,.4)}
+.gw-bars{display:inline-flex;align-items:flex-end;gap:2px;height:11px;vertical-align:-1px}
+.gw-bars i{width:3px;border-radius:1px;background:rgba(161,161,170,.35)}
+.gw-bars i:nth-child(1){height:25%}.gw-bars i:nth-child(2){height:50%}.gw-bars i:nth-child(3){height:75%}.gw-bars i:nth-child(4){height:100%}
+.gw-bars.n1 i:nth-child(-n+1),.gw-bars.n2 i:nth-child(-n+2),.gw-bars.n3 i:nth-child(-n+3),.gw-bars.n4 i:nth-child(-n+4){background:#10b981}
+.gw-bars.n1 i:nth-child(1){background:#ef4444}.gw-bars.n2 i:nth-child(-n+2){background:#f59e0b}
+.gw-ssid:not(.on) .gw-bars{display:none}
+</style>
+<div class="gw">
+  <header class="gw-nav">
+    <div class="gw-brand">
+      <div class="gw-fox"><svg viewBox="0 0 24 24"><path d="M12 2L4 9v11a1 1 0 001 1h14a1 1 0 001-1V9l-8-7zm0 3.8L17.5 10H15a3 3 0 00-6 0H6.5L12 5.8zM8 13a1 1 0 100 2 1 1 0 000-2zm8 0a1 1 0 100 2 1 1 0 000-2z"/></svg></div>
+      <div><div class="gw-title">GoWayki Cloud</div><div class="gw-sub">NODE-RED DASHBOARD · HTTPS</div></div>
+    </div>
+    <div class="gw-user">
+      <div class="gw-wifi" ng-class="s.esp==='ONLINE' ? 'online' : 'offline'">
+        <svg viewBox="0 0 24 24"><path d="M12 3C7.95 3 4.21 4.64 1.44 7.31L3 8.87C5.35 6.51 8.5 5 12 5c3.5 0 6.65 1.51 9 3.87l1.56-1.56C19.79 4.64 16.050 3 12 3zm0 4c-2.97 0-5.66 1.23-7.6 3.2L5.96 11.7C7.5 10.15 9.63 9 12 9c2.37 0 4.5 1.15 6.04 2.7l1.56-1.5C17.66 8.23 14.97 7 12 7zm0 4c-1.9 0-3.62.79-4.85 2.06L8.71 14.6C9.55 13.75 10.71 13 12 13c1.29 0 2.45.75 3.290 1.6l1.56-1.54C15.62 11.79 13.9 11 12 11zm0 4c-.75 0-1.42.31-1.9.8l1.9 1.9 1.9-1.9c-.48-.49-1.15-.8-1.9-.8z"/></svg>
+        <span>{{s.esp}}</span>
+      </div>
+      <div class="gw-who">Usuario: <strong>__USUARIO__</strong></div>
+    </div>
+  </header>
+  <main class="gw-main">
+    <div class="gw-grid">
+      <div class="gw-card c4">
+        <div class="gw-ch"><h2>Potenciómetro Analógico</h2><span class="gw-pin">ADC GPIO 34</span></div>
+        <div class="gw-dial">
+          <svg viewBox="0 0 180 180">
+            <defs><linearGradient id="gwGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ff6b00"></stop><stop offset="100%" stop-color="#38bdf8"></stop></linearGradient></defs>
+            <circle class="gw-track" cx="90" cy="90" r="80" stroke-dasharray="377 502"></circle>
+            <circle class="gw-ticks" cx="90" cy="90" r="70"></circle>
+            <circle class="gw-prog" cx="90" cy="90" r="80" stroke-dasharray="377 502" ng-style="{'stroke-dashoffset': 377 - s.pot * 3.77}"></circle>
+          </svg>
+          <div class="gw-needle" ng-style="{transform: 'rotate(' + (-135 + s.pot * 2.7) + 'deg)'}"></div>
+          <div class="gw-cap"></div>
+        </div>
+        <div class="gw-val">{{s.pot}}%</div>
+        <div class="gw-volt">{{(s.pot * 3.3 / 100).toFixed(2)}} V</div>
+        <div class="gw-spark">
+          <svg viewBox="0 0 300 64" preserveAspectRatio="none"><path class="a pot" ng-attr-d="{{g.potA}}"></path><path class="l pot" ng-attr-d="{{g.potL}}"></path></svg>
+          <div class="gw-spark-meta"><span>Últimos 5 min</span><span>{{g.potR}}</span></div>
+        </div>
+        <div class="gw-topic">Tópico: casa/potenciometro</div>
+      </div>
+      <div class="gw-card c4" ng-class="{alarma: s.humo > cfg.umbral}">
+        <div class="gw-ch"><h2>Sensor de Humo (MQ-2)</h2><span class="gw-pin">ADC GPIO 35</span></div>
+        <div class="gw-mq-wrap">
+          <div class="gw-mq" ng-class="{active: s.humo > cfg.umbral}">
+            <div class="gw-mesh"><svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg></div>
+            <div class="gw-mq-led"></div>
+          </div>
+          <div class="gw-val" style="color:#ff6b00">{{s.humo}}</div>
+          <div style="font:.85rem monospace;color:#94a3b8;margin-top:6px">Nivel RAW ADC (0-4095)</div>
+          <div class="gw-alarm-label">⚠ NIVEL DE GAS ALTO</div>
+        </div>
+        <div class="gw-spark">
+          <svg viewBox="0 0 300 64" preserveAspectRatio="none"><path class="a humo" ng-attr-d="{{g.humoA}}"></path><path class="l humo" ng-attr-d="{{g.humoL}}"></path><line class="u" x1="0" x2="300" ng-attr-y1="{{g.umbralY}}" ng-attr-y2="{{g.umbralY}}"></line></svg>
+          <div class="gw-spark-meta"><span>Últimos 5 min</span><span>{{g.humoR}}</span></div>
+        </div>
+        <div class="gw-alarm-ctrl">
+          <label>Alarma sobre <input type="number" min="50" max="4095" step="50" ng-model="cfg.umbral" ng-change="guardarUmbral()"></label>
+        </div>
+        <div class="gw-topic">Tópico: casa/humo</div>
+      </div>
+      <div class="gw-card c4">
+        <div class="gw-ch"><h2>Actuadores LED</h2><span class="gw-pin">5 SALIDAS</span></div>
+        <div class="gw-chips">
+          <div class="gw-chip" ng-repeat="l in leds" ng-class="{on: s.leds[l.n]==='ON'}">
+            <span class="gw-dot"></span><b>LED {{l.n}}</b><small>D{{l.g}}</small><span class="st">{{s.leds[l.n]}}</span>
+          </div>
+        </div>
+        <div class="gw-count"><b>{{onCount()}}</b> de 5 encendidos</div>
+        <button type="button" class="gw-toggle" ng-click="open = !open">{{open ? 'Ocultar controles ▲' : 'Mostrar controles ▼'}}</button>
+        <div class="gw-panel" ng-show="open">
+          <div class="gw-ctrl" ng-repeat="l in leds">
+            <div class="gw-ctrl-h">
+              <div class="gw-bulb" ng-class="{active: s.leds[l.n]==='ON'}"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/></svg></div>
+              <div><b>LED {{l.n}}</b><small>GPIO {{l.g}} · {{l.t}}</small></div>
+            </div>
+            <div class="gw-confirm">{{pend[l.n] ? 'Orden enviada, esperando ESP32…' : 'Confirmado por el ESP32'}}</div>
+            <button type="button" class="gw-btn" ng-class="s.leds[l.n]==='ON' ? 'off' : 'on'" ng-click="set(l, s.leds[l.n]==='ON' ? 'OFF' : 'ON')">{{s.leds[l.n]==='ON' ? 'APAGAR' : 'ENCENDER'}}</button>
+          </div>
+          <div class="gw-all">
+            <button type="button" ng-click="all('ON')">Encender todos</button>
+            <button type="button" ng-click="all('OFF')">Apagar todos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gw-grid">
+      <div class="gw-card c8">
+        <div class="gw-ch"><h2>Digital Twin — Esquemático ESP32 DevKit V1</h2><span class="gw-pin">MQTTS Puerto 8883</span></div>
+        <div class="gw-twin">
+          <div class="gw-nodes">
+            <div class="gw-node">GPIO 34 (POT): <span class="gw-tag cy">D34 ADC</span></div>
+            <div class="gw-node">GPIO 35 (MQ-2): <span class="gw-tag or">D35 ADC</span></div>
+            <div class="gw-node">5.0V Alimentación: <span class="gw-tag">VIN</span></div>
+          </div>
+          <div class="gw-pcb">
+            <div class="gw-usb"></div>
+            <div class="gw-ant"></div>
+            <div class="gw-shield"><b>ESP32-WROOM-32</b><small>2.4 GHz · MQTTS</small>
+              <div class="gw-ssid" ng-class="{on: s.esp==='ONLINE'}"><span class="gw-bars n{{s.esp==='ONLINE' ? nivel() : 0}}"><i></i><i></i><i></i><i></i></span><span>{{s.esp==='ONLINE' ? (s.wifi && s.wifi!=='—' ? s.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi'}}</span></div>
+            </div>
+            <div class="gw-pins l"><div class="gw-p"></div><div class="gw-p"></div><div class="gw-p cy"></div><div class="gw-p or"></div><div class="gw-p"></div><div class="gw-p"></div></div>
+            <div class="gw-pins r"><div class="gw-p" ng-repeat="l in leds" ng-class="{gr: s.leds[l.n]==='ON'}"></div><div class="gw-p"></div></div>
+            <div class="gw-pcb-ft"><span>3V3 / VIN</span><span>GND</span></div>
+          </div>
+          <div class="gw-nodes">
+            <div class="gw-node">LEDs: <span><span class="gw-tag" ng-repeat="l in leds" ng-class="{gr: s.leds[l.n]==='ON'}" style="margin-left:4px">D{{l.g}}</span></span></div>
+            <div class="gw-node">Línea Referencia: <span class="gw-tag gr">3V3</span></div>
+            <div class="gw-node">Masa Común: <span class="gw-tag">GND</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="gw-card c4">
+        <div class="gw-ch"><h2>Parámetros de Servidor Cloud</h2></div>
+        <div class="gw-row"><span>Bróker:</span><span>172-214-154-175.sslip.io:8883</span></div>
+        <div class="gw-row"><span>Cifrado bróker:</span><span>MQTTS (TLS)</span></div>
+        <div class="gw-row"><span>Dashboard:</span><span>/ui/ · HTTPS</span></div>
+        <div class="gw-row"><span>Acceso:</span><span>NGINX Basic Auth</span></div>
+        <div class="gw-row"><span>Usuario Mosquitto:</span><span>__USUARIO__</span></div>
+        <div class="gw-row"><span>Firmware ESP32:</span><span>{{s.version}}</span></div>
+        <div class="gw-row"><span>Red Wi-Fi del ESP32:</span><span><span class="gw-bars n{{s.esp==='ONLINE' ? nivel() : 0}}"><i></i><i></i><i></i><i></i></span> {{s.esp==='ONLINE' && s.rssi != null ? s.rssi + ' dBm' : '—'}}</span></div>
+        <div class="gw-row"><span>IP del ESP32:</span><span>{{s.ip || '—'}}</span></div>
+        <div class="gw-row"><span>Alumno Registrado:</span><span style="color:#38bdf8">{{s.alumno}}</span></div>
+        <div class="gw-row"><span>Último Timestamp:</span><span>{{s.ts}}</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+(function (scope) {
+  scope.leds = [{n: 1, g: 23, t: 'casa/led'}, {n: 2, g: 22, t: 'casa/led2'}, {n: 3, g: 21, t: 'casa/led3'}, {n: 4, g: 19, t: 'casa/led4'}, {n: 5, g: 18, t: 'casa/led5'}];
+  scope.s = {pot: 0, humo: 0, esp: 'Sin datos', alumno: '—', version: '—', ts: 'Sin datos', leds: {1: 'OFF', 2: 'OFF', 3: 'OFF', 4: 'OFF', 5: 'OFF'}, wifi: '—', rssi: null, ip: '—'};
+  scope.open = false;
+  scope.pend = {};
+  scope.onCount = function () { var c = 0; for (var k in scope.s.leds) if (scope.s.leds[k] === 'ON') c++; return c; };
+  scope.set = function (l, v) { scope.pend[l.n] = v; scope.send({topic: l.t, payload: v}); };
+  scope.all = function (v) { scope.leds.forEach(function (l) { scope.set(l, v); }); };
+  // Alarma de gas: umbral guardado en este navegador
+  var umbral = 300;
+  try { umbral = Number(localStorage.getItem('gwUiUmbral')) || 300; } catch (e) {}
+  scope.cfg = {umbral: Math.max(50, Math.min(4095, umbral))};
+  scope.guardarUmbral = function () {
+    var v = Math.round(Number(scope.cfg.umbral));
+    if (!isFinite(v) || v < 50) return;
+    scope.cfg.umbral = Math.min(4095, v);
+    try { localStorage.setItem('gwUiUmbral', scope.cfg.umbral); } catch (e) {}
+    dibujar();
+  };
+  // Señal Wi-Fi: 0 a 4 barras
+  scope.nivel = function () {
+    var r = scope.s.rssi;
+    if (r == null) return 0;
+    return r > -55 ? 4 : r > -67 ? 3 : r > -75 ? 2 : r > -85 ? 1 : 0;
+  };
+  // Gráficos de los últimos 5 minutos
+  var VENTANA = 5 * 60 * 1000, hist = {pot: [], humo: []};
+  scope.g = {potL: '', potA: '', potR: '—', humoL: '', humoA: '', humoR: '—', umbralY: 0};
+  function serie(datos, max) {
+    var W = 300, H = 64, p = 4, ahora = Date.now();
+    if (!datos.length) return {l: '', a: '', r: '—'};
+    var x = function (t) { return (W - ((ahora - t) / VENTANA) * W).toFixed(1); };
+    var y = function (v) { return (H - p - (Math.max(0, Math.min(max, v)) / max) * (H - p * 2)).toFixed(1); };
+    var d = '', mn = Infinity, mx = -Infinity;
+    datos.forEach(function (pt, i) { d += (i ? ' L' : 'M') + x(pt.t) + ' ' + y(pt.v); mn = Math.min(mn, pt.v); mx = Math.max(mx, pt.v); });
+    d += ' L' + W + ' ' + y(datos[datos.length - 1].v);
+    return {l: d, a: d + ' L' + W + ' ' + H + ' L' + x(datos[0].t) + ' ' + H + ' Z', r: 'mín ' + mn + ' · máx ' + mx};
+  }
+  function dibujar() {
+    var a = serie(hist.pot, 100), b = serie(hist.humo, 4095);
+    scope.g.potL = a.l; scope.g.potA = a.a; scope.g.potR = a.r === '—' ? '—' : a.r.replace(/(\d+)/g, '$1%');
+    scope.g.humoL = b.l; scope.g.humoA = b.a; scope.g.humoR = b.r;
+    scope.g.umbralY = (64 - 4 - (Math.min(4095, scope.cfg.umbral) / 4095) * 56).toFixed(1);
+  }
+  function registrar(d) {
+    var t = Date.now();
+    [['pot', d.pot], ['humo', d.humo]].forEach(function (par) {
+      var arr = hist[par[0]], ult = arr[arr.length - 1];
+      if (!ult || ult.v !== par[1] || t - ult.t > 2000) arr.push({t: t, v: Number(par[1]) || 0});
+      while (arr.length && arr[0].t < t - VENTANA) arr.shift();
+    });
+    dibujar();
+  }
+  var reloj = setInterval(function () { scope.$apply(dibujar); }, 5000);
+  scope.$on('$destroy', function () { clearInterval(reloj); });
+  scope.$watch('msg', function (m) {
+    if (!m || m.topic !== 'estado' || !m.payload || typeof m.payload !== 'object') return;
+    scope.s = m.payload;
+    if (!scope.s.leds[5]) scope.s.leds[5] = 'OFF';
+    registrar(scope.s);
+    for (var k in scope.pend) if (scope.s.leds[k] === scope.pend[k]) delete scope.pend[k];
+  });
+})(scope);
+</script>
