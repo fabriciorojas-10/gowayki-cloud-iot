@@ -1,5 +1,6 @@
 // Actualiza el dashboard GoWayki de /ui/ (node-red-dashboard) de los 5 integrantes:
-// 5 LEDs, gráficos de 5 minutos, alarma de gas con umbral y señal Wi-Fi / IP del ESP32.
+// 5 LEDs con brillo, escenas (pares, impares, ambiente, secuencia, perilla, fiesta),
+// gráficos de 5 minutos, alarma de gas (en el panel y en el ESP32) y señal Wi-Fi / IP del ESP32.
 // Solo reemplaza 3 nodos por integrante (gw_<usuario>_panel, _estado y _guard);
 // no toca los demás flujos. Guarda un respaldo antes de desplegar.
 //
@@ -13,12 +14,17 @@ const USUARIOS = ['sebastian', 'sharon', 'nicolas', 'leonardo', 'avril'];
 const PLANTILLA = fs.readFileSync(path.join(__dirname, 'dashboard-ui.html'), 'utf8');
 
 // Junta en un solo objeto lo que publica el ESP32 y lo envía al template
-const FUNC_ESTADO = `const VACIO = { pot: 0, humo: 0, esp: '—', alumno: '—', version: '—', ts: 'Sin datos', wifi: '—', rssi: null, ip: '—', leds: {} };
+const FUNC_ESTADO = `const VACIO = { pot: 0, humo: 0, esp: '—', alumno: '—', version: '—', ts: 'Sin datos', wifi: '—', rssi: null, ip: '—',
+    leds: {}, brillo: {}, brilloOk: {}, escena: 'off', perilla: 'off', gasAuto: { on: false, umbral: null }, gasAlarma: 'OFF' };
 const s = Object.assign({}, VACIO, context.get('s') || {});
 s.leds = Object.assign({ 1: 'OFF', 2: 'OFF', 3: 'OFF', 4: 'OFF', 5: 'OFF' }, s.leds);
+s.brillo = Object.assign({}, s.brillo);
+s.brilloOk = Object.assign({}, s.brilloOk);
 const t = msg.topic;
 const v = String(msg.payload).trim();
 const led = /^casa\\/led([2345])?\\/estado$/.exec(t);
+const brillo = /^casa\\/led([2345])?\\/brillo(\\/estado)?$/.exec(t);
+const gas = /^on:(\\d{2,4})$/.exec(v);
 if (t === 'casa/potenciometro') {
     const n = Number(v); if (!Number.isFinite(n)) return null;
     s.pot = Math.max(0, Math.min(100, Math.round(n)));
@@ -41,6 +47,18 @@ if (t === 'casa/potenciometro') {
 } else if (led) {
     const st = v.toUpperCase(); if (st !== 'ON' && st !== 'OFF') return null;
     s.leds[led[1] || '1'] = st;
+} else if (brillo) {
+    const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 100) return null;
+    s.brillo[brillo[1] || '1'] = n;
+    s.brilloOk[brillo[1] || '1'] = !!brillo[2];
+} else if (t === 'casa/escena/estado') {
+    s.escena = v === 'fiesta' ? 'fiesta' : 'off';
+} else if (t === 'casa/perilla/estado') {
+    s.perilla = v === 'on' ? 'on' : 'off';
+} else if (t === 'casa/gas/auto/estado') {
+    s.gasAuto = gas ? { on: true, umbral: Number(gas[1]) } : { on: false, umbral: s.gasAuto.umbral };
+} else if (t === 'casa/gas/alarma') {
+    s.gasAlarma = v === 'ON' ? 'ON' : 'OFF';
 } else {
     return null;
 }
@@ -49,11 +67,20 @@ context.set('s', s);
 node.status({ fill: 'green', shape: 'dot', text: t + ' = ' + v.slice(0, 12) });
 return { topic: 'estado', payload: JSON.parse(JSON.stringify(s)) };`;
 
-// Solo deja pasar órdenes ON/OFF de los 5 LEDs
-const FUNC_GUARD = `// Solo deja pasar órdenes válidas de los 5 LEDs
-if (!/^casa\\/led[2345]?$/.test(msg.topic)) return null;
-if (msg.payload !== 'ON' && msg.payload !== 'OFF') return null;
-return { topic: msg.topic, payload: msg.payload, qos: 1, retain: true };`;
+// Solo deja pasar órdenes válidas hacia el ESP32
+const FUNC_GUARD = `// Solo deja pasar órdenes válidas hacia el ESP32
+const t = String(msg.topic || '');
+const v = String(msg.payload);
+const orden = (retener) => ({ topic: t, payload: v, qos: 1, retain: retener });
+if (/^casa\\/led[2345]?$/.test(t)) return v === 'ON' || v === 'OFF' ? orden(true) : null;
+if (/^casa\\/led[2345]?\\/brillo$/.test(t)) return /^\\d{1,3}$/.test(v) && Number(v) <= 100 ? orden(true) : null;
+if (t === 'casa/escena') return v === 'fiesta' || v === 'off' ? orden(false) : null;
+if (t === 'casa/perilla') return v === 'on' || v === 'off' ? orden(false) : null;
+if (t === 'casa/gas/auto') {
+    const m = /^on:(\\d{2,4})$/.exec(v);
+    return v === 'off' || (m && Number(m[1]) >= 50 && Number(m[1]) <= 4095) ? orden(false) : null;
+}
+return null;`;
 
 function preguntar(texto, oculto) {
   return new Promise((ok) => {

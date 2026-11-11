@@ -123,6 +123,35 @@
 .gw-bars.n1 i:nth-child(-n+1),.gw-bars.n2 i:nth-child(-n+2),.gw-bars.n3 i:nth-child(-n+3),.gw-bars.n4 i:nth-child(-n+4){background:#10b981}
 .gw-bars.n1 i:nth-child(1){background:#ef4444}.gw-bars.n2 i:nth-child(-n+2){background:#f59e0b}
 .gw-ssid:not(.on) .gw-bars{display:none}
+
+.gw-pct{color:var(--mu)!important}
+.gw-brillo{display:flex;align-items:center;gap:8px;margin-top:2px}
+.gw-brillo span{color:#fbbf24}
+.gw-brillo input{flex:1;min-width:0;accent-color:#ff6b00}
+.gw-brillo b{min-width:36px;text-align:right;font:700 .72rem monospace;color:#fbbf24}
+.gw-brillo b.pend{color:var(--mu)}
+.gw-brillo.perilla input{accent-color:#f59e0b;opacity:.75}
+.gw-panel .gw-ctrl{min-width:0}
+.gw-escenas{grid-column:span 2;margin-top:4px;padding-top:12px;border-top:1px solid var(--card-border)}
+.gw-escenas-t{font-size:.72rem;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu);margin-bottom:8px}
+.gw-escenas-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gw-escenas-g button{padding:9px;border-radius:10px;cursor:pointer;font-weight:700;font-size:.78rem;background:rgba(255,107,0,.06);color:#fdba74;border:1px solid rgba(255,107,0,.25)}
+.gw-escenas-g button:hover{background:rgba(255,107,0,.14);border-color:#ff6b00;color:#fff}
+.gw-escenas-g .ancho{grid-column:span 2}
+.gw-escenas-g .perilla{color:#fde68a;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.07)}
+.gw-escenas-g .perilla.activa{color:#18181b;background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:transparent}
+.gw-escenas-g .fiesta{color:#fff;border-color:rgba(167,139,250,.45);background:linear-gradient(90deg,rgba(255,107,0,.18),rgba(167,139,250,.18),rgba(56,189,248,.18))}
+.gw-escenas-g .fiesta.activa{background:linear-gradient(90deg,#ff6b00,#a78bfa,#38bdf8,#ff6b00);background-size:300% 100%;animation:gw-fiesta 3s linear infinite}
+@keyframes gw-fiesta{to{background-position:300% 0}}
+.gw-gasauto{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--card-border)}
+.gw-gasauto b{display:block;font-size:.82rem}
+.gw-gasauto small{display:block;font-size:.7rem;color:var(--mu);margin-top:2px;line-height:1.35}
+.gw-gasauto.alarma{border-color:rgba(239,68,68,.7);background:rgba(239,68,68,.1)}
+.gw-gasauto.alarma small{color:#fca5a5;font-weight:700}
+.gw-switch{position:relative;width:44px;height:24px;flex-shrink:0;border-radius:999px;cursor:pointer;border:1px solid var(--card-border);background:rgba(255,255,255,.08);padding:0}
+.gw-switch span{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#a1a1aa;transition:all .2s}
+.gw-switch.on{background:linear-gradient(135deg,#ef4444,#ff6b00);border-color:transparent}
+.gw-switch.on span{left:22px;background:#fff}
 </style>
 <div class="gw">
   <header class="gw-nav">
@@ -178,13 +207,18 @@
         <div class="gw-alarm-ctrl">
           <label>Alarma sobre <input type="number" min="50" max="4095" step="50" ng-model="cfg.umbral" ng-change="guardarUmbral()"></label>
         </div>
+        <div class="gw-gasauto" ng-class="{alarma: s.gasAlarma==='ON'}">
+          <div><b>🤖 Alarma en el ESP32</b>
+            <small>{{s.gasAlarma==='ON' ? '🚨 Gas detectado: el LED 1 está parpadeando' : (s.gasAuto.on ? 'Activa · umbral ' + s.gasAuto.umbral + ' guardado en el ESP32 (funciona sin Internet)' : 'LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet')}}</small></div>
+          <button type="button" class="gw-switch" ng-class="{on: s.gasAuto.on}" ng-click="gasAuto()" aria-label="Alarma automática en el ESP32"><span></span></button>
+        </div>
         <div class="gw-topic">Tópico: casa/humo</div>
       </div>
       <div class="gw-card c4">
         <div class="gw-ch"><h2>Actuadores LED</h2><span class="gw-pin">5 SALIDAS</span></div>
         <div class="gw-chips">
           <div class="gw-chip" ng-repeat="l in leds" ng-class="{on: s.leds[l.n]==='ON'}">
-            <span class="gw-dot"></span><b>LED {{l.n}}</b><small>D{{l.g}}</small><span class="st">{{s.leds[l.n]}}</span>
+            <span class="gw-dot"></span><b>LED {{l.n}}</b><small>D{{l.g}}</small><small class="gw-pct">{{brilloDe(l.n)}}%</small><span class="st">{{s.leds[l.n]}}</span>
           </div>
         </div>
         <div class="gw-count"><b>{{onCount()}}</b> de 5 encendidos</div>
@@ -196,11 +230,27 @@
               <div><b>LED {{l.n}}</b><small>GPIO {{l.g}} · {{l.t}}</small></div>
             </div>
             <div class="gw-confirm">{{pend[l.n] ? 'Orden enviada, esperando ESP32…' : 'Confirmado por el ESP32'}}</div>
+            <div class="gw-brillo" ng-class="{perilla: s.perilla==='on'}">
+              <span>☀</span>
+              <input type="range" min="0" max="100" step="5" ng-model="br[l.n]" ng-model-options="{debounce: 250}" ng-change="brillo(l)" ng-disabled="s.perilla==='on'" aria-label="Brillo LED {{l.n}}">
+              <b ng-class="{pend: !s.brilloOk[l.n]}">{{brilloDe(l.n)}}%</b>
+            </div>
             <button type="button" class="gw-btn" ng-class="s.leds[l.n]==='ON' ? 'off' : 'on'" ng-click="set(l, s.leds[l.n]==='ON' ? 'OFF' : 'ON')">{{s.leds[l.n]==='ON' ? 'APAGAR' : 'ENCENDER'}}</button>
           </div>
           <div class="gw-all">
             <button type="button" ng-click="all('ON')">Encender todos</button>
             <button type="button" ng-click="all('OFF')">Apagar todos</button>
+          </div>
+          <div class="gw-escenas">
+            <div class="gw-escenas-t">Escenas</div>
+            <div class="gw-escenas-g">
+              <button type="button" ng-click="escena('pares')">Solo pares</button>
+              <button type="button" ng-click="escena('impares')">Solo impares</button>
+              <button type="button" ng-click="escena('ambiente')">Ambiente 30 %</button>
+              <button type="button" ng-click="escena('secuencia')">{{secuencia ? 'Detener' : 'Secuencia'}}</button>
+              <button type="button" class="ancho perilla" ng-class="{activa: s.perilla==='on'}" ng-click="perilla()">🎛️ {{s.perilla==='on' ? 'Perilla activa · gira el potenciómetro' : 'Perilla: el potenciómetro controla el brillo'}}</button>
+              <button type="button" class="ancho fiesta" ng-class="{activa: s.escena==='fiesta'}" ng-click="fiesta()">🎉 {{s.escena==='fiesta' ? 'Detener fiesta' : 'Fiesta'}}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -256,15 +306,60 @@
   scope.onCount = function () { var c = 0; for (var k in scope.s.leds) if (scope.s.leds[k] === 'ON') c++; return c; };
   scope.set = function (l, v) { scope.pend[l.n] = v; scope.send({topic: l.t, payload: v}); };
   scope.all = function (v) { scope.leds.forEach(function (l) { scope.set(l, v); }); };
+  // Brillo (PWM): el deslizador muestra el brillo confirmado salvo mientras se mueve
+  scope.br = {};
+  var tocado = {};
+  scope.brilloDe = function (n) {
+    if (scope.s.perilla === 'on') return scope.s.pot;
+    return scope.s.brillo && scope.s.brillo[n] != null ? scope.s.brillo[n] : 100;
+  };
+  scope.brillo = function (l) {
+    tocado[l.n] = Date.now();
+    scope.send({topic: l.t + '/brillo', payload: String(scope.br[l.n])});
+  };
+  function sincronizarBrillo() {
+    scope.leds.forEach(function (l) { if (!tocado[l.n] || Date.now() - tocado[l.n] > 1500) scope.br[l.n] = scope.brilloDe(l.n); });
+  }
+  // Escenas
+  scope.secuencia = null;
+  scope.escena = function (nombre) {
+    if (scope.secuencia) { clearTimeout(scope.secuencia); scope.secuencia = null; return; }
+    if (nombre === 'pares' || nombre === 'impares') {
+      scope.leds.forEach(function (l) { scope.set(l, (l.n % 2 === 0) === (nombre === 'pares') ? 'ON' : 'OFF'); });
+    } else if (nombre === 'ambiente') {
+      scope.leds.forEach(function (l) { scope.send({topic: l.t + '/brillo', payload: '30'}); scope.set(l, 'ON'); });
+    } else if (nombre === 'secuencia') {
+      var pasos = [];
+      scope.leds.forEach(function (l) { pasos.push([l, 'OFF', 0]); });
+      for (var v = 0; v < 2; v++) {
+        scope.leds.forEach(function (l) { pasos.push([l, 'ON', 450]); });
+        scope.leds.forEach(function (l) { pasos.push([l, 'OFF', 300]); });
+      }
+      var i = 0;
+      (function paso() {
+        if (i >= pasos.length) { scope.secuencia = null; return; }
+        var p = pasos[i++];
+        scope.set(p[0], p[1]);
+        scope.secuencia = setTimeout(function () { scope.$apply(paso); }, p[2]);
+      })();
+    }
+  };
+  scope.perilla = function () { scope.send({topic: 'casa/perilla', payload: scope.s.perilla === 'on' ? 'off' : 'on'}); };
+  scope.fiesta = function () { scope.send({topic: 'casa/escena', payload: scope.s.escena === 'fiesta' ? 'off' : 'fiesta'}); };
+  scope.gasAuto = function () {
+    scope.send({topic: 'casa/gas/auto', payload: scope.s.gasAuto && scope.s.gasAuto.on ? 'off' : 'on:' + scope.cfg.umbral});
+  };
   // Alarma de gas: umbral guardado en este navegador
   var umbral = 300;
   try { umbral = Number(localStorage.getItem('gwUiUmbral')) || 300; } catch (e) {}
   scope.cfg = {umbral: Math.max(50, Math.min(4095, umbral))};
   scope.guardarUmbral = function () {
+    var antes = scope.s.gasAuto && scope.s.gasAuto.on;
     var v = Math.round(Number(scope.cfg.umbral));
     if (!isFinite(v) || v < 50) return;
     scope.cfg.umbral = Math.min(4095, v);
     try { localStorage.setItem('gwUiUmbral', scope.cfg.umbral); } catch (e) {}
+    if (antes) scope.send({topic: 'casa/gas/auto', payload: 'on:' + scope.cfg.umbral});
     dibujar();
   };
   // Señal Wi-Fi: 0 a 4 barras
@@ -302,11 +397,15 @@
     dibujar();
   }
   var reloj = setInterval(function () { scope.$apply(dibujar); }, 5000);
-  scope.$on('$destroy', function () { clearInterval(reloj); });
+  scope.$on('$destroy', function () { clearInterval(reloj); if (scope.secuencia) clearTimeout(scope.secuencia); });
   scope.$watch('msg', function (m) {
     if (!m || m.topic !== 'estado' || !m.payload || typeof m.payload !== 'object') return;
     scope.s = m.payload;
     if (!scope.s.leds[5]) scope.s.leds[5] = 'OFF';
+    scope.s.brillo = scope.s.brillo || {};
+    scope.s.brilloOk = scope.s.brilloOk || {};
+    scope.s.gasAuto = scope.s.gasAuto || {on: false, umbral: null};
+    sincronizarBrillo();
     registrar(scope.s);
     for (var k in scope.pend) if (scope.s.leds[k] === scope.pend[k]) delete scope.pend[k];
   });
