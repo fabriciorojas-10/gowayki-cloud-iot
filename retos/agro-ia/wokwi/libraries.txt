@@ -1,0 +1,3 @@
+# Librerías del proyecto en Wokwi
+PubSubClient
+ESP32Servo

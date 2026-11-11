@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="10">
+  <title>Prompt IA · Riego GoWayki</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap">
+  <style>/*ESTILO*/</style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">
+      <div class="logo">🧠</div>
+      <div><div class="title">Prompt generado para Gemini</div><div class="sub">RETO 1 · ENDPOINT http in + template</div></div>
+    </div>
+    <div class="chips">
+      {{#vista.hay}}<span class="chip on"><span class="dot"></span>{{vista.datos.cultivo}}</span>{{/vista.hay}}
+      <span class="chip mono">Se actualiza cada 10 s</span>
+    </div>
+  </header>
+  <main>
+    {{^vista.hay}}
+    <div class="card"><div class="vacio">Todavía no llegó ningún JSON del ESP32.<br>Escribe Temperatura, Humedad ambiental, Humedad de suelo y Tipo de cultivo en el Monitor Serie de Wokwi.</div></div>
+    {{/vista.hay}}
+    {{#vista.hay}}
+    <div class="grid">
+      <div class="card c3 stat"><small>Temperatura</small><b>{{vista.datos.temperatura}} °C</b><span>agro/datos</span></div>
+      <div class="card c3 stat"><small>Humedad ambiental</small><b>{{vista.datos.humedad_ambiental}} %</b><span>agro/datos</span></div>
+      <div class="card c3 stat"><small>Humedad de suelo</small><b>{{vista.datos.humedad_suelo}} %</b><span>agro/datos</span></div>
+      <div class="card c3 stat"><small>Cultivo</small><b style="text-transform:capitalize">{{vista.datos.cultivo}}</b><span>recibido {{vista.recibido}}</span></div>
+    </div>
+    <div class="grid">
+      <div class="card c6">
+        <div class="ch"><h2>1 · JSON recibido del ESP32</h2><span class="tag cy">MQTT agro/datos</span></div>
+        <pre>{{vista.jsonDatos}}</pre>
+      </div>
+      <div class="card c6">
+        <div class="ch"><h2>2 · Prompt agronómico</h2><span class="tag">function</span></div>
+        <pre>{{vista.texto}}</pre>
+      </div>
+      <div class="card c12">
+        <div class="ch"><h2>3 · Petición HTTP POST a Gemini</h2><span class="tag or">gemini-2.5-flash</span></div>
+        <pre><b>POST</b> {{vista.url}}
+Content-Type: application/json
+
+{{vista.cuerpo}}</pre>
+      </div>
+    </div>
+    {{/vista.hay}}
+  </main>
+  <div class="foot">GoWayki Cloud · Node-RED · generado {{vista.generado}}</div>
+</body>
+</html>
