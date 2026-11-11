@@ -726,6 +726,32 @@
     #leds-card.fiesta .led-chip:nth-child(5) .led-dot { animation-delay: -0.48s; }
     @keyframes fiesta-led { 0%, 100% { background: #27272a; box-shadow: none; } 50% { background: #a78bfa; box-shadow: 0 0 14px #a78bfa, 0 0 4px #fff inset; } }
     html.light .escenas-grid .fiesta-btn:not(.activa) { color: #6d28d9; }
+
+    /* ---------- Perilla ---------- */
+    .perilla-aviso { display: none; margin: 10px auto 0; width: fit-content; padding: 4px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; color: #fde68a; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .perilla-aviso.on { display: block; animation: ssid-pulso 2s ease-in-out infinite; }
+    .escenas-grid .perilla-btn { grid-column: span 2; color: #fde68a; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.07); }
+    .escenas-grid .perilla-btn.activa { color: #18181b; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-color: transparent; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.4); }
+    .brillo-range.perilla { pointer-events: none; opacity: 0.85; background: linear-gradient(90deg, #f59e0b 0%, #fde68a var(--pct), rgba(255, 255, 255, 0.1) var(--pct)); }
+    html.light .escenas-grid .perilla-btn:not(.activa) { color: #b45309; }
+    html.light .perilla-aviso { color: #92400e; }
+
+    /* ---------- Alarma de gas en el ESP32 ---------- */
+    .gas-auto { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--card-border); }
+    .gas-auto-txt b { display: block; font-size: 0.82rem; }
+    .gas-auto-txt small { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+    .gas-auto.alarma { border-color: rgba(239, 68, 68, 0.7); background: rgba(239, 68, 68, 0.1); }
+    .gas-auto.alarma small { color: #fca5a5; font-weight: 700; }
+    .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; border-radius: 999px; cursor: pointer; border: 1px solid var(--card-border); background: rgba(255, 255, 255, 0.08); transition: all 0.2s ease; }
+    .switch span { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #a1a1aa; transition: all 0.2s ease; }
+    .switch.on { background: linear-gradient(135deg, #ef4444, #ff6b00); border-color: transparent; box-shadow: 0 0 12px rgba(239, 68, 68, 0.45); }
+    .switch.on span { left: 22px; background: #fff; }
+    html.light .switch:not(.on) { background: rgba(0, 0, 0, 0.1); }
+    html.light .gas-auto.alarma small { color: #b91c1c; }
+
+    /* ---------- Control por voz ---------- */
+    .btn-voz.escuchando { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); animation: voz-pulso 1.1s ease-in-out infinite; }
+    @keyframes voz-pulso { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); } }
   </style>
 </head>
 <body>
@@ -756,6 +782,7 @@
       <div class="nav-user-label">
         Usuario: <strong style="color: var(--gowayki-orange); font-family: monospace;"><%= user %></strong>
       </div>
+      <button type="button" id="btn-voz" class="btn-theme btn-voz" title="Control por voz: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»" aria-label="Control por voz" hidden>🎙️</button>
       <button type="button" id="btn-theme" class="btn-theme" title="Cambiar entre modo oscuro y claro" aria-label="Cambiar tema">
         <span class="t-dark">🌙</span><span class="t-light">☀️</span>
       </button>
@@ -796,6 +823,7 @@
           <div id="pot-val-num" class="dial-val-large"><%= data.potenciometro %>%</div>
           <div id="pot-val-volt" class="dial-sub-volt">0.00 V</div>
         </div>
+        <div class="perilla-aviso" id="pot-perilla">🎛️ Controlando el brillo de los LEDs</div>
         <div class="spark">
           <svg id="spark-pot" class="spark-svg pot" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="Potenciómetro en los últimos 5 minutos">
             <path class="spark-area"></path><path class="spark-line"></path>
@@ -833,6 +861,13 @@
         <div class="mq-alarm-ctrl">
           <label>Alarma sobre <input id="mq-umbral" type="number" min="50" max="4095" step="50" value="300" inputmode="numeric"></label>
           <button type="button" id="mq-sound" class="mini-toggle" title="Activar o silenciar el sonido de la alarma">🔕 Sonido</button>
+        </div>
+        <div class="gas-auto" id="gas-auto">
+          <div class="gas-auto-txt">
+            <b>🤖 Alarma en el ESP32</b>
+            <small id="gas-auto-estado">LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet</small>
+          </div>
+          <button type="button" id="gas-auto-btn" class="switch" role="switch" aria-checked="false" aria-label="Activar la alarma automática en el ESP32"><span></span></button>
         </div>
         <p style="text-align: center; font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 10px;">Tópico: casa/humo</p>
       </div>
@@ -896,6 +931,7 @@
               <button type="button" data-escena="impares">Solo impares</button>
               <button type="button" data-escena="ambiente">Ambiente 30 %</button>
               <button type="button" data-escena="secuencia" id="escena-secuencia">Secuencia</button>
+              <button type="button" id="perilla-btn" class="perilla-btn" title="El potenciómetro físico fija el brillo de los 5 LEDs en tiempo real">🎛️ <span id="perilla-txt">Perilla: el potenciómetro controla el brillo</span></button>
               <button type="button" id="escena-fiesta" class="fiesta-btn <%= data.escena === 'fiesta' ? 'activa' : '' %>" title="El ESP32 hace una ola suave de brillo entre los 5 LEDs">🎉 <span id="escena-fiesta-txt"><%= data.escena === 'fiesta' ? 'Detener fiesta' : 'Fiesta' %></span></button>
             </div>
           </div>
@@ -1302,6 +1338,8 @@
           toast('ok', `LED ${l.n} ${p.state === 'ON' ? 'encendido' : 'apagado'} · confirmado por el ESP32`);
         }
       }
+      pintarPerilla(d.perilla === 'on', d.potenciometro);
+      pintarGasAuto(d.gasAuto, d.gasAlarma);
       registrarActividad(d);
     }
 
@@ -1480,6 +1518,7 @@
     document.querySelectorAll('.brillo-range').forEach((r) => {
       const n = Number(r.dataset.led);
       r.addEventListener('input', () => {
+        if (perillaOn) return;
         arrastrando[n] = true;
         $(`brillo-val-${n}`).innerText = r.value + '%';
         r.style.setProperty('--pct', r.value + '%');
@@ -1546,6 +1585,124 @@
       if (json.success) toast('ok', json.nombre === 'fiesta' ? '🎉 Fiesta enviada al ESP32' : 'Fiesta detenida');
     });
 
+    // ---------- Perilla: el potenciómetro controla el brillo ----------
+    let perillaOn = false;
+    function pintarPerilla(on, pct) {
+      perillaOn = on;
+      $('perilla-btn').classList.toggle('activa', on);
+      $('perilla-txt').textContent = on ? 'Perilla activa · gira el potenciómetro (pulsa para soltar)' : 'Perilla: el potenciómetro controla el brillo';
+      $('pot-perilla').classList.toggle('on', on);
+      document.querySelectorAll('.brillo-range').forEach((r) => r.classList.toggle('perilla', on));
+      if (on) for (const l of LEDS) if (l.pwm) applyBrilloUI(l.n, pct, true);
+    }
+    $('perilla-btn').addEventListener('click', async () => {
+      if (escenaActiva) escenaActiva.parar = true;
+      const json = await api('/api/perilla', { on: !perillaOn });
+      if (json.success) toast('ok', json.on ? '🎛️ Gira el potenciómetro para cambiar el brillo' : 'Perilla desactivada: el brillo queda como está');
+    });
+
+    // ---------- Alarma de gas en el ESP32 ----------
+    let gasAutoOn = false;
+    function pintarGasAuto(cfg, alarma) {
+      gasAutoOn = !!(cfg && cfg.on);
+      const btn = $('gas-auto-btn');
+      btn.classList.toggle('on', gasAutoOn);
+      btn.setAttribute('aria-checked', String(gasAutoOn));
+      $('gas-auto').classList.toggle('alarma', alarma === 'ON');
+      $('gas-auto-estado').textContent = alarma === 'ON'
+        ? '🚨 Gas detectado: el LED 1 está parpadeando'
+        : gasAutoOn
+          ? `Activa · umbral ${cfg.umbral} guardado en el ESP32 (funciona sin Internet)`
+          : 'LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet';
+    }
+    $('gas-auto-btn').addEventListener('click', async () => {
+      const json = await api('/api/gas-auto', { on: !gasAutoOn, umbral: umbralMq });
+      if (json.success) toast('ok', json.on ? `🤖 Alarma activada en el ESP32 (umbral ${json.umbral})` : 'Alarma automática desactivada');
+    });
+    $('mq-umbral').addEventListener('change', () => {
+      if (gasAutoOn) api('/api/gas-auto', { on: true, umbral: umbralMq });
+    });
+
+    // ---------- Control por voz (Chrome / Edge) ----------
+    const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let escuchando = null;
+    const NUMEROS = { cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+      veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100 };
+    function normalizar(t) {
+      return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!¡?¿%]/g, ' ')
+        .replace(/\b(cero|uno|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento)\b/g, (w) => String(NUMEROS[w]))
+        .replace(/\b(\d0) y (\d)\b/g, (m, a, b) => String(Number(a) + Number(b)))
+        .replace(/\s+/g, ' ').trim();
+    }
+    function ledsDe(t) {
+      const m = /\b(?:led|leds|luz|luces|foco|focos)\s+((?:\d\s*(?:y|,)?\s*)+)/.exec(t);
+      if (!m) return [];
+      return [...new Set((m[1].match(/\d/g) || []).map(Number))].filter((n) => LEDS.some((l) => l.n === n));
+    }
+    async function ejecutarVoz(texto) {
+      const t = normalizar(texto);
+      const apagar = /\b(apaga|apagar|apague|desactiva|desactivar|detener|deten|para|parar|quita|quitar|termina)\b/.test(t);
+      const encender = /\b(enciende|encender|encienda|prende|prender|prenda|activa|activar|pon|poner)\b/.test(t);
+      if (/\bfiesta\b/.test(t)) {
+        if (apagar === fiestaActiva) $('escena-fiesta').click();
+        return apagar ? 'detener fiesta' : 'fiesta';
+      }
+      if (/\bperilla\b/.test(t)) {
+        if (apagar === perillaOn) $('perilla-btn').click();
+        return apagar ? 'soltar perilla' : 'perilla';
+      }
+      if (/\bimpares\b/.test(t)) { correrEscena('impares'); return 'solo impares'; }
+      if (/\bpares\b/.test(t)) { correrEscena('pares'); return 'solo pares'; }
+      if (/\bsecuencia\b/.test(t)) { correrEscena('secuencia'); return 'secuencia'; }
+      if (/\bambiente\b/.test(t)) { correrEscena('ambiente'); return 'ambiente 30 %'; }
+      const mb = /\bbrillo\b[^\d]*(\d{1,3})/.exec(t) || /(\d{1,3})\s*(?:por ciento)?\s*de brillo/.exec(t);
+      if (mb) {
+        const valor = Math.max(0, Math.min(100, Math.round(Number(mb[1]) / 5) * 5));
+        const sinNumLed = t.replace(mb[0], ' ');
+        const objetivo = ledsDe(sinNumLed);
+        const lista = (objetivo.length ? LEDS.filter((l) => objetivo.includes(l.n)) : LEDS).filter((l) => l.pwm);
+        for (const l of lista) await enviarBrillo(l.n, valor);
+        return `brillo ${valor} % ${objetivo.length ? 'LED ' + objetivo.join(', ') : 'en todos'}`;
+      }
+      if (encender || apagar) {
+        const estado = apagar ? 'OFF' : 'ON';
+        if (/\b(todo|todos|todas)\b/.test(t)) { await setAllLeds(estado); return (apagar ? 'apagar' : 'encender') + ' todos'; }
+        const objetivo = ledsDe(t);
+        if (objetivo.length) {
+          for (const n of objetivo) { await fijarLed(n, estado); esperarConfirmacion(n, estado); }
+          return `${apagar ? 'apagar' : 'encender'} LED ${objetivo.join(', ')}`;
+        }
+      }
+      return null;
+    }
+    if (Reconocimiento) {
+      $('btn-voz').hidden = false;
+      $('btn-voz').addEventListener('click', () => {
+        if (escuchando) { escuchando.stop(); return; }
+        const rec = new Reconocimiento();
+        rec.lang = 'es-PE';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        escuchando = rec;
+        $('btn-voz').classList.add('escuchando');
+        toast('warn', '🎙️ Te escucho… ej.: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»');
+        rec.onresult = async (ev) => {
+          const alternativas = [...ev.results[0]].map((a) => a.transcript);
+          for (const texto of alternativas) {
+            const accion = await ejecutarVoz(texto);
+            if (accion) { toast('ok', `🎙️ «${texto}» → ${accion}`); agregarActividad('info', `Voz: ${accion}`); return; }
+          }
+          toast('bad', `🎙️ No entendí «${alternativas[0]}». Prueba «enciende LED 3» o «brillo 40».`);
+        };
+        rec.onerror = (ev) => {
+          const motivo = ev.error === 'not-allowed' ? 'Permite el micrófono para este sitio.' : ev.error === 'no-speech' ? 'No escuché nada.' : ev.error;
+          toast('bad', '🎙️ ' + motivo);
+        };
+        rec.onend = () => { escuchando = null; $('btn-voz').classList.remove('escuchando'); };
+        rec.start();
+      });
+    }
+
     // ---------- Actividad en vivo ----------
     const ACT_MAX = 40;
     let prevEstado = null, totalMensajes = 0, onlineDesde = null;
@@ -1585,6 +1742,9 @@
         }
         if (d.escena !== prevEstado.escena) agregarActividad('fiesta', d.escena === 'fiesta' ? '🎉 Escena fiesta en el ESP32' : 'Escena fiesta terminada');
         if (d.version !== prevEstado.version && d.version !== '—') agregarActividad('info', `Firmware ${d.version}`);
+        if (d.perilla !== prevEstado.perilla) agregarActividad('brillo', d.perilla === 'on' ? '🎛️ Perilla activa: el potenciómetro controla el brillo' : 'Perilla desactivada');
+        if (d.gasAuto && prevEstado.gasAuto && d.gasAuto.on !== prevEstado.gasAuto.on) agregarActividad('info', d.gasAuto.on ? `🤖 Alarma automática activada (umbral ${d.gasAuto.umbral})` : 'Alarma automática desactivada');
+        if (d.gasAlarma !== prevEstado.gasAlarma) agregarActividad(d.gasAlarma === 'ON' ? 'bad' : 'ok', d.gasAlarma === 'ON' ? '🚨 ESP32: gas detectado, LED 1 parpadeando' : 'ESP32: alarma de gas terminada');
       }
       const alarmaAhora = (Number(d.humo) || 0) > umbralMq;
       const alarmaAntes = prevEstado ? (Number(prevEstado.humo) || 0) > umbralMq : false;

@@ -32,7 +32,12 @@ const T = {
   rssi: 'casa/wifi/rssi',
   ip: 'casa/ip',
   escena: 'casa/escena',
-  escenaEstado: 'casa/escena/estado'
+  escenaEstado: 'casa/escena/estado',
+  perilla: 'casa/perilla',
+  perillaEstado: 'casa/perilla/estado',
+  gasAuto: 'casa/gas/auto',
+  gasAutoEstado: 'casa/gas/auto/estado',
+  gasAlarma: 'casa/gas/alarma'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
 // pwm: brillo regulable 0-100 % en casa/ledN/brillo (un relé iría con pwm: false, solo ON/OFF)
@@ -45,7 +50,7 @@ const LEDS = [
 ].map((l) => ({ ...l, estado: `${l.topic}/estado`, brillo: `${l.topic}/brillo`, brilloEstado: `${l.topic}/brillo/estado` }));
 const LEDS_PWM = LEDS.filter((l) => l.pwm);
 const LED_ORDENES = [...LEDS.map((l) => l.topic), ...LEDS_PWM.map((l) => l.brillo)];
-const SYSTEM_TOPICS = [...LEDS_PWM.flatMap((l) => [l.brillo, l.brilloEstado]), T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, T.escenaEstado, ...LEDS.flatMap((l) => [l.topic, l.estado])];
+const SYSTEM_TOPICS = [...LEDS_PWM.flatMap((l) => [l.brillo, l.brilloEstado]), T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, T.escenaEstado, T.perillaEstado, T.gasAutoEstado, T.gasAlarma, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -108,6 +113,9 @@ function emptyState() {
     rssi: null,
     ip: '—',
     escena: 'off',
+    perilla: 'off',
+    gasAuto: { on: false, umbral: null },
+    gasAlarma: 'OFF',
     lastSeen: 'Sin datos'
   };
 }
@@ -183,6 +191,11 @@ function createLink(sid, user, client) {
     else if (topic === T.rssi) { const r = Number(message); if (Number.isFinite(r)) s.rssi = Math.round(r); else changed = false; }
     else if (topic === T.ip) s.ip = message.slice(0, 45);
     else if (topic === T.escenaEstado) s.escena = message === 'fiesta' ? 'fiesta' : 'off';
+    else if (topic === T.perillaEstado) s.perilla = message === 'on' ? 'on' : 'off';
+    else if (topic === T.gasAutoEstado) {
+      const m = /^on:(\d{2,4})$/.exec(message);
+      s.gasAuto = m ? { on: true, umbral: Number(m[1]) } : { on: false, umbral: s.gasAuto.umbral };
+    } else if (topic === T.gasAlarma) s.gasAlarma = message === 'ON' ? 'ON' : 'OFF';
     else if (topic === T.otaEstado) {
       changed = false;
       if (!packet.retain) room.emit('ide:device', { message, time: now() });
@@ -349,6 +362,29 @@ app.post('/api/escena', requireAuth, (req, res) => {
     io.to(req.sessionID).emit('log', { dir: 'OUT', topic: T.escena, message: nombre, time: now() });
     res.json({ success: true, nombre });
   });
+});
+
+// Publica una orden de configuración (sin retener) y la registra en la consola de la sesión
+function publicarOrden(req, res, topic, message, extra) {
+  req.link.client.publish(topic, message, { qos: 1, retain: false }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message, time: now() });
+    res.json({ success: true, ...extra });
+  });
+}
+
+// { on: true|false }: el potenciómetro controla el brillo de los LEDs
+app.post('/api/perilla', requireAuth, (req, res) => {
+  const on = req.body.on === true;
+  publicarOrden(req, res, T.perilla, on ? 'on' : 'off', { on });
+});
+
+// { on: true|false, umbral: 50..4095 }: alarma de gas que resuelve el propio ESP32
+app.post('/api/gas-auto', requireAuth, (req, res) => {
+  const on = req.body.on === true;
+  const umbral = Number(req.body.umbral);
+  if (on && (!Number.isInteger(umbral) || umbral < 50 || umbral > 4095)) return res.status(400).json({ error: 'Umbral inválido (50-4095)' });
+  publicarOrden(req, res, T.gasAuto, on ? `on:${umbral}` : 'off', { on, umbral: on ? umbral : null });
 });
 
 app.post('/api/subscribe', requireAuth, (req, res) => {
