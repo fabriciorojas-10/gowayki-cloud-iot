@@ -7,6 +7,7 @@
  * - LED 2          GPIO 22 <- casa/led2 (ON/OFF), confirma en casa/led2/estado
  * - LED 3          GPIO 21 <- casa/led3 (ON/OFF), confirma en casa/led3/estado
  * - LED 4          GPIO 19 <- casa/led4 (ON/OFF), confirma en casa/led4/estado
+ * - LED 5          GPIO 18 <- casa/led5 (ON/OFF), confirma en casa/led5/estado
  * - Puente UART2   GPIO 17 (TX2) / GPIO 16 (RX2) a 9600 baudios:
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
@@ -52,6 +53,7 @@ Led leds[] = {
   { 22, "casa/led2", "casa/led2/estado" },
   { 21, "casa/led3", "casa/led3/estado" },
   { 19, "casa/led4", "casa/led4/estado" },
+  { 18, "casa/led5", "casa/led5/estado" },
 };
 const int NUM_LEDS = sizeof(leds) / sizeof(leds[0]);
 

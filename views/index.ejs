@@ -90,6 +90,7 @@
     /* Botón en la barra superior del dashboard */
     /* Tarjeta de LEDs desplegable */
     .leds-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .leds-summary .led-chip:last-child:nth-child(odd) { grid-column: span 2; }
     .led-chip {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px;
       background: #0f1422; border: 1px solid var(--card-border); font-family: monospace; font-size: 0.8rem; transition: all 0.25s ease;
@@ -110,6 +111,7 @@
     .leds-toggle:hover { background: rgba(255, 107, 0, 0.18); border-style: solid; }
     .leds-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .leds-panel[hidden] { display: none; }
+    .leds-panel .led-ctrl:nth-last-child(2):nth-child(odd) { grid-column: span 2; }
     .led-ctrl { background: #0b0f19; border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .led-ctrl-head { display: flex; align-items: center; gap: 10px; }
     .led-ctrl-head b { display: block; font-size: 0.88rem; }
@@ -271,6 +273,9 @@
     .pin-header-dot.active-pot { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
     .pin-header-dot.active-mq { background: var(--gowayki-orange); box-shadow: 0 0 8px var(--gowayki-orange); }
     .pin-header-dot.active-led { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .pin-header-dot.active-vin { background: #f87171; box-shadow: 0 0 8px #ef4444; }
+    .vin-badge { background: rgba(255,255,255,0.05); color: #94a3b8; transition: all 0.3s ease; }
+    .vin-badge.on { background: rgba(239, 68, 68, 0.15); color: #f87171; box-shadow: 0 0 10px rgba(239, 68, 68, 0.45); }
 
     .pin-traces-col { display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .circuit-node {
@@ -487,7 +492,7 @@
             </div>
             <div class="circuit-node" onclick="highlightPin('VIN')">
               <span class="node-pin-title">5.0V Alimentación:</span>
-              <span class="node-pin-badge" style="background: rgba(255,255,255,0.05); color: #94a3b8;">VIN</span>
+              <span id="vin-badge" class="node-pin-badge vin-badge <%= data.espStatus === 'ONLINE' ? 'on' : '' %>" title="Alimentación 5 V: encendido cuando el ESP32 está ONLINE">VIN</span>
             </div>
           </div>
 
@@ -505,7 +510,8 @@
               <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
               <div class="pin-header-dot active-pot" title="Pin D34 - Potenciómetro"></div>
               <div class="pin-header-dot active-mq" title="Pin D35 - Sensor MQ-2"></div>
-              <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
+              <div class="pin-header-dot"></div>
+              <div id="hdr-vin" class="pin-header-dot <%= data.espStatus === 'ONLINE' ? 'active-vin' : '' %>" title="Pin VIN - Alimentación 5 V"></div>
             </div>
             <div class="pin-headers-right">
               <% leds.forEach((l) => { %>
@@ -779,6 +785,8 @@
       $('esp-status-text').innerText = d.espStatus;
       $('wifi-chip').className = 'wifi-status-chip ' + (d.espStatus === 'ONLINE' ? 'online' : 'offline');
       $('version-val').innerText = d.version;
+      $('vin-badge').classList.toggle('on', d.espStatus === 'ONLINE');
+      $('hdr-vin').classList.toggle('active-vin', d.espStatus === 'ONLINE');
       for (const l of LEDS) applyLEDUI(l.n, d.leds[l.n].state, d.leds[l.n].confirmado);
     }
 

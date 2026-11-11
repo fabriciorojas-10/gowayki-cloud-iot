@@ -34,7 +34,8 @@ const LEDS = [
   { n: 1, gpio: 23, topic: 'casa/led' },
   { n: 2, gpio: 22, topic: 'casa/led2' },
   { n: 3, gpio: 21, topic: 'casa/led3' },
-  { n: 4, gpio: 19, topic: 'casa/led4' }
+  { n: 4, gpio: 19, topic: 'casa/led4' },
+  { n: 5, gpio: 18, topic: 'casa/led5' }
 ].map((l) => ({ ...l, estado: `${l.topic}/estado` }));
 const LED_ORDENES = LEDS.map((l) => l.topic);
 const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, ...LEDS.flatMap((l) => [l.topic, l.estado])];
@@ -263,7 +264,7 @@ app.get('/api/sensor', requireAuth, (req, res) => {
   res.json({ ...req.link.state, subscribedTopics: req.link.topics, broker: req.link.client.connected });
 });
 
-// { state: 'ON'|'OFF', led: 1..4 } (sin led = LED 1, como antes)
+// { state: 'ON'|'OFF', led: 1..5 } (sin led = LED 1, como antes)
 app.post('/api/control', requireAuth, (req, res) => {
   const { state } = req.body;
   const l = LEDS.find((x) => x.n === Number(req.body.led || 1));
