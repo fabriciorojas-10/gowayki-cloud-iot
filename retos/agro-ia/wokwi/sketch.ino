@@ -229,7 +229,9 @@ void intentarMQTT() {
     preguntar();
   } else {
     // rc 5 = usuario o clave incorrectos; rc -2 = sin conexión TCP/TLS
-    Serial.printf("fallo rc=%d (reintento en 5 s)\n", mqtt.state());
+    char err[100] = "";
+    net.lastError(err, sizeof(err));
+    Serial.printf("fallo rc=%d %s (reintento en 5 s)\n", mqtt.state(), err);
   }
 }
 
@@ -244,6 +246,7 @@ void setup() {
   Serial.println("\n=== Reto IA · Riego inteligente (GoWayki) ===");
   conectarWiFi();
   net.setCACert(ROOT_CA);
+  net.setHandshakeTimeout(30);   // si TLS no responde, avisa en 30 s en vez de quedarse colgado
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(callback);
   mqtt.setBufferSize(512);
