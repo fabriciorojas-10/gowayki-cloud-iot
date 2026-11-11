@@ -299,6 +299,7 @@ if (!token) { node.status({ fill: 'grey', shape: 'ring', text: 'falta TELEGRAM_B
 const ocupado = flow.get('tg_ocupado');
 if (ocupado && Date.now() - ocupado < 20000) return null;   // la consulta anterior sigue en curso
 flow.set('tg_ocupado', Date.now());
+node.status({ fill: 'green', shape: 'dot', text: 'token OK · consultando cada 3 s' });
 const offset = flow.get('tg_offset') || 0;
 return {
     method: 'GET',
