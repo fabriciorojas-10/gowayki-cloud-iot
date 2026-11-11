@@ -27,7 +27,8 @@ const T = {
   mensaje: 'casa/mensaje',
   ota: 'casa/ota',
   otaEstado: 'casa/ota/estado',
-  version: 'casa/version'
+  version: 'casa/version',
+  wifi: 'casa/wifi'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
 const LEDS = [
@@ -38,7 +39,7 @@ const LEDS = [
   { n: 5, gpio: 18, topic: 'casa/led5' }
 ].map((l) => ({ ...l, estado: `${l.topic}/estado` }));
 const LED_ORDENES = LEDS.map((l) => l.topic);
-const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, ...LEDS.flatMap((l) => [l.topic, l.estado])];
+const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -97,6 +98,7 @@ function emptyState() {
     espStatus: 'OFFLINE',
     alumno: '—',
     version: '—',
+    wifi: '—',
     lastSeen: 'Sin datos'
   };
 }
@@ -163,6 +165,7 @@ function createLink(sid, user, client) {
     } else if (topic === T.status) s.espStatus = message;
     else if (topic === T.alumno) s.alumno = message;
     else if (topic === T.version) s.version = message;
+    else if (topic === T.wifi) s.wifi = message.slice(0, 32);
     else if (topic === T.otaEstado) {
       changed = false;
       if (!packet.retain) room.emit('ide:device', { message, time: now() });

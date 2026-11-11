@@ -5,6 +5,9 @@
   <link rel="icon" type="image/svg+xml" href="/images/logo.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GoWayki Cloud — Platform Enterprise</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-dark: #050608;
@@ -335,6 +338,189 @@
       color: #38bdf8; min-height: 240px; max-height: 280px; overflow-y: auto; white-space: pre-wrap;
     }
     .btn-clear { background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--card-border); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+
+    /* ================================================================
+       TEMA AMOLED (igual que el login): negro puro, vidrio y acento naranja.
+       Solo sobrescribe estilos; no cambia IDs ni funciones del panel.
+       ================================================================ */
+    :root {
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --card-bg: rgba(14, 14, 17, 0.62);
+      --card-border: rgba(255, 255, 255, 0.07);
+      --surface: rgba(255, 255, 255, 0.025);
+      --surface-2: rgba(255, 255, 255, 0.045);
+      --text-muted: #a1a1aa;
+      --text-dim: #52525b;
+    }
+    * { font-family: var(--font-ui); }
+    html { background: #000; }
+    body {
+      background: radial-gradient(1400px 900px at 50% -10%, #1f0b00 0%, #05050a 50%, #000000 100%) no-repeat, #000;
+      font-feature-settings: "cv11", "ss01";
+      -webkit-font-smoothing: antialiased;
+    }
+    [style*="monospace"], .brand-subtitle, .wifi-status-chip, .pin-badge, .dial-sub-volt, .led-chip, .leds-count,
+    .led-ctrl-head small, .led-ctrl-confirm, .metric-val, .form-label, .input-field, .topic-pill-tag, .console-box, .console-box div,
+    .btn-arduino, .twin-led, .node-pin-badge, .circuit-node, .pin-label, .pcb-shield-sub, .pcb-ssid {
+      font-family: var(--font-mono) !important;
+    }
+    .navbar { background: rgba(0, 0, 0, 0.72); border-bottom-color: rgba(255, 255, 255, 0.06); }
+    .brand-title { font-weight: 900; letter-spacing: -0.2px; }
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
+      border-color: var(--card-border);
+      box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+    .card:hover { border-color: rgba(255, 107, 0, 0.3); }
+    .card-header { border-bottom-color: rgba(255, 255, 255, 0.06); }
+    .card-header h2 { font-weight: 800; font-size: 0.82rem; letter-spacing: 1.6px; color: #e4e4e7; }
+    .dial-val-large { font-family: var(--font-ui); font-weight: 900; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+    .dial-track { stroke: #18181b; }
+    .dial-center-cap { background: #09090b; }
+    .mq-sensor-module { background: radial-gradient(circle, #18181b 0%, #050507 100%); }
+    .mq-mesh-pattern { background: radial-gradient(circle, #3f3f46 18%, transparent 19%) 0 0 / 8px 8px, radial-gradient(circle, #27272a 18%, transparent 19%) 4px 4px / 8px 8px; border-color: #52525b; }
+    .wifi-status-chip { background: rgba(255, 255, 255, 0.03); }
+    .input-field { background: rgba(0, 0, 0, 0.6); }
+    .drawer-trigger-btn { background: rgba(10, 10, 12, 0.7); }
+    .console-box { background: #000; }
+    .topic-pill-tag { background: var(--surface-2); }
+    .btn-clear, .leds-all button { background: var(--surface); }
+
+    /* LEDs: chips y controles */
+    .led-chip { background: var(--surface); border-color: var(--card-border); }
+    .led-chip-name { font-family: var(--font-ui); font-weight: 800; }
+    .led-dot {
+      width: 12px; height: 12px;
+      background: radial-gradient(circle at 35% 30%, #52525b 0%, #27272a 60%, #18181b 100%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .led-chip.on .led-dot {
+      background: radial-gradient(circle at 35% 30%, #d1fae5 0%, #34d399 35%, #059669 100%);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18), 0 0 14px rgba(16, 185, 129, 0.8);
+    }
+    .led-ctrl { background: var(--surface); border-color: var(--card-border); }
+    .led-ctrl-head b { font-weight: 800; }
+    .bulb-mini {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(160deg, #18181b, #09090b);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .bulb-mini .led-icon { width: 24px; height: 30px; fill: none; overflow: visible; }
+    .led-icon .led-lens { fill: #3f3f46; stroke: #52525b; stroke-width: 1; transition: all 0.3s ease; }
+    .led-icon .led-shine { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.4; stroke-linecap: round; }
+    .led-icon .led-rim { fill: #27272a; stroke: #52525b; stroke-width: 1; transition: all 0.3s ease; }
+    .led-icon .led-leg { fill: none; stroke: #a1a1aa; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .bulb-mini.active {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.28), #09090b 70%);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .bulb-mini.active .led-lens { fill: #34d399; stroke: #a7f3d0; filter: drop-shadow(0 0 6px #10b981) drop-shadow(0 0 12px rgba(16, 185, 129, 0.8)); }
+    .bulb-mini.active .led-rim { fill: #059669; stroke: #6ee7b7; }
+
+    /* DIGITAL TWIN: placa DevKit V1 */
+    .esp32-real-board { background: rgba(0, 0, 0, 0.45); border-color: rgba(255, 255, 255, 0.06); }
+    .circuit-node { background: var(--surface); border-color: var(--card-border); }
+    .circuit-node:hover { background: rgba(255, 107, 0, 0.06); }
+    .esp32-pcb-container {
+      width: 270px; height: auto; min-height: 420px; padding: 18px 46px 0;
+      background:
+        radial-gradient(circle at 12px 12px, #3f3f46 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 12px) 12px, #3f3f46 3px, transparent 3.5px),
+        radial-gradient(circle at 12px calc(100% - 12px), #3f3f46 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #3f3f46 3px, transparent 3.5px),
+        linear-gradient(160deg, #111114 0%, #0a0a0c 55%, #060607 100%);
+      border: 1px solid #27272a; border-radius: 12px;
+      box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      justify-content: flex-start; gap: 16px;
+    }
+    .esp32-pcb-container:hover { transform: none; border-color: rgba(255, 107, 0, 0.35); }
+    .pin-headers-left, .pin-headers-right { top: 18px; gap: 3px; }
+    .pin-headers-left { left: 6px; }
+    .pin-headers-right { right: 6px; }
+    .pin-row { display: flex; align-items: center; gap: 5px; height: 21px; }
+    .pin-headers-right .pin-row { justify-content: flex-end; }
+    .pin-label { font-size: 0.55rem; font-weight: 700; color: #71717a; letter-spacing: 0.2px; min-width: 22px; }
+    .pin-headers-right .pin-label { text-align: right; }
+    .pin-header-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: radial-gradient(circle, #0a0a0c 0 2.4px, #a16207 2.8px, #ca8a04 4.2px, #713f12 6px);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    }
+    .pin-header-dot:hover { transform: scale(1.3); }
+    .pin-header-dot.active-pot { background: radial-gradient(circle, #e0f2fe 0 2.4px, #38bdf8 2.8px, #0284c7 6px); box-shadow: 0 0 10px #38bdf8; }
+    .pin-header-dot.active-mq { background: radial-gradient(circle, #ffedd5 0 2.4px, #ff6b00 2.8px, #c2410c 6px); box-shadow: 0 0 10px #ff6b00; }
+    .pin-header-dot.active-led { background: radial-gradient(circle, #d1fae5 0 2.4px, #10b981 2.8px, #047857 6px); box-shadow: 0 0 10px #10b981; }
+    .pin-header-dot.active-vin { background: radial-gradient(circle, #fee2e2 0 2.4px, #ef4444 2.8px, #b91c1c 6px); box-shadow: 0 0 10px #ef4444; }
+    .pin-header-dot.active-3v3 { background: radial-gradient(circle, #d1fae5 0 2.4px, #22c55e 2.8px, #15803d 6px); box-shadow: 0 0 8px #22c55e; }
+    .pin-header-dot.active-uart { background: radial-gradient(circle, #ede9fe 0 2.4px, #a78bfa 2.8px, #6d28d9 6px); box-shadow: 0 0 8px #a78bfa; }
+    .pin-row:has(.active-pot) .pin-label { color: #38bdf8; }
+    .pin-row:has(.active-mq) .pin-label { color: #ff6b00; }
+    .pin-row:has(.active-led) .pin-label { color: #34d399; }
+    .pin-row:has(.active-vin) .pin-label { color: #f87171; }
+    .pin-row:has(.active-3v3) .pin-label { color: #4ade80; }
+    .pin-row:has(.active-uart) .pin-label { color: #a78bfa; }
+
+    .pcb-module { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .pcb-antenna {
+      width: 100%; height: 30px; padding: 3px 6px; box-sizing: border-box;
+      background: #0c0c0e; border: 1px solid #27272a; border-bottom: none; border-radius: 6px 6px 0 0;
+    }
+    .pcb-antenna path { fill: none; stroke: #b45309; stroke-width: 2.2; stroke-linejoin: round; opacity: 0.85; }
+    .pcb-shield {
+      width: 100%; height: auto; min-height: 150px; padding: 14px 8px; gap: 4px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+        linear-gradient(145deg, #d4d4d8 0%, #a1a1aa 35%, #71717a 70%, #a1a1aa 100%);
+      border: 1px solid #52525b; border-radius: 0 0 6px 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+    .pcb-shield-maker { font-size: 0.55rem; font-weight: 800; letter-spacing: 2px; color: #3f3f46; }
+    .pcb-shield-brand { font-size: 0.82rem; font-weight: 900; color: #18181b; letter-spacing: 0.4px; }
+    .pcb-shield-sub { font-size: 0.6rem; color: #3f3f46; margin-top: 0; font-weight: 700; }
+    .pcb-ssid {
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.66rem; font-weight: 700;
+      background: rgba(9, 9, 11, 0.85); color: #71717a; border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.3s ease;
+    }
+    .pcb-ssid svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
+    .pcb-ssid span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pcb-ssid.on { color: #34d399; border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 0 14px rgba(16, 185, 129, 0.45); }
+    .pcb-ssid.on svg { filter: drop-shadow(0 0 4px #10b981); animation: ssid-pulso 2.4s ease-in-out infinite; }
+    @keyframes ssid-pulso { 50% { opacity: 0.55; } }
+
+    .pcb-parts { display: flex; gap: 14px; justify-content: center; }
+    .pcb-chip {
+      background: linear-gradient(160deg, #27272a, #0a0a0c); border: 1px solid #3f3f46; border-radius: 3px;
+      display: flex; align-items: center; justify-content: center; position: relative;
+    }
+    .pcb-chip span { font-size: 0.45rem; font-weight: 700; color: #71717a; letter-spacing: 0.3px; }
+    .pcb-chip-reg { width: 46px; height: 26px; }
+    .pcb-chip-usb { width: 34px; height: 34px; }
+    .pcb-chip-reg::before { content: ""; position: absolute; top: -5px; left: 8px; right: 8px; height: 4px; background: #a1a1aa; border-radius: 1px; }
+    .pcb-chip-usb::before { content: ""; position: absolute; inset: -4px 4px; border-top: 2px dotted #a1a1aa; border-bottom: 2px dotted #a1a1aa; }
+    .pcb-bottom { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; margin-top: auto; padding-bottom: 26px; }
+    .pcb-btn, .pcb-pwr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .pcb-btn i {
+      width: 22px; height: 22px; border-radius: 4px; background: #d4d4d8; border: 1px solid #71717a;
+      box-shadow: inset 0 0 0 4px #a1a1aa, inset 0 0 0 6px #18181b;
+    }
+    .pcb-btn span, .pcb-pwr span:last-child { font-size: 0.5rem; font-weight: 800; color: #71717a; letter-spacing: 0.6px; }
+    .pcb-led { width: 9px; height: 5px; border-radius: 2px; background: #3f1d1d; border: 1px solid #52525b; transition: all 0.3s ease; }
+    .pcb-led.on { background: #ef4444; border-color: #fca5a5; box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); }
+    .pcb-usb {
+      position: absolute; top: auto; bottom: -1px; left: 50%; transform: translateX(-50%);
+      width: 54px; height: 16px; border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, #e4e4e7, #a1a1aa); border: 1px solid #71717a; border-bottom: none;
+    }
+    @media (max-width: 1024px) {
+      .esp32-real-board { flex-direction: column; }
+      .pin-traces-col { width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -451,7 +637,12 @@
             <div class="led-ctrl">
               <div class="led-ctrl-head">
                 <div id="bulb-box-<%= l.n %>" class="bulb-mini <%= st.state === 'ON' ? 'active' : '' %>">
-                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/></svg>
+                  <svg class="led-icon" viewBox="0 0 32 40" aria-hidden="true">
+                    <path class="led-lens" d="M8 18 V11 a8 8 0 0 1 16 0 V18 Z" />
+                    <path class="led-shine" d="M11.5 8.5 a5 5 0 0 1 3.5 -2.6" />
+                    <rect class="led-rim" x="6" y="18" width="20" height="4" rx="1.2" />
+                    <path class="led-leg" d="M12 22 V36 M20 22 V31 l2 2 V38" />
+                  </svg>
                 </div>
                 <div><b>LED <%= l.n %></b><small>GPIO <%= l.gpio %> · <%= l.topic %></small></div>
               </div>
@@ -476,7 +667,7 @@
       <div class="card col-8">
         <div class="card-header">
           <h2>Digital Twin — Esquemático ESP32 DevKit V1</h2>
-          <span class="pin-badge">MQTTS Puerto <%= broker.port %></span>
+          <span class="pin-badge"><%= broker.tls ? 'MQTTS' : 'MQTT' %> Puerto <%= broker.port %></span>
         </div>
 
         <div class="esp32-real-board">
@@ -496,34 +687,62 @@
             </div>
           </div>
 
-          <!-- Render PCB ESP32 con Pines Sensibles al Tacto -->
+          <!-- Render PCB ESP32 DevKit V1 (30 pines, distribución real) -->
+          <%
+            const online = data.espStatus === 'ONLINE';
+            const pinesIzq = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
+            const pinesDer = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
+            function pin(nombre) {
+              const led = leds.find((l) => 'D' + l.gpio === nombre);
+              if (led) return { id: 'hdr-led-' + led.n, cls: data.leds[led.n].state === 'ON' ? 'active-led' : '', title: 'Pin ' + nombre + ' - LED ' + led.n };
+              if (nombre === 'D34') return { cls: 'active-pot', title: 'Pin D34 - Potenciómetro' };
+              if (nombre === 'D35') return { cls: 'active-mq', title: 'Pin D35 - Sensor MQ-2' };
+              if (nombre === 'VIN') return { id: 'hdr-vin', cls: online ? 'active-vin' : '', title: 'Pin VIN - Alimentación 5 V' };
+              if (nombre === '3V3') return { id: 'hdr-3v3', cls: online ? 'active-3v3' : '', title: 'Pin 3V3 - Línea de referencia' };
+              if (nombre === 'TX2' || nombre === 'RX2') return { cls: 'active-uart', title: 'Pin ' + nombre + ' - UART2 (segunda placa)' };
+              return { cls: '', title: 'Pin ' + nombre };
+            }
+          %>
           <div class="esp32-pcb-container">
-            <div class="pcb-usb"></div>
-            <div class="pcb-wifi-antenna"></div>
-
-            <div class="pcb-shield">
-              <span class="pcb-shield-brand">ESP32-WROOM</span>
-              <span class="pcb-shield-sub">2.4 GHz MQTTS</span>
-            </div>
-
             <div class="pin-headers-left">
-              <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
-              <div class="pin-header-dot active-pot" title="Pin D34 - Potenciómetro"></div>
-              <div class="pin-header-dot active-mq" title="Pin D35 - Sensor MQ-2"></div>
-              <div class="pin-header-dot"></div>
-              <div id="hdr-vin" class="pin-header-dot <%= data.espStatus === 'ONLINE' ? 'active-vin' : '' %>" title="Pin VIN - Alimentación 5 V"></div>
+              <% pinesIzq.forEach((nombre) => { const p = pin(nombre); %>
+                <div class="pin-row"><span class="pin-header-dot <%= p.cls %>"<% if (p.id) { %> id="<%= p.id %>"<% } %> title="<%= p.title %>"></span><span class="pin-label"><%= nombre %></span></div>
+              <% }); %>
             </div>
             <div class="pin-headers-right">
-              <% leds.forEach((l) => { %>
-                <div class="pin-header-dot <%= data.leds[l.n].state === 'ON' ? 'active-led' : '' %>" id="hdr-led-<%= l.n %>" title="Pin D<%= l.gpio %> - LED <%= l.n %>"></div>
+              <% pinesDer.forEach((nombre) => { const p = pin(nombre); %>
+                <div class="pin-row"><span class="pin-label"><%= nombre %></span><span class="pin-header-dot <%= p.cls %>"<% if (p.id) { %> id="<%= p.id %>"<% } %> title="<%= p.title %>"></span></div>
               <% }); %>
-              <div class="pin-header-dot"></div>
             </div>
 
-            <div style="width: 100%; display: flex; justify-content: space-between; font-size: 0.65rem; font-family: monospace; color: var(--text-muted);">
-              <span>3V3 / VIN</span>
-              <span>GND</span>
+            <div class="pcb-module">
+              <svg class="pcb-antenna" viewBox="0 0 120 26" aria-hidden="true">
+                <path d="M6 22 V6 H18 V20 H30 V6 H42 V20 H54 V6 H66 V20 H78 V6 H90 V20 H102 V6 H114" />
+              </svg>
+              <div class="pcb-shield">
+                <span class="pcb-shield-maker">ESPRESSIF</span>
+                <span class="pcb-shield-brand">ESP32-WROOM-32</span>
+                <span class="pcb-shield-sub">2.4 GHz · MQTTS</span>
+                <div id="pcb-ssid" class="pcb-ssid <%= online ? 'on' : '' %>" title="Red Wi-Fi del ESP32">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM12 13c2.2 0 4.2.9 5.6 2.4l-1.5 1.4A5.7 5.7 0 0012 15a5.7 5.7 0 00-4.1 1.8l-1.5-1.4A7.7 7.7 0 0112 13zm0-5c3.6 0 6.8 1.4 9.2 3.8l-1.5 1.4A11 11 0 0012 10a11 11 0 00-7.7 3.2l-1.5-1.4A13 13 0 0112 8zm0-5c5 0 9.4 2 12.7 5.2l-1.4 1.4A16 16 0 0012 5a16 16 0 00-11.3 4.6L-.7 8.2A18 18 0 0112 3z"/></svg>
+                  <span id="pcb-ssid-text"><%= online ? (data.wifi && data.wifi !== '—' ? data.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi' %></span>
+                </div>
+              </div>
             </div>
+
+            <div class="pcb-parts">
+              <div class="pcb-chip pcb-chip-reg" title="Regulador AMS1117 3.3 V"><span>AMS1117</span></div>
+              <div class="pcb-chip pcb-chip-usb" title="Conversor USB-UART CP2102"><span>CP2102</span></div>
+            </div>
+            <div class="pcb-bottom">
+              <div class="pcb-btn" title="Botón EN (reset)"><i></i><span>EN</span></div>
+              <div class="pcb-pwr">
+                <span id="pcb-pwr-led" class="pcb-led <%= online ? 'on' : '' %>" title="LED de encendido"></span>
+                <span>PWR</span>
+              </div>
+              <div class="pcb-btn" title="Botón BOOT"><i></i><span>BOOT</span></div>
+            </div>
+            <div class="pcb-usb" title="Micro-USB"></div>
           </div>
 
           <!-- Trazas Pistas Derecha -->
@@ -786,7 +1005,12 @@
       $('wifi-chip').className = 'wifi-status-chip ' + (d.espStatus === 'ONLINE' ? 'online' : 'offline');
       $('version-val').innerText = d.version;
       $('vin-badge').classList.toggle('on', d.espStatus === 'ONLINE');
-      $('hdr-vin').classList.toggle('active-vin', d.espStatus === 'ONLINE');
+      const online = d.espStatus === 'ONLINE';
+      $('hdr-vin').classList.toggle('active-vin', online);
+      $('hdr-3v3').classList.toggle('active-3v3', online);
+      $('pcb-pwr-led').classList.toggle('on', online);
+      $('pcb-ssid').classList.toggle('on', online);
+      $('pcb-ssid-text').textContent = online ? (d.wifi && d.wifi !== '—' ? d.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi';
       for (const l of LEDS) applyLEDUI(l.n, d.leds[l.n].state, d.leds[l.n].confirmado);
     }
 

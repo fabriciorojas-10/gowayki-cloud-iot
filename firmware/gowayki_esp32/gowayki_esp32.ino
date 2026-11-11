@@ -12,6 +12,7 @@
  *     casa/mensaje -> Serial2,  líneas recibidas por Serial2 -> casa/uart
  * - Estado         casa/status (ONLINE / OFFLINE por Last Will)
  * - Versión        casa/version (fecha y hora de compilación)
+ * - Wi-Fi          casa/wifi (nombre de la red a la que está conectado)
  * - OTA            casa/ota <- URL HTTPS del .bin; avisa en casa/ota/estado y se reinicia
  *                  (lo usa el botón ARDUINO-IDE del panel para cargar firmware por Wi-Fi)
  *
@@ -45,6 +46,7 @@ const char* T_UART    = "casa/uart";
 const char* T_OTA     = "casa/ota";
 const char* T_OTA_EST = "casa/ota/estado";
 const char* T_VERSION = "casa/version";
+const char* T_WIFI    = "casa/wifi";
 
 // LEDs: pin, tópico de la orden y tópico donde el ESP32 confirma el estado real
 struct Led { int pin; const char* orden; const char* estado; };
@@ -119,6 +121,7 @@ void conectarMQTT() {
       mqtt.publish(T_STATUS, "ONLINE", true);
       mqtt.publish(T_ALUMNO, alumno.c_str(), true);
       mqtt.publish(T_VERSION, FW_VERSION, true);
+      mqtt.publish(T_WIFI, WiFi.SSID().c_str(), true);
       for (int i = 0; i < NUM_LEDS; i++) mqtt.subscribe(leds[i].orden, 1);
       mqtt.subscribe(T_MENSAJE, 1);
       mqtt.subscribe(T_OTA, 1);
