@@ -41,8 +41,9 @@
         <pre>{{vista.texto}}</pre>
       </div>
       <div class="card c12">
-        <div class="ch"><h2>3 · Petición HTTP POST a Gemini</h2><span class="tag or">gemini-3-flash-preview</span></div>
-        <pre><b>POST</b> {{vista.url}}
+        <div class="ch"><h2>3 · Petición HTTP POST a Gemini</h2><span class="tag or">{{vista.modelo}}</span></div>
+        <pre><b>POST</b> {{vista.url}}{{#vista.respaldo}}
+<i># Respaldo automático: {{vista.respaldo}}</i>{{/vista.respaldo}}
 Content-Type: application/json
 
 {{vista.cuerpo}}</pre>

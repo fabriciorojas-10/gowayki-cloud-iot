@@ -272,7 +272,7 @@ md-card.nr-dashboard-template:has(.ag){position:static!important;width:100%!impo
           <div class="ag-err" ng-if="s.ia && !s.ia.ok">⚠ {{s.ia.error}}</div>
           <div class="ag-vacio" ng-if="!s.ia">Todavía no hay recomendación. Envía datos desde el ESP32 o pulsa «Consultar IA».</div>
           <div class="ag-btns" style="margin-top:18px"><button type="button" class="ag-btn pri" ng-click="consultar()" ng-disabled="!s.datos || consultando"><span class="ag-spin" ng-if="consultando"></span>{{consultando ? 'Consultando a Gemini…' : '🤖 Consultar Recomendación IA'}}</button></div>
-          <div class="ag-meta" ng-if="s.ia"><span>Generado {{hora(s.ia.generado)}}</span><span>gemini-3-flash-preview</span></div>
+          <div class="ag-meta" ng-if="s.ia"><span>Generado {{hora(s.ia.generado)}}</span><span>{{s.ia.modelo || 'gemini'}}</span></div>
         </div>
       </div>
     </div>

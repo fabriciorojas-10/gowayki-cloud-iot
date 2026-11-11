@@ -32,6 +32,10 @@ const int PIN_LED   = 26;   // LED de ventilación (con resistencia de 220 Ω)
 const int PIN_SERVO = 13;   // señal del servomotor de riego
 const int ANGULO_CERRADO = 0;
 const int ANGULO_ABIERTO = 90;
+// Pulsos del TowerPro SG5010: 600-2400 us = 0-180° (90° reales al abrir). Si en tu servo
+// 0° zumba contra el tope, sube PULSO_MIN_US a 700; si no llega a 90°, baja PULSO_MIN_US o sube PULSO_MAX_US.
+const int PULSO_MIN_US = 600;
+const int PULSO_MAX_US = 2400;
 
 const char* T_DATOS  = "gowayki/agro/datos";
 const char* T_LED    = "gowayki/agro/led";
@@ -172,14 +176,18 @@ void publicarEstado() {
   mqtt.publish(T_ESTADO, json, true);
 }
 
+// Mueve el servo de forma suave hasta el ángulo pedido. Se queda conectado (sin detach):
+// al reconectarlo, la librería lo manda primero al centro y da un salto raro.
 void moverServo(int angulo) {
-  anguloServo = constrain(angulo, 0, 180);
-  // Pulsos de 1000-2000 us: rango estándar del TowerPro SG5010 (con 500-2400 us empuja
-  // contra su tope y vibra). Tras moverse se suelta la señal para que no zumbe en reposo.
-  servo.attach(PIN_SERVO, 1000, 2000);
-  servo.write(anguloServo);
-  delay(700);
-  servo.detach();
+  int destino = constrain(angulo, 0, 180);
+  if (!servo.attached()) servo.attach(PIN_SERVO, PULSO_MIN_US, PULSO_MAX_US);
+  int paso = destino > anguloServo ? 2 : -2;
+  for (int a = anguloServo; (paso > 0) ? (a < destino) : (a > destino); a += paso) {
+    servo.write(a);
+    delay(10);                       // ~0,5 s para 90°: giro suave y menos pico de corriente
+  }
+  servo.write(destino);
+  anguloServo = destino;
   Serial.printf("\n  [SERVO] %d° (%s)\n", anguloServo, anguloServo > ANGULO_CERRADO ? "riego abierto" : "riego cerrado");
 }
 
@@ -245,7 +253,10 @@ void setup() {
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LOW);
   servo.setPeriodHertz(50);
-  moverServo(ANGULO_CERRADO);
+  servo.attach(PIN_SERVO, PULSO_MIN_US, PULSO_MAX_US);
+  servo.write(ANGULO_CERRADO);       // arranca cerrado
+  anguloServo = ANGULO_CERRADO;
+  Serial.printf("\n  [SERVO] %d° (riego cerrado)\n", anguloServo);
 
   Serial.println("\n=== Reto IA · Riego inteligente (GoWayki) ===");
   conectarWiFi();

@@ -87,8 +87,10 @@ const cuerpo = {
         }
     }
 };
+// gemini-3-flash-preview (gemini-2.5-flash ya no está disponible para keys nuevas). Si algún día falla,
+// "Interpretar respuesta IA" reintenta una vez con el respaldo (GEMINI_MODELO_RESPALDO, por defecto gemini-flash-lite-latest).
 const base = env.get('GEMINI_URL') || 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
-flow.set('prompt', { texto: prompt, datos: d, cuerpo, url: base + '?key=TU_API_KEY', generado: new Date().toISOString() });
+flow.set('prompt', { texto: prompt, datos: d, cuerpo, url: base + '?key=TU_API_KEY', modelo: null, generado: new Date().toISOString() });
 
 const key = env.get('GEMINI_API_KEY');
 if (!key) {
@@ -101,9 +103,27 @@ msg.method = 'POST';
 msg.url = base + '?key=' + encodeURIComponent(key);
 msg.headers = { 'Content-Type': 'application/json' };
 msg.payload = cuerpo;
+const modeloBase = (String(base).split('/models/')[1] || '').split(':')[0] || 'gemini';
+msg.gemini = { cuerpo, base, modelo: modeloBase, reintento: false };
 return [msg, null];`;
 
 FN.respuesta = `// Extrae el JSON de la respuesta de Gemini y lo reparte (dashboard, bonus, Telegram, web)
+// Respaldo: si el modelo de la consigna ya no está disponible para la key (404/400/403), reintenta con otro modelo
+const g = msg.gemini;
+if (g && !g.reintento && [403, 404, 429, 500, 503].includes(Number(msg.statusCode)) && env.get('GEMINI_API_KEY')) {
+    const alt = env.get('GEMINI_MODELO_RESPALDO') || 'gemini-flash-lite-latest';
+    const motivo = msg.payload && msg.payload.error ? String(msg.payload.error.message).slice(0, 120) : 'HTTP ' + msg.statusCode;
+    node.status({ fill: 'yellow', shape: 'ring', text: g.modelo + ' no disponible → ' + alt });
+    node.warn(g.modelo + ' rechazado (' + motivo + '). Reintentando con ' + alt);
+    const baseAlt = String(g.base || '').replace('/models/' + g.modelo + ':', '/models/' + alt + ':');
+    msg.gemini = { cuerpo: g.cuerpo, base: baseAlt, modelo: alt, reintento: true, original: g.modelo, motivo };
+    msg.method = 'POST';
+    msg.url = baseAlt + '?key=' + encodeURIComponent(env.get('GEMINI_API_KEY'));
+    msg.headers = { 'Content-Type': 'application/json' };
+    msg.payload = g.cuerpo;
+    delete msg.statusCode;
+    return [null, null, null, null, msg];
+}
 let ia;
 if (msg.error_ia) {
     ia = { ok: false, error: msg.error_ia };
@@ -130,7 +150,11 @@ if (msg.error_ia) {
 }
 ia.datos = (flow.get('prompt') || {}).datos || null;
 ia.generado = new Date().toISOString();
+ia.modelo = g ? g.modelo : null;
+ia.respaldo = g && g.reintento ? g.original + ' no disponible para esta key → se usó ' + g.modelo : null;
 flow.set('ia', ia);
+const pr = flow.get('prompt');
+if (pr) { pr.modelo = ia.modelo; pr.respaldo = ia.respaldo; flow.set('prompt', pr); }
 node.status(ia.ok
     ? { fill: 'green', shape: 'dot', text: 'riesgo ' + ia.riesgo + ' · riego ' + (ia.activar_servo ? 'SÍ' : 'NO') }
     : { fill: 'red', shape: 'ring', text: ia.error.slice(0, 45) });
@@ -141,7 +165,7 @@ const aTelegram = ia.ok ? { payload: ia } : null;
 const aWeb = msg.res
     ? { req: msg.req, res: msg.res, statusCode: ia.ok ? 200 : 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, payload: ia }
     : null;
-return [aDashboard, aBonus, aTelegram, aWeb];`;
+return [aDashboard, aBonus, aTelegram, aWeb, null];`;
 
 FN.bonus = `// BONUS · Bucle cerrado: la IA decide y se ejecuta sin que nadie pulse un botón
 if (flow.get('auto') === false) {
@@ -184,6 +208,25 @@ const estado = { led: e.led === 'ON' ? 'ON' : 'OFF', servo: e.servo === 'abierto
 flow.set('estado', estado);
 return { topic: 'estado_esp', payload: estado };`;
 
+FN.widgets = `// RETO 1 · Reparte la lectura del ESP32 a los widgets nativos (ui_gauge / ui_chart)
+const d = msg.payload;
+return [
+    { payload: d.temperatura },
+    { payload: d.humedad_ambiental },
+    { payload: d.humedad_suelo },
+    [
+        { topic: 'Temperatura (°C)', payload: d.temperatura },
+        { topic: 'Humedad ambiental (%)', payload: d.humedad_ambiental },
+        { topic: 'Humedad de suelo (%)', payload: d.humedad_suelo }
+    ],
+    { payload: d.cultivo }
+];`;
+
+FN.widgetsEstado = `// Refleja en los widgets lo que confirma el ESP32 (gowayki/agro/estado)
+if (msg.topic !== 'estado_esp') return null;
+const e = msg.payload;
+return [{ payload: e.led }, { payload: (e.servo === 'abierto' ? 'ABIERTO' : 'CERRADO') + ' · ' + e.angulo + '°' }];`;
+
 FN.vista = `// Junta todo para el dashboard (una sola fuente de verdad: el contexto del flujo)
 if (msg.topic === 'modo') flow.set('auto', msg.payload === true);
 msg.topic = 'estado';
@@ -219,6 +262,8 @@ msg.vista = p ? {
     jsonDatos: JSON.stringify(p.datos, null, 2),
     texto: p.texto,
     url: p.url,
+    modelo: p.modelo || 'gemini-3-flash-preview',
+    respaldo: p.respaldo || '',
     cuerpo: JSON.stringify(p.cuerpo, null, 2),
     generado: hora(p.generado)
 } : { hay: false, generado: hora(new Date().toISOString()) };
@@ -283,7 +328,11 @@ const texto = [
     '💧 Riego: <b>' + (ia.activar_servo ? 'ACTIVAR' : 'NO REGAR') + '</b> · 🌀 Ventilación: <b>' + (ia.activar_ventilacion ? 'ENCENDER' : 'APAGADA') + '</b>',
     '<i>' + e(ia.razon) + '</i>',
     '',
-    'Comandos: /abrir_servo · /cerrar_servo · /estado'
+    flow.get('auto') !== false
+        ? '🤖 <b>IA autónoma:</b> ya ejecutó → servo ' + (ia.activar_servo ? 'ABRIR' : 'CERRAR') + ' · LED ' + (ia.activar_ventilacion ? 'ON' : 'OFF')
+        : '✋ Modo manual: la IA solo recomienda (/auto_on para activarla)',
+    '',
+    'Comandos: /abrir_servo · /cerrar_servo · /estado · /consultar · /auto_on · /auto_off'
 ].join('\\n');
 node.status({ fill: 'green', shape: 'dot', text: 'enviado a ' + chat });
 return {
@@ -319,6 +368,8 @@ const permitido = env.get('TELEGRAM_CHAT_ID');
 const responder = (chat, texto) => ({ method: 'POST', url: api, headers: { 'Content-Type': 'application/json' }, payload: { chat_id: chat, text: texto } });
 const ordenes = [];
 const respuestas = [];
+let consulta = null;
+let modo = null;
 let offset = flow.get('tg_offset') || 0;
 for (const u of r.result) {
     offset = Math.max(offset, u.update_id + 1);
@@ -332,7 +383,7 @@ for (const u of r.result) {
     }
     if (cmd === '/start') {
         flow.set('tg_chat', chat);
-        respuestas.push(responder(chat, '🌱 Bot de riego GoWayki listo. Tu chat id es ' + chat + '.\\nRecibirás aquí las recomendaciones de la IA.\\nComandos: /abrir_servo · /cerrar_servo · /estado'));
+        respuestas.push(responder(chat, '🌱 Bot de riego GoWayki listo. Tu chat id es ' + chat + '.\\nRecibirás aquí las recomendaciones de la IA.\\n' + 'Comandos: /abrir_servo · /cerrar_servo · /estado · /consultar · /auto_on · /auto_off'));
     } else if (cmd === '/abrir_servo' || cmd === '/cerrar_servo') {
         const accion = cmd === '/abrir_servo' ? 'abrir' : 'cerrar';
         ordenes.push({ topic: 'gowayki/agro/servo', payload: accion });
@@ -347,13 +398,25 @@ for (const u of r.result) {
             'Riego: ' + (e.servo || '—') + ' · Ventilación: ' + (e.led || '—'),
             ia && ia.ok ? ('IA: riesgo ' + ia.riesgo + ' · ' + (ia.activar_servo ? 'recomienda regar' : 'no regar')) : 'IA: sin diagnóstico'
         ].join('\\n')));
+    } else if (cmd === '/consultar') {
+        const d = flow.get('datos');
+        if (!d) respuestas.push(responder(chat, '⚠ Todavía no hay lecturas del ESP32 para analizar.'));
+        else {
+            consulta = { payload: d };
+            respuestas.push(responder(chat, '🤖 Consultando a Gemini con la última lectura (' + d.cultivo + ')… te llega el diagnóstico en unos segundos.'));
+        }
+    } else if (cmd === '/auto_on' || cmd === '/auto_off') {
+        const on = cmd === '/auto_on';
+        flow.set('auto', on);
+        modo = { topic: 'modo', payload: on };
+        respuestas.push(responder(chat, on ? '🤖 Riego autónomo ACTIVADO: la IA moverá el servo y el LED sola con cada diagnóstico.' : '✋ Riego autónomo DESACTIVADO: solo control manual.'));
     } else {
-        respuestas.push(responder(chat, 'Comandos: /abrir_servo · /cerrar_servo · /estado'));
+        respuestas.push(responder(chat, 'Comandos: /abrir_servo · /cerrar_servo · /estado · /consultar · /auto_on · /auto_off'));
     }
 }
 flow.set('tg_offset', offset);
 if (ordenes.length) node.status({ fill: 'green', shape: 'dot', text: 'orden: servo ' + ordenes[ordenes.length - 1].payload });
-return [ordenes.length ? ordenes : null, respuestas.length ? respuestas : null];`;
+return [ordenes.length ? ordenes : null, respuestas.length ? respuestas : null, consulta, modo];`;
 
 // ---------------------------------------------------------------- nodos
 function construir(opciones = {}) {
@@ -370,6 +433,8 @@ function construir(opciones = {}) {
   const httpIn = (id, method, url, x, y, wires) => ({ id, type: 'http in', z: Z, name: method.toUpperCase() + ' ' + url, url, method, upload: false, swaggerDoc: '', x, y, wires });
   const httpResp = (id, name, x, y) => ({ id, type: 'http response', z: Z, name, statusCode: '', headers: {}, x, y, wires: [] });
   const httpReq = (id, name, x, y, wires) => ({ id, type: 'http request', z: Z, name, method: 'use', ret: 'obj', paytoqs: 'ignore', url: '', tls: '', persist: false, proxy: '', insecureHTTPParser: false, authType: '', senderr: false, headers: [], x, y, wires });
+  const gauge = (id, title, label, min, max, order, colors, seg1, seg2, x, y) => ({ id, type: 'ui_gauge', z: Z, name: title, group: 'agro_ui_group_w', order, width: 4, height: 4,
+    gtype: 'gage', title, label, format: '{{value}}', min, max, colors, seg1, seg2, diff: false, className: '', x, y, wires: [] });
   const mqttIn = (id, name, topic, datatype, x, y, wires) => ({ id, type: 'mqtt in', z: Z, name, topic, qos: '1', datatype, broker: 'agro_broker', nl: false, rap: true, rh: 0, inputs: 0, x, y, wires });
 
   return [
@@ -384,12 +449,12 @@ function construir(opciones = {}) {
     comment('agro_c1', 'RETO 1 · ESP32 (gowayki/agro/datos) → validar JSON → prompt → POST a Gemini', 320, 40),
     mqttIn('agro_in_datos', 'gowayki/agro/datos (JSON del ESP32)', 'gowayki/agro/datos', 'auto-detect', 160, 100, [['agro_fn_validar', 'agro_dbg_json']]),
     debug('agro_dbg_json', 'JSON recibido', 390, 60),
-    fn('agro_fn_validar', 'Validar datos', FN.validar, 2, 380, 100, [['agro_fn_prompt'], ['agro_fn_vista']]),
+    fn('agro_fn_validar', 'Validar datos', FN.validar, 2, 380, 100, [['agro_fn_prompt'], ['agro_fn_vista', 'agro_fn_widgets']]),
     fn('agro_fn_prompt', 'Construir prompt Gemini', FN.prompt, 2, 600, 100, [['agro_req_gemini', 'agro_dbg_prompt'], ['agro_fn_respuesta']]),
     debug('agro_dbg_prompt', 'Petición a Gemini', 830, 60),
-    httpReq('agro_req_gemini', 'Gemini 3 Flash', 820, 100, [['agro_fn_respuesta']]),
-    fn('agro_fn_respuesta', 'Interpretar respuesta IA', FN.respuesta, 4, 1050, 100,
-      [['agro_fn_vista', 'agro_dbg_ia'], ['agro_fn_bonus'], ['agro_fn_tg_enviar'], ['agro_resp_consultar']]),
+    httpReq('agro_req_gemini', 'POST Gemini generateContent', 820, 100, [['agro_fn_respuesta']]),
+    fn('agro_fn_respuesta', 'Interpretar respuesta IA', FN.respuesta, 5, 1050, 100,
+      [['agro_fn_vista', 'agro_dbg_ia'], ['agro_fn_bonus'], ['agro_fn_tg_enviar'], ['agro_resp_consultar'], ['agro_req_gemini']]),
     debug('agro_dbg_ia', 'Recomendación IA', 1280, 60),
 
     comment('agro_c1b', 'RETO 1 · Endpoint con el prompt (http in + template)', 300, 180),
@@ -403,7 +468,7 @@ function construir(opciones = {}) {
     mqttIn('agro_in_estado', 'gowayki/agro/estado + gowayki/agro/status', 'gowayki/agro/+', 'auto-detect', 170, 360, [['agro_switch_estado']]),
     { id: 'agro_switch_estado', type: 'switch', z: Z, name: 'estado / status', property: 'topic', propertyType: 'msg',
       rules: [{ t: 'eq', v: 'gowayki/agro/estado', vt: 'str' }, { t: 'eq', v: 'gowayki/agro/status', vt: 'str' }], checkall: 'true', repair: false, outputs: 2, x: 380, y: 360, wires: [['agro_fn_estado_esp'], ['agro_fn_estado_esp']] },
-    fn('agro_fn_estado_esp', 'Confirmación del ESP32', FN.estadoEsp, 1, 590, 360, [['agro_fn_vista']]),
+    fn('agro_fn_estado_esp', 'Confirmación del ESP32', FN.estadoEsp, 1, 590, 360, [['agro_fn_vista', 'agro_fn_w_estado']]),
     fn('agro_fn_vista', 'Estado del dashboard', FN.vista, 1, 830, 360, [['agro_ui_panel']]),
     { id: 'agro_ui_panel', type: 'ui_template', z: Z, group: 'agro_ui_group', name: 'Panel Riego IA', order: 1, width: 0, height: 0,
       format: leer('dashboard.html'), storeOutMessages: false, fwdInMessages: false, resendOnRefresh: true, templateScope: 'local', className: '', x: 1040, y: 360, wires: [['agro_fn_accion']] },
@@ -423,7 +488,7 @@ function construir(opciones = {}) {
     { id: 'agro_inj_tg', type: 'inject', z: Z, name: 'cada 3 s', props: [], repeat: '3', crontab: '', once: true, onceDelay: '5', topic: '', x: 150, y: 740, wires: [['agro_fn_tg_leer']] },
     fn('agro_fn_tg_leer', 'Leer Telegram (getUpdates)', FN.tgLeer, 1, 370, 740, [['agro_req_tg_leer']]),
     httpReq('agro_req_tg_leer', 'Telegram getUpdates', 600, 740, [['agro_fn_tg_cmd']]),
-    fn('agro_fn_tg_cmd', 'Comandos Telegram', FN.tgComandos, 2, 820, 740, [['agro_fn_guard'], ['agro_req_tg_enviar']]),
+    fn('agro_fn_tg_cmd', 'Comandos Telegram', FN.tgComandos, 4, 820, 740, [['agro_fn_guard'], ['agro_req_tg_enviar'], ['agro_fn_prompt'], ['agro_fn_vista']]),
 
     // ---------------- RETO 3 · Página web + API
     comment('agro_c3', 'RETO 3 · Página /agro/ (template) + API: estado, consultar IA, servo', 340, 820),
@@ -441,8 +506,29 @@ function construir(opciones = {}) {
     httpResp('agro_resp_servo', 'JSON', 620, 1060),
 
     // ---------------- Dashboard: pestaña y grupo en /ui/
+    // ---------------- RETO 1 · Widgets nativos de Node-RED Dashboard (ui_gauge, ui_chart, ui_switch, ui_button)
+    comment('agro_c1w', 'RETO 1 · Widgets nativos: ui_gauge + ui_chart + ui_switch (LED) + ui_button (servo) · pestaña "Riego IA · Widgets"', 340, 1180),
+    fn('agro_fn_widgets', 'Datos → widgets', FN.widgets, 5, 380, 1240, [['agro_w_g_temp'], ['agro_w_g_hamb'], ['agro_w_g_hsue'], ['agro_w_chart'], ['agro_w_cultivo']]),
+    gauge('agro_w_g_temp', 'Temperatura', '°C', 0, 50, 1, ['#38bdf8', '#10b981', '#ef4444'], 10, 35, 640, 1200),
+    gauge('agro_w_g_hamb', 'Humedad ambiental', '%', 0, 100, 2, ['#fbbf24', '#10b981', '#38bdf8'], 30, 75, 640, 1240),
+    gauge('agro_w_g_hsue', 'Humedad de suelo', '%', 0, 100, 3, ['#ef4444', '#10b981', '#38bdf8'], 30, 70, 640, 1280),
+    { id: 'agro_w_chart', type: 'ui_chart', z: Z, name: 'Tendencias', group: 'agro_ui_group_w', order: 4, width: 12, height: 6, label: 'Tendencias (temperatura y humedades)',
+      chartType: 'line', legend: 'true', xformat: 'HH:mm:ss', interpolate: 'linear', nodata: 'Esperando lecturas del ESP32', dot: true, ymin: '0', ymax: '100',
+      removeOlder: 1, removeOlderPoints: '60', removeOlderUnit: '3600', cutout: 0, useOneColor: false, useUTC: false,
+      colors: ['#ff6b00', '#38bdf8', '#10b981', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'], outputs: 1, useDifferentColor: false, className: '', x: 640, y: 1320, wires: [[]] },
+    { id: 'agro_w_cultivo', type: 'ui_text', z: Z, group: 'agro_ui_group_w', order: 5, width: 3, height: 1, name: 'Cultivo', label: '🌱 Cultivo', format: '{{msg.payload}}', layout: 'row-spread', className: '', style: false, font: '', fontSize: '', color: '#000000', x: 630, y: 1360, wires: [] },
+    { id: 'agro_w_led', type: 'ui_switch', z: Z, name: 'LED ventilación', label: '🌀 LED', tooltip: '', group: 'agro_ui_group_w', order: 6, width: 3, height: 1, passthru: false, decouple: 'false',
+      topic: 'gowayki/agro/led', topicType: 'str', style: '', onvalue: 'ON', onvalueType: 'str', onicon: '', oncolor: '', offvalue: 'OFF', offvalueType: 'str', officon: '', offcolor: '', animate: false, className: '', x: 880, y: 1240, wires: [['agro_fn_guard']] },
+    { id: 'agro_w_servo_on', type: 'ui_button', z: Z, name: 'Activar servomotor', group: 'agro_ui_group_w', order: 7, width: 3, height: 1, passthru: false, label: '💧 Activar riego', tooltip: 'Servomotor a 90°',
+      color: '#ffffff', bgcolor: '#0284c7', className: '', icon: '', payload: 'abrir', payloadType: 'str', topic: 'gowayki/agro/servo', topicType: 'str', x: 890, y: 1280, wires: [['agro_fn_guard']] },
+    { id: 'agro_w_servo_off', type: 'ui_button', z: Z, name: 'Cerrar servomotor', group: 'agro_ui_group_w', order: 8, width: 3, height: 1, passthru: false, label: 'Cerrar', tooltip: 'Servomotor a 0°',
+      color: '#ffffff', bgcolor: '#dc2626', className: '', icon: '', payload: 'cerrar', payloadType: 'str', topic: 'gowayki/agro/servo', topicType: 'str', x: 890, y: 1320, wires: [['agro_fn_guard']] },
+    fn('agro_fn_w_estado', 'Estado ESP32 → widgets', FN.widgetsEstado, 2, 620, 1420, [['agro_w_led'], ['agro_w_servo_txt']]),
+    { id: 'agro_w_servo_txt', type: 'ui_text', z: Z, group: 'agro_ui_group_w', order: 9, width: 4, height: 1, name: 'Estado servo', label: '💧 Servo', format: '{{msg.payload}}', layout: 'row-spread', className: '', style: false, font: '', fontSize: '', color: '#000000', x: 880, y: 1420, wires: [] },
     { id: 'agro_ui_tab', type: 'ui_tab', name: 'Riego IA', icon: 'dashboard', order: 10, disabled: false, hidden: false },
-    { id: 'agro_ui_group', type: 'ui_group', name: 'Riego IA', tab: 'agro_ui_tab', order: 1, disp: false, width: '24', collapse: false, className: '' }
+    { id: 'agro_ui_group', type: 'ui_group', name: 'Riego IA', tab: 'agro_ui_tab', order: 1, disp: false, width: '24', collapse: false, className: '' },
+    { id: 'agro_ui_tab_w', type: 'ui_tab', name: 'Riego IA · Widgets', icon: 'fa-leaf', order: 11, disabled: false, hidden: false },
+    { id: 'agro_ui_group_w', type: 'ui_group', name: 'Reto 1 · Widgets nativos (ESP32 → Node-RED)', tab: 'agro_ui_tab_w', order: 1, disp: true, width: '12', collapse: false, className: '' }
   ];
 }
 
