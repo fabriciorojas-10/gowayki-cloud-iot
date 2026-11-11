@@ -194,7 +194,8 @@ msg.payload = {
     estado: flow.get('estado') || {},
     historial: flow.get('historial') || [],
     auto: flow.get('auto') !== false,
-    ultimaAuto: flow.get('ultima_auto') || null
+    ultimaAuto: flow.get('ultima_auto') || null,
+    telegram: !env.get('TELEGRAM_BOT_TOKEN') ? 'sin token' : ((env.get('TELEGRAM_CHAT_ID') || flow.get('tg_chat')) ? 'activo' : 'esperando /start')
 };
 return msg;`;
 

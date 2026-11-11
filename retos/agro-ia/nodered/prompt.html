@@ -11,12 +11,13 @@
 <body>
   <header class="nav">
     <div class="brand">
-      <div class="logo">🧠</div>
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2L4 9v11a1 1 0 001 1h14a1 1 0 001-1V9l-8-7zm0 3.8L17.5 10H15a3 3 0 00-6 0H6.5L12 5.8zM8 13a1 1 0 100 2 1 1 0 000-2zm8 0a1 1 0 100 2 1 1 0 000-2z"/></svg></div>
       <div><div class="title">Prompt generado para Gemini</div><div class="sub">RETO 1 · ENDPOINT http in + template</div></div>
     </div>
     <div class="chips">
       {{#vista.hay}}<span class="chip on"><span class="dot"></span>{{vista.datos.cultivo}}</span>{{/vista.hay}}
       <span class="chip mono">Se actualiza cada 10 s</span>
+      <span class="navlinks"><a href="/ui/">📊 DASHBOARD</a><a href="/agro/">🌐 WEB</a></span>
     </div>
   </header>
   <main>

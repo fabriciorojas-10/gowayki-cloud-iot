@@ -8,13 +8,15 @@
   <style>/*ESTILO*/
     .ia-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
     .diag{font-size:1rem;line-height:1.65;color:#e4e4e7;margin:0 0 14px}
-    .recs{margin:0 0 16px;padding-left:20px;color:#d4d4d8;line-height:1.7}
+    .recs{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
+    .recs li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--sf);border:1px solid var(--bd);font-size:.88rem;line-height:1.5;color:#d4d4d8}
+    .recs li i{flex-shrink:0;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font:800 .72rem 'JetBrains Mono',monospace;font-style:normal;background:rgba(255,107,0,.15);color:var(--or)}
     .dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
     .decb{padding:14px 16px;border-radius:14px;background:var(--sf);border:1px solid var(--bd)}
     .decb small{display:block;font-size:.7rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mu)}
     .decb b{font-size:1.1rem}
     .decb.si{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.07)}.decb.si b{color:#34d399}
-    .razon{margin-top:14px;font-size:.86rem;color:var(--mu);line-height:1.5}
+    .razon{margin-top:14px;padding:12px 14px;border-radius:12px;border-left:3px solid var(--or);background:rgba(255,107,0,.06);font-size:.86rem;color:#d4d4d8;line-height:1.55}
     .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite;vertical-align:-3px;margin-right:8px}
     @keyframes gira{to{transform:rotate(360deg)}}
     .valvula{display:flex;align-items:center;gap:18px;padding:16px;border-radius:16px;background:var(--sf);border:1px solid var(--bd);margin-bottom:16px}
@@ -35,12 +37,13 @@
 <body>
   <header class="nav">
     <div class="brand">
-      <div class="logo">🌱</div>
-      <div><div class="title">Riego inteligente · GoWayki</div><div class="sub">RETO 3 · DASHBOARD WEB CON NODO TEMPLATE</div></div>
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2L4 9v11a1 1 0 001 1h14a1 1 0 001-1V9l-8-7zm0 3.8L17.5 10H15a3 3 0 00-6 0H6.5L12 5.8zM8 13a1 1 0 100 2 1 1 0 000-2zm8 0a1 1 0 100 2 1 1 0 000-2z"/></svg></div>
+      <div><div class="title">GoWayki Cloud · Riego IA</div><div class="sub">RETO 3 · DASHBOARD WEB CON NODO TEMPLATE</div></div>
     </div>
     <div class="chips">
       <span class="chip off" id="chip-esp"><span class="dot"></span><span id="txt-esp">ESP32 —</span></span>
       <span class="chip" id="chip-auto">🤖 <span id="txt-auto">—</span></span>
+      <span class="navlinks"><a href="/ui/">📊 DASHBOARD</a><a href="/agro/prompt">📝 PROMPT</a></span>
     </div>
   </header>
 
@@ -69,7 +72,7 @@
         </div>
         <div class="btns">
           <button type="button" class="btn agua" id="btn-servo">💧 Activar Servomotor</button>
-          <button type="button" class="btn sec" id="btn-cerrar">Cerrar válvula</button>
+          <button type="button" class="btn off" id="btn-cerrar">Cerrar válvula</button>
         </div>
       </div>
     </div>
@@ -120,10 +123,10 @@
         (ia.datos ? '<span class="tag cy">' + esc(ia.datos.cultivo) + '</span>' : '') +
         '<span class="tag mono">' + esc(hora(ia.generado)) + '</span></div>' +
         '<p class="diag">' + esc(ia.diagnostico) + '</p>' +
-        '<ul class="recs">' + (ia.recomendaciones || []).map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' +
+        '<ul class="recs">' + (ia.recomendaciones || []).map((r, i) => '<li><i>' + (i + 1) + '</i><span>' + esc(r) + '</span></li>').join('') + '</ul>' +
         '<div class="dec">' +
-          '<div class="decb ' + (ia.activar_servo ? 'si' : '') + '"><small>Riego (servomotor)</small><b>' + (ia.activar_servo ? 'ACTIVAR' : 'NO REGAR') + '</b></div>' +
-          '<div class="decb ' + (ia.activar_ventilacion ? 'si' : '') + '"><small>Ventilación (LED)</small><b>' + (ia.activar_ventilacion ? 'ENCENDER' : 'APAGADA') + '</b></div>' +
+          '<div class="decb ' + (ia.activar_servo ? 'si' : '') + '"><small>💧 Riego · servo</small><b>' + (ia.activar_servo ? 'ACTIVAR' : 'NO REGAR') + '</b></div>' +
+          '<div class="decb ' + (ia.activar_ventilacion ? 'si' : '') + '"><small>🌀 Ventilación · LED</small><b>' + (ia.activar_ventilacion ? 'ENCENDER' : 'APAGADA') + '</b></div>' +
         '</div>' +
         '<div class="razon">💬 ' + esc(ia.razon) + '</div>';
     }
