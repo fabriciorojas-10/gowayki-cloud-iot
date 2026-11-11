@@ -10,11 +10,11 @@ Va separado del panel IoT: tiene su propia pestaña de Node-RED (`Reto IA · Agr
 | Bonus: Gemini devuelve `activar_servo` y `razon`, y Node-RED mueve el servo y el LED solo. | interruptor «IA autónoma» en `/ui/` |
 
 ## Tópicos MQTT
-- `agro/datos`: el ESP32 publica `{"temperatura","humedad_ambiental","humedad_suelo","cultivo"}`.
-- `agro/led`: recibe `ON` / `OFF`.
-- `agro/servo`: recibe `abrir` / `cerrar` / un ángulo de 0 a 180.
-- `agro/estado`: el ESP32 publica el estado del LED y del servo (retained).
-- `agro/status`: `ONLINE` / `OFFLINE` (LWT).
+- `gowayki/agro/datos`: el ESP32 publica `{"temperatura","humedad_ambiental","humedad_suelo","cultivo"}`.
+- `gowayki/agro/led`: recibe `ON` / `OFF`.
+- `gowayki/agro/servo`: recibe `abrir` / `cerrar` / un ángulo de 0 a 180.
+- `gowayki/agro/estado`: el ESP32 publica el estado del LED y del servo (retained).
+- `gowayki/agro/status`: `ONLINE` / `OFFLINE` (LWT).
 
 ## Instalación en el servidor
 Las claves van solo en variables de entorno, nunca en el repositorio.

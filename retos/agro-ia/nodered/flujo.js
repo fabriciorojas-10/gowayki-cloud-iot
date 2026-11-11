@@ -17,7 +17,7 @@ const Z = 'agro_tab';
 // ---------------------------------------------------------------- funciones
 const FN = {};
 
-FN.validar = `// RETO 1 · Recibe el JSON del ESP32 (agro/datos) y valida los 4 campos
+FN.validar = `// RETO 1 · Recibe el JSON del ESP32 (gowayki/agro/datos) y valida los 4 campos
 let d = msg.payload;
 if (typeof d === 'string') {
     try { d = JSON.parse(d); } catch (e) { node.warn('JSON inválido: ' + d); return null; }
@@ -154,15 +154,15 @@ const led = ia.activar_ventilacion ? 'ON' : 'OFF';
 const evento = { t: new Date().toISOString(), origen: 'IA', servo, led, razon: ia.razon };
 flow.set('ultima_auto', evento);
 node.status({ fill: 'blue', shape: 'dot', text: 'IA → servo ' + servo + ' · LED ' + led });
-return [[{ topic: 'agro/servo', payload: servo }, { topic: 'agro/led', payload: led }], { topic: 'auto', payload: evento }];`;
+return [[{ topic: 'gowayki/agro/servo', payload: servo }, { topic: 'gowayki/agro/led', payload: led }], { topic: 'auto', payload: evento }];`;
 
 FN.guard = `// Solo deja pasar órdenes válidas hacia el ESP32 (retenidas: las recibe aunque se reconecte)
 const t = String(msg.topic || '');
 let v = String(msg.payload).trim();
-if (t === 'agro/led') {
+if (t === 'gowayki/agro/led') {
     v = v.toUpperCase();
     if (v !== 'ON' && v !== 'OFF') return null;
-} else if (t === 'agro/servo') {
+} else if (t === 'gowayki/agro/servo') {
     v = v.toLowerCase();
     if (v !== 'abrir' && v !== 'cerrar' && !(/^\\d{1,3}$/.test(v) && Number(v) <= 180)) return null;
 } else {
@@ -171,8 +171,8 @@ if (t === 'agro/led') {
 node.status({ fill: 'green', shape: 'dot', text: t + ' = ' + v });
 return { topic: t, payload: v, qos: 1, retain: true };`;
 
-FN.estadoEsp = `// Confirmación del ESP32 (agro/estado) y conexión (agro/status)
-if (msg.topic === 'agro/status') {
+FN.estadoEsp = `// Confirmación del ESP32 (gowayki/agro/estado) y conexión (gowayki/agro/status)
+if (msg.topic === 'gowayki/agro/status') {
     const s = String(msg.payload).trim().toUpperCase();
     flow.set('status', s);
     return { topic: 'status', payload: s };
@@ -199,7 +199,7 @@ msg.payload = {
 return msg;`;
 
 FN.accionDashboard = `// Botones del dashboard: órdenes al ESP32, modo autónomo o nueva consulta a la IA
-if (msg.topic === 'agro/led' || msg.topic === 'agro/servo') return [msg, null, null];
+if (msg.topic === 'gowayki/agro/led' || msg.topic === 'gowayki/agro/servo') return [msg, null, null];
 if (msg.topic === 'modo') return [null, { topic: 'modo', payload: msg.payload === true }, null];
 if (msg.topic === 'consultar') {
     const datos = flow.get('datos');
@@ -254,7 +254,7 @@ if (accion !== 'abrir' && accion !== 'cerrar') {
     msg.payload = { ok: false, error: 'accion debe ser "abrir" o "cerrar"' };
     return [null, msg];
 }
-const orden = { topic: 'agro/servo', payload: accion };
+const orden = { topic: 'gowayki/agro/servo', payload: accion };
 msg.payload = { ok: true, accion };
 return [orden, msg];`;
 
@@ -333,7 +333,7 @@ for (const u of r.result) {
         respuestas.push(responder(chat, '🌱 Bot de riego GoWayki listo. Tu chat id es ' + chat + '.\\nRecibirás aquí las recomendaciones de la IA.\\nComandos: /abrir_servo · /cerrar_servo · /estado'));
     } else if (cmd === '/abrir_servo' || cmd === '/cerrar_servo') {
         const accion = cmd === '/abrir_servo' ? 'abrir' : 'cerrar';
-        ordenes.push({ topic: 'agro/servo', payload: accion });
+        ordenes.push({ topic: 'gowayki/agro/servo', payload: accion });
         respuestas.push(responder(chat, accion === 'abrir' ? '💧 Abriendo la válvula de riego (servomotor a 90°).' : '✋ Cerrando la válvula de riego (servomotor a 0°).'));
     } else if (cmd === '/estado') {
         const d = flow.get('datos');
@@ -372,15 +372,15 @@ function construir(opciones = {}) {
 
   return [
     { id: Z, type: 'tab', label: 'Reto IA · Agro', disabled: false,
-      info: 'Riego inteligente: ESP32 (Wokwi) → MQTTS agro/datos → Gemini → dashboard /ui/ "Riego IA", web /agro/, prompt /agro/prompt y Telegram.\nClaves en variables de entorno: GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.' },
+      info: 'Riego inteligente: ESP32 (Wokwi) → MQTTS gowayki/agro/datos → Gemini → dashboard /ui/ "Riego IA", web /agro/, prompt /agro/prompt y Telegram.\nClaves en variables de entorno: GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.' },
     { id: 'agro_broker', type: 'mqtt-broker', z: Z, name: 'Bróker MQTTS (Reto IA)', broker: broker.host, port: broker.port, clientid: '', autoConnect: true,
       usetls: broker.tls, protocolVersion: '4', keepalive: '60', cleansession: true, autoUnsubscribe: true,
       birthTopic: '', birthQos: '0', birthPayload: '', birthMsg: {}, closeTopic: '', closeQos: '0', closePayload: '', closeMsg: {},
       willTopic: '', willQos: '0', willPayload: '', willMsg: {}, userProps: '', sessionExpiry: '' },
 
     // ---------------- RETO 1 · ESP32 → JSON → prompt → Gemini
-    comment('agro_c1', 'RETO 1 · ESP32 (agro/datos) → validar JSON → prompt → POST a Gemini', 320, 40),
-    mqttIn('agro_in_datos', 'agro/datos (JSON del ESP32)', 'agro/datos', 'auto-detect', 160, 100, [['agro_fn_validar', 'agro_dbg_json']]),
+    comment('agro_c1', 'RETO 1 · ESP32 (gowayki/agro/datos) → validar JSON → prompt → POST a Gemini', 320, 40),
+    mqttIn('agro_in_datos', 'gowayki/agro/datos (JSON del ESP32)', 'gowayki/agro/datos', 'auto-detect', 160, 100, [['agro_fn_validar', 'agro_dbg_json']]),
     debug('agro_dbg_json', 'JSON recibido', 390, 60),
     fn('agro_fn_validar', 'Validar datos', FN.validar, 2, 380, 100, [['agro_fn_prompt'], ['agro_fn_vista']]),
     fn('agro_fn_prompt', 'Construir prompt Gemini', FN.prompt, 2, 600, 100, [['agro_req_gemini', 'agro_dbg_prompt'], ['agro_fn_respuesta']]),
@@ -397,10 +397,10 @@ function construir(opciones = {}) {
     httpResp('agro_resp_prompt', 'HTML', 760, 220),
 
     // ---------------- RETO 1 · Dashboard y actuadores
-    comment('agro_c1c', 'RETO 1 · Dashboard "Riego IA" + órdenes al ESP32 (agro/led, agro/servo)', 340, 300),
-    mqttIn('agro_in_estado', 'agro/estado + agro/status', 'agro/+', 'auto-detect', 170, 360, [['agro_switch_estado']]),
+    comment('agro_c1c', 'RETO 1 · Dashboard "Riego IA" + órdenes al ESP32 (gowayki/agro/led, gowayki/agro/servo)', 340, 300),
+    mqttIn('agro_in_estado', 'gowayki/agro/estado + gowayki/agro/status', 'gowayki/agro/+', 'auto-detect', 170, 360, [['agro_switch_estado']]),
     { id: 'agro_switch_estado', type: 'switch', z: Z, name: 'estado / status', property: 'topic', propertyType: 'msg',
-      rules: [{ t: 'eq', v: 'agro/estado', vt: 'str' }, { t: 'eq', v: 'agro/status', vt: 'str' }], checkall: 'true', repair: false, outputs: 2, x: 380, y: 360, wires: [['agro_fn_estado_esp'], ['agro_fn_estado_esp']] },
+      rules: [{ t: 'eq', v: 'gowayki/agro/estado', vt: 'str' }, { t: 'eq', v: 'gowayki/agro/status', vt: 'str' }], checkall: 'true', repair: false, outputs: 2, x: 380, y: 360, wires: [['agro_fn_estado_esp'], ['agro_fn_estado_esp']] },
     fn('agro_fn_estado_esp', 'Confirmación del ESP32', FN.estadoEsp, 1, 590, 360, [['agro_fn_vista']]),
     fn('agro_fn_vista', 'Estado del dashboard', FN.vista, 1, 830, 360, [['agro_ui_panel']]),
     { id: 'agro_ui_panel', type: 'ui_template', z: Z, group: 'agro_ui_group', name: 'Panel Riego IA', order: 1, width: 0, height: 0,

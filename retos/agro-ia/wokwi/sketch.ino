@@ -3,12 +3,12 @@
  *
  * 1) Pide por el Monitor Serie, en orden: Temperatura, Humedad ambiental,
  *    Humedad de suelo y Tipo de cultivo. Valida cada dato.
- * 2) Empaqueta los 4 valores en JSON y los publica por MQTTS en agro/datos.
+ * 2) Empaqueta los 4 valores en JSON y los publica por MQTTS en gowayki/agro/datos.
  * 3) Escucha las órdenes de Node-RED:
- *      agro/led   -> "ON" / "OFF"             LED de ventilación (GPIO 26)
- *      agro/servo -> "abrir" / "cerrar" / 0-180  servomotor de riego (GPIO 13)
- *    y confirma el estado real en agro/estado (JSON, retenido).
- * 4) Avisa si está en línea en agro/status (ONLINE / OFFLINE por Last Will).
+ *      gowayki/agro/led   -> "ON" / "OFF"             LED de ventilación (GPIO 26)
+ *      gowayki/agro/servo -> "abrir" / "cerrar" / 0-180  servomotor de riego (GPIO 13)
+ *    y confirma el estado real en gowayki/agro/estado (JSON, retenido).
+ * 4) Avisa si está en línea en gowayki/agro/status (ONLINE / OFFLINE por Last Will).
  *
  * Librerías (libraries.txt en Wokwi): PubSubClient, ESP32Servo.
  * En Wokwi la red es "Wokwi-GUEST" (sin clave). Para el circuito real cambia
@@ -33,11 +33,11 @@ const int PIN_SERVO = 13;   // señal del servomotor de riego
 const int ANGULO_CERRADO = 0;
 const int ANGULO_ABIERTO = 90;
 
-const char* T_DATOS  = "agro/datos";
-const char* T_LED    = "agro/led";
-const char* T_SERVO  = "agro/servo";
-const char* T_ESTADO = "agro/estado";
-const char* T_STATUS = "agro/status";
+const char* T_DATOS  = "gowayki/agro/datos";
+const char* T_LED    = "gowayki/agro/led";
+const char* T_SERVO  = "gowayki/agro/servo";
+const char* T_ESTADO = "gowayki/agro/estado";
+const char* T_STATUS = "gowayki/agro/status";
 
 // Raíz de Let's Encrypt (ISRG Root X1): verifica el certificado del bróker
 static const char ROOT_CA[] PROGMEM = R"EOF(
@@ -124,7 +124,7 @@ void publicarDatos() {
            temperatura, humedadAmb, humedadSuelo, c.c_str());
   Serial.printf("\n\n  JSON -> %s\n", json);
   if (mqtt.connected() && mqtt.publish(T_DATOS, json)) {
-    Serial.println("  ✔ Enviado a Node-RED por MQTTS (agro/datos)");
+    Serial.println("  ✔ Enviado a Node-RED por MQTTS (gowayki/agro/datos)");
   } else {
     Serial.println("  ✖ Sin conexión MQTT: no se pudo enviar. Revisa el Wi-Fi y el usuario wokwi.");
   }
