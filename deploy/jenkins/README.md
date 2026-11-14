@@ -24,16 +24,20 @@ Entrar a <https://github.com/jgomezz/petclinic_integration_test> → **Fork** �
 En la VM:
 
 ```bash
-cd ~/iot-dashboard && git fetch origin claude/blissful-pascal-cfhkwp && git checkout claude/blissful-pascal-cfhkwp
+cd ~/iot-dashboard && git fetch origin claude/blissful-pascal-cfhkwp
 ```
 
 ```bash
-sudo bash deploy/jenkins/instalar-jenkins.sh
+git show origin/claude/blissful-pascal-cfhkwp:deploy/jenkins/instalar-jenkins.sh > ~/instalar-jenkins.sh
 ```
 
-Al terminar imprime la URL, la clave inicial de Jenkins y las rutas de `JAVA_HOME` y `MAVEN_HOME`. Si el 8080 está ocupado, el script avisa y se relanza con `sudo JENKINS_PORT=8081 bash deploy/jenkins/instalar-jenkins.sh`.
+```bash
+sudo bash ~/instalar-jenkins.sh
+```
 
-Para volver el panel a `main` después: `git checkout main`.
+Así se toma el script de la rama sin cambiar de rama la carpeta del panel.
+
+Al terminar imprime la URL, la clave inicial de Jenkins y las rutas de `JAVA_HOME` y `MAVEN_HOME`. Si el 8080 está ocupado, el script avisa y se relanza con `sudo JENKINS_PORT=8081 bash ~/instalar-jenkins.sh`.
 
 Comandos de verificación que la guía pide capturar:
 
