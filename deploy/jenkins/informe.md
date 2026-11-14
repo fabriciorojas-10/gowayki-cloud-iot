@@ -34,12 +34,18 @@ sudo apt-get update -y
 sudo apt-get upgrade -y
 ```
 
+Las capturas de verificación de los pasos 3 a 10 son de un trabajo de Jenkins (`verificacion-entorno`) que ejecuta los comandos en la propia VM.
+
+![Paso 3: sistema actualizado (sin paquetes pendientes)](capturas/03-vm-sistema-actualizado.png){width=15cm}
+
 ## 4. Instalar el JDK
 
 ```
 sudo apt-get install openjdk-17-jdk openjdk-21-jdk -y
 java --version
 ```
+
+![Paso 4: java --version y ruta del JDK](capturas/04-vm-jdk.png){width=15cm}
 
 ## 5. Instalar Maven
 
@@ -48,17 +54,7 @@ sudo apt-get install maven -y
 mvn --version
 ```
 
-Verificación ejecutada en la VM (JDK 21.0.13, Maven 3.8.7):
-
-![Verificación del entorno (1/4)](capturas/03-10-verificacion-consola-1-sistema-jdk.png){width=14cm}
-
-![Verificación del entorno (2/4)](capturas/03-10-verificacion-consola-2-maven-mysql.png){width=14cm}
-
-![Verificación del entorno (3/4)](capturas/03-10-verificacion-consola-3-jenkins.png){width=14cm}
-
-![Verificación del entorno (4/4)](capturas/03-10-verificacion-consola-4-nginx-fin.png){width=14cm}
-
-![Trabajo `verificacion-entorno`: etapas](capturas/03-10-verificacion-etapas.png){width=15cm}
+![Paso 5: mvn --version y ruta de Maven](capturas/05-vm-maven.png){width=15cm}
 
 # PARTE 2
 
@@ -68,7 +64,9 @@ Verificación ejecutada en la VM (JDK 21.0.13, Maven 3.8.7):
 sudo apt-get install mysql-server -y
 ```
 
-MySQL 8.0.46 queda activo, habilitado y escuchando solo en `127.0.0.1:3306` (ver la etapa *MySQL* de la captura anterior).
+MySQL 8.0.46 queda activo, habilitado y escuchando solo en `127.0.0.1:3306`.
+
+![Paso 6: MySQL Server instalado y activo](capturas/06-vm-mysql-server.png){width=15cm}
 
 ## 7. Configuración de MySQL Server
 
@@ -116,6 +114,8 @@ sudo apt update -y
 
 La clave `jenkins.io-2023.key` de la guía ya fue renovada; se registraron la de 2023 y la de 2026.
 
+![Paso 9: repositorio y clave de Jenkins](capturas/09-vm-repositorio-jenkins.png){width=15cm}
+
 ## 10. Instalar Jenkins Server
 
 ```
@@ -127,7 +127,11 @@ sudo systemctl is-enabled jenkins
 sudo ss -tunelp | grep 8080
 ```
 
-Jenkins 2.580.2 queda `active (running)`, `enabled` y escuchando en `127.0.0.1:8080` (etapa *Jenkins* de la captura de verificación).
+Jenkins 2.580.2 queda `active (running)`, `enabled` y escuchando en `127.0.0.1:8080`.
+
+![Paso 10: systemctl status, is-enabled y puerto 8080](capturas/10-vm-jenkins-server.png){width=15cm}
+
+![Publicación por NGINX con HTTPS](capturas/11-00-vm-nginx-https.png){width=15cm}
 
 ## 11. Configuración del servidor de Jenkins
 
