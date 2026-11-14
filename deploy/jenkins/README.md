@@ -111,3 +111,17 @@ sudo systemctl stop jenkins && sudo apt-get remove -y jenkins && sudo rm -rf /va
 ```bash
 sudo rm /etc/nginx/sites-enabled/jenkins.172-214-154-175.sslip.io && sudo systemctl reload nginx
 ```
+
+## Capturas (`deploy/jenkins/capturas/`)
+
+Tomadas sobre el Jenkins real de la VM (Jenkins 2.580.2, Ubuntu 24.04).
+
+| Archivo | Paso de la guía |
+|---|---|
+| `03-10-verificacion-consola-completa.png`, `03-10-verificacion-etapas.png` | Pasos 3–10: trabajo `verificacion-entorno`, que ejecuta en la VM `java --version`, `mvn --version`, estado de MySQL, Jenkins (`systemctl status`, puerto 8080) y NGINX |
+| `11-01` a `11-08` | Paso 11: Unlock Jenkins, plugins sugeridos, usuario administrador, Instance Configuration, Jenkins is ready |
+| `12-01` a `12-04` | Paso 12: Manage Jenkins → Tools, JDK `Java` y Maven `Maven` |
+| `14-01` a `14-06` | Paso 14: pipeline `petclinic` (trigger de GitHub, SCM Git, rama y `Jenkinsfile`) |
+| `14-07` a `14-12` | Paso 14: build #1 exitoso, etapas, consola con `BUILD SUCCESS` y `Tests run: 27, Failures: 0` |
+
+El build #1 se ejecutó contra el repositorio original (`jgomezz/petclinic_integration_test`) y tardó 8 min 21 s (la VM tiene 887 MB de RAM). Para el paso 15 el pipeline debe apuntar al fork propio.
