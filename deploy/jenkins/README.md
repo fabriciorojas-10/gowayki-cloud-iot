@@ -118,7 +118,7 @@ Tomadas sobre el Jenkins real de la VM (Jenkins 2.580.2, Ubuntu 24.04).
 
 | Archivo | Paso de la guía |
 |---|---|
-| `03-10-verificacion-consola-completa.png`, `03-10-verificacion-etapas.png` | Pasos 3–10: trabajo `verificacion-entorno`, que ejecuta en la VM `java --version`, `mvn --version`, estado de MySQL, Jenkins (`systemctl status`, puerto 8080) y NGINX |
+| `03-10-verificacion-consola-1..4-*.png`, `03-10-verificacion-etapas.png` | Pasos 3–10: trabajo `verificacion-entorno`, que ejecuta en la VM `java --version`, `mvn --version`, estado de MySQL, Jenkins (`systemctl status`, puerto 8080) y NGINX |
 | `11-01` a `11-08` | Paso 11: Unlock Jenkins, plugins sugeridos, usuario administrador, Instance Configuration, Jenkins is ready |
 | `12-01` a `12-04` | Paso 12: Manage Jenkins → Tools, JDK `Java` y Maven `Maven` |
 | `14-01` a `14-06` | Paso 14: pipeline `petclinic` (trigger de GitHub, SCM Git, rama y `Jenkinsfile`) |
