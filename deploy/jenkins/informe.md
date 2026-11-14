@@ -224,7 +224,19 @@ Segunda ejecución, ya contra el fork del grupo (3 min 40 s):
 
 En el fork: *Settings → Webhooks → Add webhook*, con Payload URL `https://jenkins.172-214-154-175.sslip.io/github-webhook/`, Content type `application/json` y el evento *push*. En Jenkins, el pipeline tiene marcado *GitHub hook trigger for GITScm polling*.
 
-*(Pendiente: captura del webhook en GitHub y del build disparado automáticamente por un push.)*
+Se hizo un commit en el `README.md` del fork (`70f5495`, *Update README.md*). GitHub notificó a Jenkins y el pipeline se ejecutó solo: build #3, *Started by GitHub push by fabriciorojas-10*, 5 min 30 s, resultado SUCCESS.
+
+![GitHub Hook Log: Jenkins recibe el push y encuentra cambios](capturas/15-01-github-hook-log.png){width=15cm}
+
+![Pipeline con el build #3](capturas/15-02-pipeline-build-3.png){width=15cm}
+
+![Build #3 iniciado por el push de GitHub](capturas/15-03-build-3-iniciado-por-github-push.png){width=15cm}
+
+![Cambios del build #3: commit Update README.md](capturas/15-04-build-3-cambios.png){width=15cm}
+
+![Etapas del build #3](capturas/15-05-build-3-etapas.png){width=15cm}
+
+*(Agregar aquí la captura del webhook en GitHub: Settings → Webhooks, con el check verde.)*
 
 # Conclusiones
 

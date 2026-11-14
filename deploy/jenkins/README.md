@@ -122,6 +122,7 @@ Tomadas sobre el Jenkins real de la VM (Jenkins 2.580.2, Ubuntu 24.04).
 | `11-01` a `11-08` | Paso 11: Unlock Jenkins, plugins sugeridos, usuario administrador, Instance Configuration, Jenkins is ready |
 | `12-01` a `12-04` | Paso 12: Manage Jenkins → Tools, JDK `Java` y Maven `Maven` |
 | `14-01` a `14-06` | Paso 14: pipeline `petclinic` (trigger de GitHub, SCM Git, rama y `Jenkinsfile`) |
+| `15-01` a `15-05` | Paso 15: GitHub Hook Log y build #3 disparado por un push al fork (*Started by GitHub push*) |
 | `14-07` a `14-12` | Paso 14: build #1 exitoso, etapas, consola con `BUILD SUCCESS` y `Tests run: 27, Failures: 0` |
 
 El build #1 se ejecutó contra el repositorio original (`jgomezz/petclinic_integration_test`) y tardó 8 min 21 s (la VM tiene 887 MB de RAM). Para el paso 15 el pipeline debe apuntar al fork propio.
