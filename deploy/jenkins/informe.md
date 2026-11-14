@@ -1,6 +1,10 @@
 ---
 title: "Laboratorio S13 — Integración Continua con Jenkins"
 subtitle: "Construcción y Pruebas de Software · Proyecto GoWayki Cloud Hub (VM en Azure)"
+author:
+  - Sharon Jennifer Trujillo Sulca
+  - Piero Nicolás Gómez Lucano
+  - Fabricio Sebastián Rojas Agüero
 ---
 
 # I. Capacidades
@@ -236,7 +240,9 @@ Se hizo un commit en el `README.md` del fork (`70f5495`, *Update README.md*). Gi
 
 ![Etapas del build #3](capturas/15-05-build-3-etapas.png){width=15cm}
 
-*(Agregar aquí la captura del webhook en GitHub: Settings → Webhooks, con el check verde.)*
+Configuración del webhook en el fork (*Settings → Webhooks*), con el check verde de la última entrega:
+
+![Webhook en GitHub apuntando a Jenkins (Last delivery was successful)](capturas/15-06-webhook-github.jpg){width=15cm}
 
 # Conclusiones
 
