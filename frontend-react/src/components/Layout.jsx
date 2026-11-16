@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { esAdmin, useAuth } from '../context/AuthContext'
+import Icono from './ui/Icono'
 
 export default function Layout({ espacio }) {
   const { usuario, logout } = useAuth()
@@ -15,7 +16,7 @@ export default function Layout({ espacio }) {
           <img src="/gowayki-logo-oscuro.png" alt="GoWayki" className="marca-logo" />
           <small className="marca-sub">{espacio ? `Espacio de ${espacio}` : 'Paradero Digital'}</small>
         </Link>
-        <button className="nav-menu-btn" onClick={() => setAbierto(!abierto)} aria-label="Menú">☰</button>
+        <button className="nav-menu-btn" onClick={() => setAbierto(!abierto)} aria-label="Menú"><Icono nombre={abierto ? 'cerrar' : 'menu'} /></button>
         <nav className={`nav-links ${abierto ? 'abierto' : ''}`} onClick={() => setAbierto(false)}>
           {!espacio && <NavLink to="/" end>Inicio</NavLink>}
           {!espacio && <NavLink to="/planes">Planes</NavLink>}

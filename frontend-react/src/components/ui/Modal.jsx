@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import Icono from './Icono'
 
 export default function Modal({ titulo, onCerrar, children }) {
   useEffect(() => {
@@ -12,7 +13,7 @@ export default function Modal({ titulo, onCerrar, children }) {
       <div className="modal" role="dialog" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
         <div className="tarjeta-cab">
           <h2 style={{ margin: 0 }}>{titulo}</h2>
-          <button className="btn btn-fantasma btn-chico" onClick={onCerrar} aria-label="Cerrar">✕</button>
+          <button className="btn btn-fantasma btn-chico" onClick={onCerrar} aria-label="Cerrar"><Icono nombre="cerrar" /></button>
         </div>
         {children}
       </div>

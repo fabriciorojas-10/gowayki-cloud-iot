@@ -74,6 +74,45 @@
             <span><i class="pd-dot sensor"></i>Sensor</span><span><i class="pd-dot libre"></i>GPIO libre</span>
             <span><i class="pd-dot v3"></i>3V3</span><span><i class="pd-dot v5"></i>5V</span><span><i class="pd-dot gnd"></i>GND</span>
           </div>
+          <svg class="pd-placa" viewBox="0 0 340 226" role="img" aria-label="Raspberry Pi vista desde arriba">
+            <defs>
+              <linearGradient id="pd-pcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f6b3c"/><stop offset="1" stop-color="#084426"/></linearGradient>
+              <linearGradient id="pd-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5e7eb"/><stop offset=".5" stop-color="#9ca3af"/><stop offset="1" stop-color="#d1d5db"/></linearGradient>
+              <linearGradient id="pd-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3140"/><stop offset="1" stop-color="#0b0e15"/></linearGradient>
+            </defs>
+            <rect x="6" y="6" width="300" height="208" rx="12" fill="url(#pd-pcb)" stroke="#16a34a" stroke-opacity=".55"/>
+            <g fill="none" stroke="#34d399" stroke-opacity=".16" stroke-width="1">
+              <path d="M70 40v34h34M150 40v22h60v40M250 60h30v60M40 120h46v50M120 150h70v36M210 130v40h50"/>
+            </g>
+            <g fill="#0b0e15" stroke="#d4a72c" stroke-width="2.2"><circle cx="20" cy="20" r="6"/><circle cx="228" cy="20" r="6"/><circle cx="20" cy="200" r="6"/><circle cx="228" cy="200" r="6"/></g>
+            <rect class="pd-placa-j8" x="34" y="9" width="180" height="23" rx="3" fill="#0b0d12" stroke="#FF6B00" stroke-width="1.6"/>
+            <g fill="#e2b93b"><rect x="39.0" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="47.7" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="56.4" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="65.1" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="73.8" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="82.5" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="91.2" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="99.9" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="108.6" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="117.3" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="126.0" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="134.7" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="143.4" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="152.1" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="160.8" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="169.5" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="178.2" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="186.9" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="195.6" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="204.3" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="39.0" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="47.7" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="56.4" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="65.1" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="73.8" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="82.5" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="91.2" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="99.9" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="108.6" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="117.3" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="126.0" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="134.7" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="143.4" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="152.1" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="160.8" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="169.5" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="178.2" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="186.9" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="195.6" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="204.3" y="22.6" width="4.8" height="4.8" rx="1" /></g>
+            <rect x="92" y="78" width="62" height="62" rx="5" fill="url(#pd-metal)" stroke="#6b7280"/>
+            <text x="123" y="106" text-anchor="middle" font-size="8" font-weight="700" fill="#374151">BROADCOM</text>
+            <text x="123" y="118" text-anchor="middle" font-size="7" fill="#4b5563">BCM2711</text>
+            <rect x="170" y="84" width="44" height="50" rx="3" fill="url(#pd-chip)" stroke="#475569"/>
+            <text x="192" y="112" text-anchor="middle" font-size="7" fill="#94a3b8">RAM</text>
+            <rect x="226" y="96" width="26" height="26" rx="2" fill="url(#pd-chip)" stroke="#475569"/>
+            <rect x="24" y="52" width="44" height="34" rx="3" fill="url(#pd-metal)" stroke="#6b7280"/>
+            <text x="46" y="72" text-anchor="middle" font-size="7" font-weight="700" fill="#374151">Wi-Fi</text>
+            <rect x="0" y="92" width="26" height="44" rx="2" fill="#1f2937" stroke="#6b7280"/><rect x="2" y="98" width="14" height="32" rx="1" fill="#111827"/>
+            <rect x="74" y="150" width="6" height="40" rx="1" fill="#1f2937" stroke="#6b7280"/><rect x="206" y="150" width="6" height="40" rx="1" fill="#1f2937" stroke="#6b7280"/>
+            <g fill="url(#pd-metal)" stroke="#6b7280">
+              <rect x="38" y="198" width="24" height="20" rx="3"/><rect x="92" y="200" width="22" height="18" rx="2"/><rect x="128" y="200" width="22" height="18" rx="2"/>
+              <rect x="268" y="36" width="64" height="46" rx="3"/><rect x="268" y="92" width="64" height="46" rx="3"/><rect x="262" y="150" width="70" height="52" rx="3"/>
+            </g>
+            <circle cx="183" cy="208" r="9" fill="#111827" stroke="#6b7280"/><circle cx="183" cy="208" r="4" fill="#030712"/>
+            <g fill="#111827"><rect x="276" y="44" width="48" height="12" rx="1"/><rect x="276" y="62" width="48" height="12" rx="1"/><rect x="276" y="100" width="48" height="12" rx="1"/><rect x="276" y="118" width="48" height="12" rx="1"/><rect x="272" y="160" width="50" height="32" rx="2"/></g>
+            <g fill="#2563eb"><rect x="280" y="47" width="40" height="5" rx="1"/><rect x="280" y="65" width="40" height="5" rx="1"/></g>
+            <circle class="pd-placa-led rojo" cx="16" cy="150" r="3"/><circle class="pd-placa-led verde" cx="16" cy="162" r="3"/>
+            <g font-size="6.5" fill="#a7f3d0" fill-opacity=".8" font-weight="600">
+              <text x="124" y="42" text-anchor="middle" fill="#FF8A33" fill-opacity="1">J8 · GPIO 40 pines</text>
+              <text x="50" y="196" text-anchor="middle">USB-C</text><text x="121" y="196" text-anchor="middle">HDMI ×2</text>
+              <text x="300" y="32" text-anchor="middle">USB</text><text x="297" y="148" text-anchor="middle">Ethernet</text>
+              <text x="26" y="153">PWR</text><text x="26" y="165">ACT</text><text x="183" y="194" text-anchor="middle">A/V</text>
+            </g>
+          </svg>
+          <p class="pd-placa-pie">El conector naranja de la placa, ampliado:</p>
           <div class="pd-header" id="rpi-header"></div>
           <p class="pd-nota">Haz clic en un GPIO libre para agregar lo que conectaste.</p>
         </div>

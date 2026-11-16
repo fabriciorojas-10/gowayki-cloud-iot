@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import Micro from '../../components/rutas/Micro'
 import { acentoRuta, bordeRuta, colorRuta, rutaCorta, textoSobre } from '../../utils/espacio'
+import Icono from '../../components/ui/Icono'
 
 // Vista previa en vivo de un paradero del integrante
 function ParaderoEnVivo({ paradero }) {
@@ -18,8 +19,8 @@ function ParaderoEnVivo({ paradero }) {
   return (
     <div className="tarjeta">
       <div className="tarjeta-cab">
-        <h2 style={{ margin: 0 }}>📍 {paradero.nombre}</h2>
-        <a className="btn btn-chico btn-secundario" href={`/paradero/${paradero.id}`} target="_blank" rel="noreferrer">Pantalla completa ↗</a>
+        <h2 style={{ margin: 0 }}><Icono nombre="pin" className="icono-acento" /> {paradero.nombre}</h2>
+        <a className="btn btn-chico btn-secundario" href={`/paradero/${paradero.id}`} target="_blank" rel="noreferrer">Pantalla completa <Icono nombre="externo" /></a>
       </div>
       <div className="espacio-paradero">
         <SegunEstado {...pl}><PantallaPreview anuncios={pl.datos?.anuncios} /></SegunEstado>

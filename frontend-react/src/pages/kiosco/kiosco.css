@@ -6,10 +6,10 @@
 .k-cab { display: flex; align-items: center; gap: 28px; padding: 1.4vh 2.2vw; background: #0a0c12; border-bottom: 0.6vh solid #FF6B00; }
 .k-marca { display: flex; align-items: center; gap: 1.2vw; }
 .k-marca img { height: 6.5vh; width: auto; }
-.k-marca small { padding-left: 1vw; border-left: 1px solid rgba(255, 255, 255, 0.14); font-size: 1.5vh; font-weight: 700; font-family: ui-monospace, monospace; color: #FF6B00; text-transform: uppercase; letter-spacing: 1px; }
+.k-marca small { padding-left: 1vw; border-left: 1px solid rgba(255, 255, 255, 0.14); font-size: 1.5vh; font-weight: 700; font-family: var(--fuente-mono); color: #FF6B00; text-transform: uppercase; letter-spacing: 1px; }
 .k-cab h1 { flex: 1; margin: 0; font-size: 3.6vh; text-align: center; color: #fff; }
 .k-reloj { text-align: right; }
-.k-reloj b { display: block; font-size: 4vh; line-height: 1; }
+.k-reloj b { display: block; font-size: 4vh; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .k-reloj span { font-size: 1.5vh; text-transform: capitalize; opacity: 0.9; }
 .k-cuerpo { display: grid; grid-template-columns: 1fr 34vw; min-height: 0; }
 .k-izquierda { display: grid; grid-template-rows: 1fr 27vh; min-height: 0; min-width: 0; }

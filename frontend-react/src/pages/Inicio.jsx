@@ -3,6 +3,7 @@ import { lista } from '../api/cliente'
 import PlanCard from '../components/PlanCard'
 import { SegunEstado } from '../components/ui/Estado'
 import { useApi } from '../hooks/useApi'
+import Icono from '../components/ui/Icono'
 
 const PASOS = [
   ['1', 'Crea tu cuenta', 'Registra tu empresa con su RUC en un minuto.'],
@@ -54,7 +55,7 @@ export default function Inicio() {
         <div className="grid grid-3">
           {paraderos.datos?.map((p) => (
             <div key={p.id} className="tarjeta">
-              <h3>📍 {p.nombre}</h3>
+              <h3><Icono nombre="pin" className="icono-acento" /> {p.nombre}</h3>
               <p className="vacio">Arequipa · {p.lat.toFixed(4)}, {p.lon.toFixed(4)}</p>
               <div className="tarjeta-cab" style={{ margin: 0 }}>
                 <span className="badge">Administra: {p.responsable_nombre || '—'}</span>

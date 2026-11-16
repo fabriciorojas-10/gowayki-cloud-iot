@@ -6,6 +6,7 @@ import MapaRutas from '../../components/rutas/MapaRutas'
 import Micro from '../../components/rutas/Micro'
 import { acentoRuta, bordeRuta, calleCorta, colorRuta, rutaCorta, soles, textoSobre } from '../../utils/espacio'
 import './kiosco.css'
+import Icono from '../../components/ui/Icono'
 
 const RECARGA_MS = 60000
 const DESTACADA_MS = 9000
@@ -211,7 +212,7 @@ export default function Kiosco() {
       </main>
 
       <footer className="k-pie">
-        {sinRed ? '⚠ Sin conexión — mostrando la última información' : 'Planifica tu viaje con GoWayki'} · Tiempos estimados según la frecuencia de cada ruta (no es seguimiento GPS) · Datos: Trufi Association / OpenStreetMap
+        {sinRed ? <><Icono nombre="sinWifi" /> Sin conexión — mostrando la última información</> : 'Planifica tu viaje con GoWayki'} · Tiempos estimados según la frecuencia de cada ruta (no es seguimiento GPS) · Datos: Trufi Association / OpenStreetMap
       </footer>
     </div>
   )

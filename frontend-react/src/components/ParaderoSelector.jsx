@@ -1,4 +1,5 @@
 // Lista de paraderos con pantalla. El estado de la selección vive en el padre (levantado):
+import Icono from './ui/Icono'
 // recibe `seleccion` y avisa los cambios con `onCambiar`, respetando el máximo del plan.
 export default function ParaderoSelector({ paraderos, seleccion, maximo, onCambiar }) {
   const alternar = (id) => {
@@ -15,7 +16,7 @@ export default function ParaderoSelector({ paraderos, seleccion, maximo, onCambi
           return (
             <button type="button" key={p.id} disabled={bloqueado} onClick={() => alternar(p.id)}
               className={`paradero-op ${activo ? 'activo' : ''}`}>
-              <span className="paradero-check">{activo ? '✓' : ''}</span>
+              <span className="paradero-check">{activo && <Icono nombre="check" />}</span>
               <span><b>{p.nombre}</b><small>Administra: {p.responsable_nombre || '—'}</small></span>
             </button>
           )

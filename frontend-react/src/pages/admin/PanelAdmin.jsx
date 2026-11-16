@@ -6,6 +6,7 @@ import { SegunEstado, Vacio } from '../../components/ui/Estado'
 import Modal from '../../components/ui/Modal'
 import { useApi } from '../../hooks/useApi'
 import { fecha, soles } from '../../utils/espacio'
+import Icono from '../../components/ui/Icono'
 
 const PESTANIAS = [['resumen', 'Resumen'], ['aprobaciones', 'Aprobaciones'], ['ordenes', 'Órdenes'], ['dispositivos', 'Pantallas']]
 
@@ -73,7 +74,7 @@ function Aprobaciones() {
             </div>
           ))}
         </div>
-      ) : <Vacio>No hay anuncios pendientes de revisión. 🎉</Vacio>}
+      ) : <Vacio><Icono nombre="listo" /> No hay anuncios pendientes de revisión.</Vacio>}
       {rechazando && (
         <Modal titulo={`Rechazar "${rechazando.titulo}"`} onCerrar={() => setRechazando(null)}>
           <div className="campo">
@@ -110,7 +111,7 @@ function Ordenes() {
                   <td>{soles(o.monto)}</td>
                   <td><Badge estado={o.estado} /></td>
                   <td><small>{o.referencia_pago || '—'}</small></td>
-                  <td>{o.estado === 'pagada' && o.comprobante && <a className="btn btn-chico btn-secundario" href={urlBoletaOrden(o.codigo)} target="_blank" rel="noreferrer">📄 {o.comprobante}</a>}</td>
+                  <td>{o.estado === 'pagada' && o.comprobante && <a className="btn btn-chico btn-secundario" href={urlBoletaOrden(o.codigo)} target="_blank" rel="noreferrer"><Icono nombre="boleta" /> {o.comprobante}</a>}</td>
                 </tr>
               ))}
             </tbody>
@@ -130,10 +131,10 @@ function Dispositivos() {
           {disp.datos.map((d) => (
             <div key={d.id} className="tarjeta">
               <div className="tarjeta-cab" style={{ marginBottom: 6 }}>
-                <h3 style={{ margin: 0 }}>{d.tipo === 'raspberry' ? '🍓' : '🖥️'} {d.nombre}</h3>
+                <h3 style={{ margin: 0 }}><Icono nombre={d.tipo === 'raspberry' ? 'placa' : 'pantalla'} className="icono-acento" /> {d.nombre}</h3>
                 <Badge color={d.en_linea ? 'verde' : 'rojo'}>{d.en_linea ? 'En línea' : 'Sin conexión'}</Badge>
               </div>
-              <p className="vacio">📍 {d.paradero_nombre || 'Sin paradero'}<br />
+              <p className="vacio"><Icono nombre="pin" /> {d.paradero_nombre || 'Sin paradero'}<br />
                 Último latido: {d.ultimo_latido ? new Date(d.ultimo_latido).toLocaleString('es-PE') : 'nunca'}
                 {d.temperatura_cpu != null && <> · CPU {d.temperatura_cpu} °C</>}
                 {d.pines?.length > 0 && <> · {d.pines.length} pines</>}</p>
@@ -153,7 +154,7 @@ export default function PanelAdmin() {
     <>
       <div className="titulo-pagina">
         <div><h1>Panel GoWayki</h1><p>Ventas, revisión de anuncios y estado de las pantallas.</p></div>
-        <a className="btn btn-secundario" href="/admin/" target="_blank" rel="noreferrer">Admin de Django ↗</a>
+        <a className="btn btn-secundario" href="/admin/" target="_blank" rel="noreferrer">Admin de Django <Icono nombre="externo" /></a>
       </div>
       <div className="pestanias">
         {PESTANIAS.map(([k, t]) => <button key={k} className={pestania === k ? 'activa' : ''} onClick={() => setPestania(k)}>{t}</button>)}

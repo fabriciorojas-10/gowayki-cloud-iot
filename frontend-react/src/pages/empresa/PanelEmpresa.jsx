@@ -10,6 +10,7 @@ import Modal from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { fecha, soles } from '../../utils/espacio'
+import Icono from '../../components/ui/Icono'
 
 const PESTANIAS = [['anuncios', 'Mis anuncios'], ['campanias', 'Campañas'], ['ordenes', 'Órdenes y boletas']]
 
@@ -153,7 +154,7 @@ export default function PanelEmpresa() {
                       <td>{soles(o.monto)}</td>
                       <td><Badge estado={o.estado} />{o.detalle_error && <><br /><small className="error-campo">{o.detalle_error}</small></>}</td>
                       <td>{o.estado === 'pagada' && o.comprobante
-                        ? <a className="btn btn-chico btn-secundario" href={urlBoletaOrden(o.codigo)} target="_blank" rel="noreferrer">📄 {o.comprobante}</a>
+                        ? <a className="btn btn-chico btn-secundario" href={urlBoletaOrden(o.codigo)} target="_blank" rel="noreferrer"><Icono nombre="boleta" /> {o.comprobante}</a>
                         : o.referencia_pago === 'demo' ? <small className="vacio">Pago de demostración</small> : '—'}</td>
                     </tr>
                   ))}

@@ -65,6 +65,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => { req.body = req.body || {}; next(); });
 app.use(express.static(path.join(__dirname, 'public')));
+// Tipografías (Inter y JetBrains Mono) servidas desde node_modules, sin depender de Google Fonts
+for (const f of ['inter', 'jetbrains-mono']) {
+  app.use(`/vendor/fuentes/${f}`, express.static(path.join(__dirname, 'node_modules', '@fontsource-variable', f, 'files'), { maxAge: '30d', immutable: true }));
+}
 
 const sessionMiddleware = session({
   secret: SESSION_SECRET,

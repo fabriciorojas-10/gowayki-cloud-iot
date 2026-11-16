@@ -6,9 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GoWayki Cloud — Platform Enterprise</title>
   <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/fuentes.css">
   <style>
     :root {
       --bg-dark: #050608;
@@ -151,6 +149,7 @@
     }
     .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.04); }
     .tab-btn.activo { color: #fff; background: linear-gradient(135deg, #FF6B00, #C2410C); box-shadow: 0 4px 18px var(--gowayki-glow); }
+    .tab-svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; opacity: 0.9; }
     .tab-ico { font-family: monospace; font-size: 0.9rem; opacity: 0.85; }
     .tab-panel { display: flex; flex-direction: column; gap: 28px; }
     .tab-panel[hidden] { display: none; }
@@ -810,10 +809,10 @@
 
   <!-- Pestañas del panel -->
   <nav class="tabs-bar" role="tablist">
-    <button class="tab-btn activo" data-tab="esp32" role="tab"><span class="tab-ico">◉</span> ESP32</button>
-    <button class="tab-btn" data-tab="raspberry" role="tab"><span class="tab-ico">◆</span> Raspberry Pi</button>
-    <button class="tab-btn" data-tab="paradero" role="tab"><span class="tab-ico">▣</span> Paradero</button>
-    <button class="tab-btn" data-tab="consola" role="tab"><span class="tab-ico">›_</span> Consola MQTT</button>
+    <button class="tab-btn activo" data-tab="esp32" role="tab"><svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg> ESP32</button>
+    <button class="tab-btn" data-tab="raspberry" role="tab"><svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 8h10"/><path d="M5 8v0M7 8v0M9 8v0M11 8v0M13 8v0M15 8v0" stroke-width="3" stroke-linecap="round"/><rect x="6" y="11.5" width="5" height="4.5" rx="0.8"/><path d="M17 10.5h5M17 14.5h5"/></svg> Raspberry Pi</button>
+    <button class="tab-btn" data-tab="paradero" role="tab"><svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5"/><path d="M7 7h6M7 10.5h10"/></svg> Paradero</button>
+    <button class="tab-btn" data-tab="consola" role="tab"><svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></svg> Consola MQTT</button>
   </nav>
 
   <main class="container">

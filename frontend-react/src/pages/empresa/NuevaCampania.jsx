@@ -10,6 +10,7 @@ import { SegunEstado, Vacio } from '../../components/ui/Estado'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { soles } from '../../utils/espacio'
+import Icono from '../../components/ui/Icono'
 
 const PASOS = ['Anuncio', 'Plan', 'Paraderos', 'Pago', 'Listo']
 
@@ -66,7 +67,7 @@ export default function NuevaCampania() {
       </div>
 
       <ol className="stepper">
-        {PASOS.map((p, i) => <li key={p} className={i === paso ? 'actual' : i < paso ? 'hecho' : ''}><span>{i < paso ? '✓' : i + 1}</span>{p}</li>)}
+        {PASOS.map((p, i) => <li key={p} className={i === paso ? 'actual' : i < paso ? 'hecho' : ''}><span>{i < paso ? <Icono nombre="check" /> : i + 1}</span>{p}</li>)}
       </ol>
 
       <div className="tarjeta">
@@ -133,11 +134,11 @@ export default function NuevaCampania() {
 
         {paso === 4 && pago && (
           <div className="estado">
-            <div className="exito-icono">✓</div>
+            <div className="exito-icono"><Icono nombre="check" /></div>
             <h2>¡Pago aprobado!</h2>
             <p>{pago.tarjeta} · {soles(pago.monto)} · Boleta {pago.comprobante}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {pago.boletaUrl && <a className="btn btn-secundario" href={pago.boletaUrl} target="_blank" rel="noreferrer">📄 Descargar boleta</a>}
+              {pago.boletaUrl && <a className="btn btn-secundario" href={pago.boletaUrl} target="_blank" rel="noreferrer"><Icono nombre="boleta" /> Descargar boleta</a>}
               <Link className="btn btn-primario" to="/empresa">Ir a mi panel</Link>
             </div>
           </div>
