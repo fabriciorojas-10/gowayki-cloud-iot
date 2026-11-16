@@ -61,6 +61,16 @@
   }
 
   // ------------------------------------------------------------------ Raspberry Pi
+  // Señal Wi-Fi que informa el agente (info.wifi_dbm): 4 barras como en el ESP32
+  function red(pi) {
+    const dbm = pi.info && typeof pi.info.wifi_dbm === 'number' ? pi.info.wifi_dbm : null;
+    if (!pi.en_linea) return 'sin conexión';
+    if (dbm == null) return pi.info && pi.info.red === 'cable' ? 'Cable (Ethernet)' : '—';
+    const nivel = dbm >= -55 ? 4 : dbm >= -67 ? 3 : dbm >= -78 ? 2 : 1;
+    const nombre = pi.info.wifi_ssid ? esc(pi.info.wifi_ssid) + ' · ' : '';
+    return `<span class="rssi-bars" data-nivel="${nivel}"><i></i><i></i><i></i><i></i></span> ${nombre}${dbm} dBm`;
+  }
+
   function esqueletoRaspberry() {
     el('tab-raspberry').innerHTML = `
       <div class="pd-aviso" id="rpi-aviso" hidden></div>
@@ -86,7 +96,7 @@
             </g>
             <g fill="#0b0e15" stroke="#d4a72c" stroke-width="2.2"><circle cx="20" cy="20" r="6"/><circle cx="228" cy="20" r="6"/><circle cx="20" cy="200" r="6"/><circle cx="228" cy="200" r="6"/></g>
             <rect class="pd-placa-j8" x="34" y="9" width="180" height="23" rx="3" fill="#0b0d12" stroke="#FF6B00" stroke-width="1.6"/>
-            <g fill="#e2b93b"><rect x="39.0" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="47.7" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="56.4" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="65.1" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="73.8" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="82.5" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="91.2" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="99.9" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="108.6" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="117.3" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="126.0" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="134.7" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="143.4" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="152.1" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="160.8" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="169.5" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="178.2" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="186.9" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="195.6" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="204.3" y="13.6" width="4.8" height="4.8" rx="1" /><rect x="39.0" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="47.7" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="56.4" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="65.1" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="73.8" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="82.5" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="91.2" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="99.9" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="108.6" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="117.3" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="126.0" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="134.7" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="143.4" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="152.1" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="160.8" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="169.5" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="178.2" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="186.9" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="195.6" y="22.6" width="4.8" height="4.8" rx="1" /><rect x="204.3" y="22.6" width="4.8" height="4.8" rx="1" /></g>
+            <g><rect class="pd-mini" data-mini="2" x="39.0" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="4" x="47.7" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="6" x="56.4" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="8" x="65.1" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="10" x="73.8" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="12" x="82.5" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="14" x="91.2" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="16" x="99.9" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="18" x="108.6" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="20" x="117.3" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="22" x="126.0" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="24" x="134.7" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="26" x="143.4" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="28" x="152.1" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="30" x="160.8" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="32" x="169.5" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="34" x="178.2" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="36" x="186.9" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="38" x="195.6" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="40" x="204.3" y="13.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="1" x="39.0" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="3" x="47.7" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="5" x="56.4" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="7" x="65.1" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="9" x="73.8" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="11" x="82.5" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="13" x="91.2" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="15" x="99.9" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="17" x="108.6" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="19" x="117.3" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="21" x="126.0" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="23" x="134.7" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="25" x="143.4" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="27" x="152.1" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="29" x="160.8" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="31" x="169.5" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="33" x="178.2" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="35" x="186.9" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="37" x="195.6" y="22.6" width="4.8" height="4.8" rx="1" /><rect class="pd-mini" data-mini="39" x="204.3" y="22.6" width="4.8" height="4.8" rx="1" /></g>
             <rect x="92" y="78" width="62" height="62" rx="5" fill="url(#pd-metal)" stroke="#6b7280"/>
             <text x="123" y="106" text-anchor="middle" font-size="8" font-weight="700" fill="#374151">BROADCOM</text>
             <text x="123" y="118" text-anchor="middle" font-size="7" fill="#4b5563">BCM2711</text>
@@ -166,6 +176,7 @@
       <div class="metric-table">
         <div class="metric-row"><span class="metric-key">Paradero</span><span class="metric-val">${esc(pi.paradero_nombre || 'sin asignar')}</span></div>
         <div class="metric-row"><span class="metric-key">Último latido</span><span class="metric-val">${hace(pi.ultimo_latido)}</span></div>
+        <div class="metric-row"><span class="metric-key">Red</span><span class="metric-val">${red(pi)}</span></div>
         <div class="metric-row"><span class="metric-key">IP</span><span class="metric-val">${esc(pi.ip || '—')}</span></div>
         <div class="metric-row"><span class="metric-key">Temperatura CPU</span><span class="metric-val">${pi.temperatura_cpu != null ? pi.temperatura_cpu.toFixed(1) + ' °C' : '—'}</span></div>
         <div class="metric-row"><span class="metric-key">Agente</span><span class="metric-val">${esc(pi.version_agente || '—')}</span></div>
@@ -198,6 +209,13 @@
       filas += `<div class="pd-fila">${celda(2 * r + 1, 'izq')}${celda(2 * r + 2, 'der')}</div>`;
     }
     el('rpi-header').innerHTML = filas;
+    // La miniatura de la placa repite el color de cada pin y sus LEDs siguen el estado real
+    const placa = el('tab-raspberry').querySelector('.pd-placa');
+    placa.classList.toggle('en-linea', !!pi.en_linea);
+    placa.querySelectorAll('[data-mini]').forEach((m) => {
+      const pin = el('rpi-header').querySelector(`.pd-pin[data-fisico="${m.dataset.mini}"]`);
+      m.setAttribute('class', pin ? pin.className.replace('pd-pin', 'pd-mini') : 'pd-mini');
+    });
     el('rpi-header').querySelectorAll('.pd-pin.libre').forEach((b) => b.onclick = () => prellenar({ pin_fisico: Number(b.dataset.fisico), gpio_bcm: bcm[b.dataset.fisico] }));
 
     // Lista de pines en uso
@@ -322,7 +340,7 @@
       <div class="pd-cola">${datos.anuncios.map((a, i) => `
         <div class="pd-anuncio" data-idx="${i}">
           <span class="pd-num">${i + 1}</span>
-          ${a.tipo === 'imagen' ? `<img src="${esc(a.url)}" alt="" loading="lazy">` : '<div class="pd-video">▶</div>'}
+          ${a.tipo === 'imagen' ? `<img src="${esc(a.url)}" alt="" loading="lazy">` : '<div class="pd-video"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#play"/></svg></div>'}
           <div class="pd-anuncio-info"><b>${esc(a.titulo)}</b>
             <small>${a.duracion_seg} s · ${a.enlace ? `<a href="${esc(a.enlace)}" target="_blank" rel="noopener">${esc(new URL(a.enlace).hostname)}</a>` : 'sin enlace'}</small></div>
           <span class="pd-badge ${a.patrocinado ? 'pago' : ''}">${a.patrocinado ? 'PAGADO' : 'PREDETERMINADO'}</span>

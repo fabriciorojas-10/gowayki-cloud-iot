@@ -149,6 +149,10 @@
     }
     .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.04); }
     .tab-btn.activo { color: #fff; background: linear-gradient(135deg, #FF6B00, #C2410C); box-shadow: 0 4px 18px var(--gowayki-glow); }
+    .ico { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.18em; flex-shrink: 0; }
+    .btn-theme .ico { width: 18px; height: 18px; vertical-align: middle; color: var(--text-main); }
+    .btn-theme:hover .ico { color: var(--gowayki-orange); }
+    .toast-icon .ico { width: 16px; height: 16px; stroke-width: 2.4; vertical-align: middle; }
     .tab-svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; opacity: 0.9; }
     .tab-ico { font-family: monospace; font-size: 0.9rem; opacity: 0.85; }
     .tab-panel { display: flex; flex-direction: column; gap: 28px; }
@@ -796,9 +800,9 @@
       <div class="nav-user-label">
         Usuario: <strong style="color: var(--gowayki-orange); font-family: monospace;"><%= user %></strong>
       </div>
-      <button type="button" id="btn-voz" class="btn-theme btn-voz" title="Control por voz: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»" aria-label="Control por voz" hidden>🎙️</button>
+      <button type="button" id="btn-voz" class="btn-theme btn-voz" title="Control por voz: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»" aria-label="Control por voz" hidden><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#mic"/></svg></button>
       <button type="button" id="btn-theme" class="btn-theme" title="Cambiar entre modo oscuro y claro" aria-label="Cambiar tema">
-        <span class="t-dark">🌙</span><span class="t-light">☀️</span>
+        <span class="t-dark"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#luna"/></svg></span><span class="t-light"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#sol"/></svg></span>
       </button>
       <button type="button" id="btn-arduino" class="btn-arduino" title="Editar, compilar y cargar el firmware del ESP32">
         <span>∞</span> ARDUINO-IDE
@@ -846,7 +850,7 @@
           <div id="pot-val-num" class="dial-val-large"><%= data.potenciometro %>%</div>
           <div id="pot-val-volt" class="dial-sub-volt">0.00 V</div>
         </div>
-        <div class="perilla-aviso" id="pot-perilla">🎛️ Controlando el brillo de los LEDs</div>
+        <div class="perilla-aviso" id="pot-perilla"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#perilla"/></svg> Controlando el brillo de los LEDs</div>
         <div class="spark">
           <svg id="spark-pot" class="spark-svg pot" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="Potenciómetro en los últimos 5 minutos">
             <path class="spark-area"></path><path class="spark-line"></path>
@@ -873,7 +877,7 @@
           </div>
           <div id="smoke-val-num" class="dial-val-large" style="color: var(--gowayki-orange);"><%= data.humo %></div>
           <div style="font-size: 0.85rem; color: var(--text-muted); font-family: monospace; margin-top: 6px;">Nivel RAW ADC (0-4095)</div>
-          <div id="mq-alarm-label" class="mq-alarm-label">⚠ NIVEL DE GAS ALTO</div>
+          <div id="mq-alarm-label" class="mq-alarm-label"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#alerta"/></svg> NIVEL DE GAS ALTO</div>
         </div>
         <div class="spark">
           <svg id="spark-humo" class="spark-svg humo" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="Humo en los últimos 5 minutos">
@@ -883,11 +887,11 @@
         </div>
         <div class="mq-alarm-ctrl">
           <label>Alarma sobre <input id="mq-umbral" type="number" min="50" max="4095" step="50" value="300" inputmode="numeric"></label>
-          <button type="button" id="mq-sound" class="mini-toggle" title="Activar o silenciar el sonido de la alarma">🔕 Sonido</button>
+          <button type="button" id="mq-sound" class="mini-toggle" title="Activar o silenciar el sonido de la alarma"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#campana-off"/></svg> Sonido</button>
         </div>
         <div class="gas-auto" id="gas-auto">
           <div class="gas-auto-txt">
-            <b>🤖 Alarma en el ESP32</b>
+            <b><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#chip"/></svg> Alarma en el ESP32</b>
             <small id="gas-auto-estado">LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet</small>
           </div>
           <button type="button" id="gas-auto-btn" class="switch" role="switch" aria-checked="false" aria-label="Activar la alarma automática en el ESP32"><span></span></button>
@@ -954,8 +958,8 @@
               <button type="button" data-escena="impares">Solo impares</button>
               <button type="button" data-escena="ambiente">Ambiente 30 %</button>
               <button type="button" data-escena="secuencia" id="escena-secuencia">Secuencia</button>
-              <button type="button" id="perilla-btn" class="perilla-btn" title="El potenciómetro físico fija el brillo de los 5 LEDs en tiempo real">🎛️ <span id="perilla-txt">Perilla: el potenciómetro controla el brillo</span></button>
-              <button type="button" id="escena-fiesta" class="fiesta-btn <%= data.escena === 'fiesta' ? 'activa' : '' %>" title="El ESP32 hace una ola suave de brillo entre los 5 LEDs">🎉 <span id="escena-fiesta-txt"><%= data.escena === 'fiesta' ? 'Detener fiesta' : 'Fiesta' %></span></button>
+              <button type="button" id="perilla-btn" class="perilla-btn" title="El potenciómetro físico fija el brillo de los 5 LEDs en tiempo real"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#perilla"/></svg> <span id="perilla-txt">Perilla: el potenciómetro controla el brillo</span></button>
+              <button type="button" id="escena-fiesta" class="fiesta-btn <%= data.escena === 'fiesta' ? 'activa' : '' %>" title="El ESP32 hace una ola suave de brillo entre los 5 LEDs"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#fiesta"/></svg> <span id="escena-fiesta-txt"><%= data.escena === 'fiesta' ? 'Detener fiesta' : 'Fiesta' %></span></button>
             </div>
           </div>
         </div>
@@ -1150,7 +1154,7 @@
     <!-- SECCIÓN 3: CONSOLA DE PRUEBAS MQTTS & GATEWAY DE MENSAJES -->
     <div>
       <button class="drawer-trigger-btn" onclick="toggleMqttDrawer()">
-        <span>⚡ Gateway MQTTS & Consola de Pruebas de Mensajería</span>
+        <span><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#rayo"/></svg> Gateway MQTTS & Consola de Pruebas de Mensajería</span>
         <span id="drawer-arrow">▲</span>
       </button>
 
@@ -1187,7 +1191,7 @@
                 <label class="form-label">Mensaje / Payload</label>
                 <textarea id="pub-payload" class="input-field" placeholder='ej. {"temp": 24.5}' required>Hola, mensaje enviado por <%= user %> desde la Web GoWayki Cloud</textarea>
               </div>
-              <button type="submit" class="btn-gowayki btn-gowayki-on" style="width: 100%;">✈️ Enviar Mensaje a ESP32</button>
+              <button type="submit" class="btn-gowayki btn-gowayki-on" style="width: 100%;"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#enviar"/></svg> Enviar Mensaje a ESP32</button>
             </form>
           </div>
         </div>
@@ -1196,7 +1200,7 @@
         <div class="card col-6">
           <div class="card-header">
             <h2>Monitor de Tráfico Mosquitto</h2>
-            <button class="btn-clear" onclick="clearConsole()">🗑️ Limpiar Terminal</button>
+            <button class="btn-clear" onclick="clearConsole()"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#papelera"/></svg> Limpiar Terminal</button>
           </div>
           <div id="console-monitor" class="console-box"><div class="log-sys">// Oyente listo. Esperando eventos de red...</div></div>
         </div>
@@ -1380,7 +1384,7 @@
       t.className = 'toast ' + kind;
       const icon = document.createElement('span');
       icon.className = 'toast-icon';
-      icon.textContent = kind === 'ok' ? '✔' : kind === 'bad' ? '✖' : '⚠';
+      icon.innerHTML = `<svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#${kind === 'ok' ? 'check' : kind === 'bad' ? 'cerrar' : 'alerta'}"/></svg>`;
       const msg = document.createElement('span');
       msg.textContent = text;
       t.append(icon, msg);
@@ -1484,7 +1488,7 @@
     let audioCtx = null;
     $('mq-umbral').value = umbralMq;
     function pintarBotonSonido() {
-      $('mq-sound').textContent = sonidoMq ? '🔔 Sonido' : '🔕 Sonido';
+      $('mq-sound').innerHTML = `<svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#${sonidoMq ? 'campana' : 'campana-off'}"/></svg> Sonido`;
       $('mq-sound').classList.toggle('on', sonidoMq);
     }
     pintarBotonSonido();
@@ -1612,7 +1616,7 @@
     $('escena-fiesta').addEventListener('click', async () => {
       if (escenaActiva) escenaActiva.parar = true;
       const json = await api('/api/escena', { nombre: fiestaActiva ? 'off' : 'fiesta' });
-      if (json.success) toast('ok', json.nombre === 'fiesta' ? '🎉 Fiesta enviada al ESP32' : 'Fiesta detenida');
+      if (json.success) toast('ok', json.nombre === 'fiesta' ? 'Fiesta enviada al ESP32' : 'Fiesta detenida');
     });
 
     // ---------- Perilla: el potenciómetro controla el brillo ----------
@@ -1628,7 +1632,7 @@
     $('perilla-btn').addEventListener('click', async () => {
       if (escenaActiva) escenaActiva.parar = true;
       const json = await api('/api/perilla', { on: !perillaOn });
-      if (json.success) toast('ok', json.on ? '🎛️ Gira el potenciómetro para cambiar el brillo' : 'Perilla desactivada: el brillo queda como está');
+      if (json.success) toast('ok', json.on ? 'Gira el potenciómetro para cambiar el brillo' : 'Perilla desactivada: el brillo queda como está');
     });
 
     // ---------- Alarma de gas en el ESP32 ----------
@@ -1640,14 +1644,14 @@
       btn.setAttribute('aria-checked', String(gasAutoOn));
       $('gas-auto').classList.toggle('alarma', alarma === 'ON');
       $('gas-auto-estado').textContent = alarma === 'ON'
-        ? '🚨 Gas detectado: el LED 1 está parpadeando'
+        ? 'Gas detectado: el LED 1 está parpadeando'
         : gasAutoOn
           ? `Activa · umbral ${cfg.umbral} guardado en el ESP32 (funciona sin Internet)`
           : 'LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet';
     }
     $('gas-auto-btn').addEventListener('click', async () => {
       const json = await api('/api/gas-auto', { on: !gasAutoOn, umbral: umbralMq });
-      if (json.success) toast('ok', json.on ? `🤖 Alarma activada en el ESP32 (umbral ${json.umbral})` : 'Alarma automática desactivada');
+      if (json.success) toast('ok', json.on ? `Alarma activada en el ESP32 (umbral ${json.umbral})` : 'Alarma automática desactivada');
     });
     $('mq-umbral').addEventListener('change', () => {
       if (gasAutoOn) api('/api/gas-auto', { on: true, umbral: umbralMq });
@@ -1715,18 +1719,18 @@
         rec.maxAlternatives = 3;
         escuchando = rec;
         $('btn-voz').classList.add('escuchando');
-        toast('warn', '🎙️ Te escucho… ej.: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»');
+        toast('warn', 'Te escucho… ej.: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»');
         rec.onresult = async (ev) => {
           const alternativas = [...ev.results[0]].map((a) => a.transcript);
           for (const texto of alternativas) {
             const accion = await ejecutarVoz(texto);
-            if (accion) { toast('ok', `🎙️ «${texto}» → ${accion}`); agregarActividad('info', `Voz: ${accion}`); return; }
+            if (accion) { toast('ok', `Voz: «${texto}» → ${accion}`); agregarActividad('info', `Voz: ${accion}`); return; }
           }
-          toast('bad', `🎙️ No entendí «${alternativas[0]}». Prueba «enciende LED 3» o «brillo 40».`);
+          toast('bad', `No entendí «${alternativas[0]}». Prueba «enciende LED 3» o «brillo 40».`);
         };
         rec.onerror = (ev) => {
           const motivo = ev.error === 'not-allowed' ? 'Permite el micrófono para este sitio.' : ev.error === 'no-speech' ? 'No escuché nada.' : ev.error;
-          toast('bad', '🎙️ ' + motivo);
+          toast('bad', motivo);
         };
         rec.onend = () => { escuchando = null; $('btn-voz').classList.remove('escuchando'); };
         rec.start();
@@ -1770,11 +1774,11 @@
           }
           if (l.pwm && b.brilloConfirmado && b.brillo !== a.brillo) agregarActividad('brillo', `LED ${l.n} · brillo ${b.brillo} %`);
         }
-        if (d.escena !== prevEstado.escena) agregarActividad('fiesta', d.escena === 'fiesta' ? '🎉 Escena fiesta en el ESP32' : 'Escena fiesta terminada');
+        if (d.escena !== prevEstado.escena) agregarActividad('fiesta', d.escena === 'fiesta' ? 'Escena fiesta en el ESP32' : 'Escena fiesta terminada');
         if (d.version !== prevEstado.version && d.version !== '—') agregarActividad('info', `Firmware ${d.version}`);
-        if (d.perilla !== prevEstado.perilla) agregarActividad('brillo', d.perilla === 'on' ? '🎛️ Perilla activa: el potenciómetro controla el brillo' : 'Perilla desactivada');
-        if (d.gasAuto && prevEstado.gasAuto && d.gasAuto.on !== prevEstado.gasAuto.on) agregarActividad('info', d.gasAuto.on ? `🤖 Alarma automática activada (umbral ${d.gasAuto.umbral})` : 'Alarma automática desactivada');
-        if (d.gasAlarma !== prevEstado.gasAlarma) agregarActividad(d.gasAlarma === 'ON' ? 'bad' : 'ok', d.gasAlarma === 'ON' ? '🚨 ESP32: gas detectado, LED 1 parpadeando' : 'ESP32: alarma de gas terminada');
+        if (d.perilla !== prevEstado.perilla) agregarActividad('brillo', d.perilla === 'on' ? 'Perilla activa: el potenciómetro controla el brillo' : 'Perilla desactivada');
+        if (d.gasAuto && prevEstado.gasAuto && d.gasAuto.on !== prevEstado.gasAuto.on) agregarActividad('info', d.gasAuto.on ? `Alarma automática activada (umbral ${d.gasAuto.umbral})` : 'Alarma automática desactivada');
+        if (d.gasAlarma !== prevEstado.gasAlarma) agregarActividad(d.gasAlarma === 'ON' ? 'bad' : 'ok', d.gasAlarma === 'ON' ? 'ESP32: gas detectado, LED 1 parpadeando' : 'ESP32: alarma de gas terminada');
       }
       const alarmaAhora = (Number(d.humo) || 0) > umbralMq;
       const alarmaAntes = prevEstado ? (Number(prevEstado.humo) || 0) > umbralMq : false;

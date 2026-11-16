@@ -1,9 +1,11 @@
+import Icono from './Icono'
+
 // Componentes de estado de una petición: cargando, error y vacío
 export function Cargando({ texto = 'Cargando…' }) {
+  // Siluetas con brillo en vez de un círculo girando: la página no "salta" al llegar los datos
   return (
-    <div className="estado" role="status">
-      <div className="spinner" />
-      <span>{texto}</span>
+    <div className="esqueleto" role="status" aria-label={texto}>
+      <i /><i /><i /><i />
     </div>
   )
 }
@@ -11,7 +13,7 @@ export function Cargando({ texto = 'Cargando…' }) {
 export function ErrorCaja({ mensaje, onReintentar }) {
   return (
     <div className="alerta alerta-error" role="alert">
-      {mensaje}
+      <Icono nombre="alerta" /> {mensaje}
       {onReintentar && (
         <button className="btn btn-chico btn-secundario" style={{ marginLeft: 12 }} onClick={() => onReintentar()}>
           Reintentar
@@ -21,8 +23,13 @@ export function ErrorCaja({ mensaje, onReintentar }) {
   )
 }
 
-export function Vacio({ children }) {
-  return <div className="estado vacio">{children}</div>
+export function Vacio({ children, icono = 'vacio' }) {
+  return (
+    <div className="estado vacio">
+      <span className="vacio-icono"><Icono nombre={icono} /></span>
+      <div>{children}</div>
+    </div>
+  )
 }
 
 /** Envuelve el contenido según el estado de la petición (props: cargando, error, onReintentar) */

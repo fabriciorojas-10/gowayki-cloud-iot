@@ -47,8 +47,16 @@
 .pd-placa { display: block; width: 100%; max-width: 380px; margin: 0 auto 6px; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6)); font-family: var(--font-ui, sans-serif); }
 .pd-placa-j8 { animation: pd-j8 2.4s ease-in-out infinite; }
 @keyframes pd-j8 { 50% { stroke-opacity: 0.35; } }
-.pd-placa-led.rojo { fill: #ef4444; filter: drop-shadow(0 0 3px #ef4444); }
-.pd-placa-led.verde { fill: #22c55e; filter: drop-shadow(0 0 3px #22c55e); animation: pd-act 1.3s steps(2, jump-none) infinite; }
+/* Los LEDs de la placa siguen el estado real: apagados sin conexión, ACT parpadea con la Pi en línea */
+.pd-placa-led { fill: #1f2937; }
+.pd-placa.en-linea .pd-placa-led.rojo { fill: #ef4444; filter: drop-shadow(0 0 3px #ef4444); }
+.pd-placa.en-linea .pd-placa-led.verde { fill: #22c55e; filter: drop-shadow(0 0 3px #22c55e); animation: pd-act 1.3s steps(2, jump-none) infinite; }
+.pd-placa:not(.en-linea) { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6)) saturate(0.55) brightness(0.85); }
+/* Pines de la miniatura: mismo color que en el conector ampliado */
+.pd-mini { fill: #e2b93b; }
+.pd-mini.salida { fill: #10b981; } .pd-mini.entrada { fill: #38bdf8; } .pd-mini.sensor { fill: #a78bfa; }
+.pd-mini.v3 { fill: #f59e0b; } .pd-mini.v5 { fill: #FF6B00; } .pd-mini.gnd { fill: #475569; } .pd-mini.libre { fill: #94a3b8; }
+.pd-mini.reservado { fill: #6b7280; } .pd-mini.salida.on { fill: #6ee7b7; filter: drop-shadow(0 0 2px #10b981); }
 @keyframes pd-act { 50% { opacity: 0.25; } }
 .pd-placa-pie { margin: 2px 0 10px; text-align: center; font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono, monospace); }
 

@@ -8,12 +8,18 @@ export default function Layout({ espacio }) {
   const [abierto, setAbierto] = useState(false)
   const navegar = useNavigate()
   const salir = () => { logout(); navegar('/') }
+  // Tema claro/oscuro: se guarda en el navegador (index.html lo aplica antes de pintar)
+  const cambiarTema = () => {
+    const claro = document.documentElement.classList.toggle('light')
+    try { localStorage.setItem('theme', claro ? 'light' : 'dark') } catch { /* modo privado */ }
+  }
 
   return (
     <>
       <header className="nav">
         <Link to="/" className="marca" onClick={() => setAbierto(false)}>
-          <img src="/gowayki-logo-oscuro.png" alt="GoWayki" className="marca-logo" />
+          <img src="/gowayki-logo-oscuro.png" alt="GoWayki" className="marca-logo oscuro" />
+          <img src="/gowayki-logo.png" alt="" className="marca-logo claro" />
           <small className="marca-sub">{espacio ? `Espacio de ${espacio}` : 'Paradero Digital'}</small>
         </Link>
         <button className="nav-menu-btn" onClick={() => setAbierto(!abierto)} aria-label="Menú"><Icono nombre={abierto ? 'cerrar' : 'menu'} /></button>
@@ -24,6 +30,10 @@ export default function Layout({ espacio }) {
           {usuario?.rol === 'empresa' && <NavLink to="/empresa/campania">Contratar</NavLink>}
           {esAdmin(usuario) && <NavLink to="/admin-panel">Panel GoWayki</NavLink>}
           {usuario?.rol === 'integrante' && !espacio && <NavLink to={`/espacio/${usuario.subdominio}`}>Mi espacio</NavLink>}
+          <button type="button" className="btn btn-secundario btn-tema" onClick={(e) => { e.stopPropagation(); cambiarTema() }}
+            title="Cambiar entre modo oscuro y claro" aria-label="Cambiar tema">
+            <Icono nombre="luna" className="luna" /><Icono nombre="sol" className="sol" />
+          </button>
           {usuario ? (
             <>
               <span className="badge">{usuario.nombre || usuario.username}</span>

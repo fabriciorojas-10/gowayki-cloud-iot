@@ -10,16 +10,31 @@ import Modal from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { fecha, soles } from '../../utils/espacio'
+import GraficoBarras from '../../components/ui/GraficoBarras'
 import Icono from '../../components/ui/Icono'
 
 const PESTANIAS = [['anuncios', 'Mis anuncios'], ['campanias', 'Campañas'], ['ordenes', 'Órdenes y boletas']]
+
+// Impresiones por día de las últimas 2 semanas, con los días sin datos en cero
+function ultimosDias(porDia, dias = 14) {
+  const totales = {}
+  for (const f of porDia) if (f.tipo === 'impresion') totales[f.dia] = (totales[f.dia] || 0) + f.total
+  return Array.from({ length: dias }, (_, i) => {
+    // Fecha de Lima (UTC-5 todo el año) en formato AAAA-MM-DD, igual que la que entrega el backend
+    const clave = new Date(Date.now() - 5 * 3600000 - (dias - 1 - i) * 86400000).toISOString().slice(0, 10)
+    return { etiqueta: clave.slice(8), valor: totales[clave] || 0, detalle: `${clave.slice(8)}/${clave.slice(5, 7)}` }
+  })
+}
 
 function Metricas({ anuncio }) {
   const { datos, cargando, error } = useApi(`/anuncios/${anuncio.id}/metricas/`)
   return (
     <SegunEstado cargando={cargando} error={error}>
       {datos && (datos.por_paradero.length ? (
-        <table className="tabla">
+        <>
+        <p className="sub" style={{ marginTop: 0 }}>Impresiones · últimos 14 días</p>
+        <GraficoBarras alto={110} datos={ultimosDias(datos.por_dia)} />
+        <table className="tabla" style={{ marginTop: 14 }}>
           <thead><tr><th>Paradero</th><th>Tipo</th><th>Total</th></tr></thead>
           <tbody>
             {datos.por_paradero.map((f, i) => (
@@ -27,6 +42,7 @@ function Metricas({ anuncio }) {
             ))}
           </tbody>
         </table>
+        </>
       ) : <Vacio>Todavía no hay impresiones ni escaneos.</Vacio>)}
     </SegunEstado>
   )

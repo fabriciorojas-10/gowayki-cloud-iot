@@ -52,7 +52,7 @@ function RutaDestacada({ ruta, paradero, rutas }) {
         <div className="k-sigue">
           <small>Sigue por</small>
           <ol>
-            {ruta.pasa_por.map((c) => <li key={c}>{calleCorta(c)}</li>)}
+            {ruta.pasa_por.map((c, i) => <li key={i}>{calleCorta(c)}</li>)}
             <li className="k-sigue-fin">{ruta.destino}</li>
           </ol>
         </div>
@@ -175,7 +175,7 @@ export default function Kiosco() {
                 )}
                 {actual.patrocinado && <span className="k-patrocinado">Publicidad</span>}
                 <div className="k-progreso">
-                  {anuncios.map((a, i) => <i key={a.id} className={i === indice % anuncios.length ? 'activo' : ''} />)}
+                  {anuncios.map((a, i) => <i key={i} className={i === indice % anuncios.length ? 'activo' : ''} />)}
                 </div>
               </>
             ) : <div className="k-vacio">Bienvenido a GoWayki</div>}

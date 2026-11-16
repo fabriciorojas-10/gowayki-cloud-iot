@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = 'gowayki-pi 1.0.0'
+VERSION = 'gowayki-pi 1.1.0'
 
 
 # ----------------------------------------------------------------------------- configuración
@@ -108,6 +108,25 @@ def ip_local():
         return ip
     except OSError:
         return None
+
+
+def wifi():
+    """Señal de la primera interfaz Wi-Fi activa: {'wifi_dbm': -52, 'wifi_ssid': 'red'}; por cable: {'red': 'cable'}."""
+    try:
+        for linea in (leer('/proc/net/wireless') or '').splitlines()[2:]:
+            interfaz, resto = linea.split(':', 1)
+            dbm = int(float(resto.split()[2]))
+            datos = {'wifi_dbm': dbm}
+            try:
+                ssid = subprocess.run(['iwgetid', interfaz.strip(), '-r'], capture_output=True, text=True, timeout=3).stdout.strip()
+                if ssid:
+                    datos['wifi_ssid'] = ssid[:32]
+            except (OSError, subprocess.SubprocessError):
+                pass
+            return datos
+    except (ValueError, IndexError):
+        pass
+    return {'red': 'cable'} if ip_local() else {}
 
 
 def uptime_s():
@@ -439,7 +458,7 @@ class Agente:
             'temperatura_cpu': temperatura_cpu(),
             'pines': self.pines.lecturas(),
             'info': {'ip': ip_local(), 'modelo': leer('/proc/device-tree/model', socket.gethostname()),
-                     'uptime_s': uptime_s(), 'gpio_real': self.pines.gpio.real, 'hostname': socket.gethostname()},
+                     'uptime_s': uptime_s(), 'gpio_real': self.pines.gpio.real, 'hostname': socket.gethostname(), **wifi()},
         }
         estado, resp = http('POST', '/api/kiosco/latido/', datos, token=sesion['token'])
         if estado == 401:

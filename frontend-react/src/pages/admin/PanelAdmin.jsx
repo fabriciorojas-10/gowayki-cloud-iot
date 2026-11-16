@@ -6,7 +6,11 @@ import { SegunEstado, Vacio } from '../../components/ui/Estado'
 import Modal from '../../components/ui/Modal'
 import { useApi } from '../../hooks/useApi'
 import { fecha, soles } from '../../utils/espacio'
+import GraficoBarras from '../../components/ui/GraficoBarras'
 import Icono from '../../components/ui/Icono'
+
+// '2026-11' -> 'nov 26'
+const nombreMes = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString('es-PE', { month: 'short', year: '2-digit' }).replace('.', '')
 
 const PESTANIAS = [['resumen', 'Resumen'], ['aprobaciones', 'Aprobaciones'], ['ordenes', 'Órdenes'], ['dispositivos', 'Pantallas']]
 
@@ -33,6 +37,13 @@ function Resumen() {
               </div>
             )) : <Vacio>Aún no hay ventas.</Vacio>}
           </div>
+          {r.por_mes.length > 0 && (
+            <div className="tarjeta" style={{ marginTop: 18 }}>
+              <div className="tarjeta-cab"><h2>Ingresos por mes</h2><span className="badge badge-naranja">Órdenes pagadas</span></div>
+              <GraficoBarras formato={soles} datos={r.por_mes.slice(-12).map((m) => ({
+                etiqueta: nombreMes(m.mes), valor: m.total, detalle: `${nombreMes(m.mes)} · ${m.ordenes} orden${m.ordenes > 1 ? 'es' : ''}` }))} />
+            </div>
+          )}
         </>
       )}
     </SegunEstado>
@@ -74,7 +85,7 @@ function Aprobaciones() {
             </div>
           ))}
         </div>
-      ) : <Vacio><Icono nombre="listo" /> No hay anuncios pendientes de revisión.</Vacio>}
+      ) : <Vacio icono="listo">No hay anuncios pendientes de revisión.</Vacio>}
       {rechazando && (
         <Modal titulo={`Rechazar "${rechazando.titulo}"`} onCerrar={() => setRechazando(null)}>
           <div className="campo">

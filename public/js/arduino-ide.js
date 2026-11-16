@@ -99,16 +99,16 @@
             <span class="ide-chip" id="ide-chip-fw">Firmware: —</span>
             <span class="ide-chip" id="ide-chip-cli">Compilador: ...</span>
           </div>
-          <button class="ide-close" data-act="close" title="Cerrar (Esc)">✕</button>
+          <button class="ide-close" data-act="close" title="Cerrar (Esc)"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#cerrar"/></svg></button>
         </header>
         <div class="ide-toolbar">
-          <button class="ide-btn primary" data-act="verify" title="Compilar en el servidor (Ctrl+R)">✓ Verificar <kbd>Ctrl+R</kbd></button>
-          <button class="ide-btn teal" data-act="ota" title="Compila si hace falta y envía el firmware al ESP32 por Wi-Fi">📡 Subir por Wi-Fi</button>
-          <button class="ide-btn" data-act="usb" title="Graba el ESP32 conectado por USB a esta PC (Chrome o Edge)">🔌 Subir por USB</button>
+          <button class="ide-btn primary" data-act="verify" title="Compilar en el servidor (Ctrl+R)"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#check"/></svg> Verificar <kbd>Ctrl+R</kbd></button>
+          <button class="ide-btn teal" data-act="ota" title="Compila si hace falta y envía el firmware al ESP32 por Wi-Fi"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#wifi"/></svg> Subir por Wi-Fi</button>
+          <button class="ide-btn" data-act="usb" title="Graba el ESP32 conectado por USB a esta PC (Chrome o Edge)"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#usb"/></svg> Subir por USB</button>
           <span class="ide-sep"></span>
-          <button class="ide-btn" data-act="monitor" title="Ver lo que imprime el ESP32 por USB">📟 Monitor serie</button>
-          <button class="ide-btn ghost" data-act="save" title="Guardar en el servidor (Ctrl+S)">💾 Guardar</button>
-          <button class="ide-btn ghost" data-act="restore" title="Volver al firmware del repositorio">↺ Restaurar original</button>
+          <button class="ide-btn" data-act="monitor" title="Ver lo que imprime el ESP32 por USB"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#terminal"/></svg> Monitor serie</button>
+          <button class="ide-btn ghost" data-act="save" title="Guardar en el servidor (Ctrl+S)"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#guardar"/></svg> Guardar</button>
+          <button class="ide-btn ghost" data-act="restore" title="Volver al firmware del repositorio"><svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#restaurar"/></svg> Restaurar original</button>
           <span class="ide-status" id="ide-status">Listo</span>
         </div>
         <div class="ide-body">
@@ -222,7 +222,7 @@
       const t = document.createElement('div');
       t.className = 'ide-tab' + (name === current ? ' active' : '');
       t.textContent = name;
-      if (!d.editable) { const s = document.createElement('span'); s.className = 'lock'; s.textContent = '🔒'; t.appendChild(s); }
+      if (!d.editable) { const s = document.createElement('span'); s.className = 'lock'; s.innerHTML = '<svg class="ico" aria-hidden="true"><use href="/images/iconos.svg#candado"/></svg>'; t.appendChild(s); }
       else if (!d.doc.isClean(d.cleanGen)) { const s = document.createElement('span'); s.className = 'dot'; s.textContent = '●'; t.appendChild(s); }
       t.onclick = () => select(name);
       return t;
