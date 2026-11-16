@@ -3,10 +3,12 @@ Configuración de GoWayki Paradero Digital (Django + DRF).
 Todo lo sensible se lee de variables de entorno (archivo .env en el servidor).
 """
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -24,8 +26,14 @@ def env_list(nombre, defecto=''):
     return [x.strip() for x in os.environ.get(nombre, defecto).split(',') if x.strip()]
 
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'solo-para-desarrollo-cambiar-en-produccion')
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+# Seguro por defecto: el modo depuración y las claves de desarrollo solo valen si se piden
+# con DJANGO_DEBUG=1 (o al correr las pruebas). En el servidor el .env debe traer las claves.
+DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
+EN_PRUEBAS = len(sys.argv) > 1 and sys.argv[1] == 'test'
+DESARROLLO = DEBUG or EN_PRUEBAS
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or ('solo-para-desarrollo-cambiar-en-produccion' if DESARROLLO else '')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('Falta DJANGO_SECRET_KEY en el .env (o usa DJANGO_DEBUG=1 para desarrollo local).')
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,.sslip.io')
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', 'https://*.sslip.io')
 
@@ -122,7 +130,10 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
-    'DEFAULT_THROTTLE_RATES': {'anon': '120/min', 'user': '600/min', 'vinculacion': '10/min'},
+    'DEFAULT_THROTTLE_RATES': {'anon': '120/min', 'user': '600/min', 'vinculacion': '10/min',
+                               'login': '10/min', 'registro': '20/hour'},
+    # Detrás de NGINX: la IP del cliente es la última de X-Forwarded-For (no la que diga el navegador)
+    'NUM_PROXIES': 1,
 }
 
 SIMPLE_JWT = {
@@ -136,13 +147,16 @@ CORS_ALLOWED_ORIGIN_REGEXES = env_list('CORS_ALLOWED_ORIGIN_REGEXES', r'^https:/
 
 # --- Integraciones -----------------------------------------------------------
 # Token compartido con el servicio Spring Boot de pagos (confirmación de órdenes)
-PAGOS_INTERNAL_TOKEN = os.environ.get('PAGOS_INTERNAL_TOKEN', 'dev-token-pagos')
+PAGOS_INTERNAL_TOKEN = os.environ.get('PAGOS_INTERNAL_TOKEN') or ('dev-token-pagos' if DESARROLLO else '')
 PAGOS_SERVICE_URL = os.environ.get('PAGOS_SERVICE_URL', 'http://127.0.0.1:8081')
 # Token del panel IoT (Express) para consultar dispositivos y pines desde el servidor
 PANEL_IOT_TOKEN = os.environ.get('PANEL_IOT_TOKEN', '')
 # URL pública (para armar enlaces de QR y del kiosco)
 PUBLIC_URL = os.environ.get('PUBLIC_URL', 'https://paradero.172-214-154-175.sslip.io').rstrip('/')
 # Fuente de los datos GTFS de Arequipa (Trufi Association, ODbL)
+# Las impresiones solo cuentan si las envía una pantalla vinculada (con su clave en la URL).
+# Con EVENTOS_SOLO_PANTALLAS=0 cuenta cualquier navegador que abra /paradero/<id> (útil en demos sin Raspberry).
+EVENTOS_SOLO_PANTALLAS = os.environ.get('EVENTOS_SOLO_PANTALLAS', '1') == '1'
 GTFS_ZIP_URL = os.environ.get(
     'GTFS_ZIP_URL',
     'https://raw.githubusercontent.com/trufi-association/trufi-arequipa/main/GTFS-Peru-Arequipa/out/city.gtfs.zip',

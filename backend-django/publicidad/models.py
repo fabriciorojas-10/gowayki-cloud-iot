@@ -75,6 +75,8 @@ class Anuncio(models.Model):
             raise ValidationError('Usa un enlace directo al archivo; no se aceptan páginas de YouTube, Vimeo o TikTok.')
         nombre = (self.archivo.name if self.archivo else self.media_url).lower().split('?')[0]
         permitidas = self.EXT_VIDEO if self.tipo == self.Tipo.VIDEO else self.EXT_IMAGEN
+        if self.archivo and nombre.endswith('.svg'):
+            raise ValidationError('No se aceptan archivos SVG subidos; usa JPG, PNG, WebP o GIF.')
         if not nombre.endswith(permitidas):
             raise ValidationError(f'Para {self.get_tipo_display().lower()} se aceptan: {", ".join(permitidas)}')
 

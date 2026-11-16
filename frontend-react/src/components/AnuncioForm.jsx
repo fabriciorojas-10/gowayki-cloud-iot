@@ -58,7 +58,7 @@ export default function AnuncioForm({ paraderos, onCreado }) {
           <Campo etiqueta="Duración (s)" type="number" min={3} max={60} name="duracion_seg" value={datos.duracion_seg} onChange={cambiar} />
         </div>
         <Campo etiqueta="Archivo (vertical 1080×1920 recomendado)" type="file" name="archivo"
-          accept={datos.tipo === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp,image/svg+xml,image/gif'}
+          accept={datos.tipo === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp,image/gif'}
           onChange={(e) => setArchivo(e.target.files[0] || null)} />
         <Campo etiqueta="…o URL directa del archivo" name="media_url" value={datos.media_url} onChange={cambiar}
           placeholder="https://…/anuncio.jpg" ayuda="Enlace directo a la imagen o video (no YouTube ni TikTok)." />

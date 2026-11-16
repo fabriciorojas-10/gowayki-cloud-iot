@@ -4,3 +4,7 @@ spring:
     url: jdbc:h2:file:./data/pagos;AUTO_SERVER=FALSE
     username: sa
     password: ""
+
+# Token de prueba, el mismo que usa Django con DJANGO_DEBUG=1
+gowayki:
+  internal-token: ${PAGOS_INTERNAL_TOKEN:dev-token-pagos}

@@ -2,10 +2,19 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Usuario
 from .permisos import EsAdmin
 from .serializers import RegistroEmpresaSerializer, UsuarioAdminSerializer, UsuarioSerializer
+
+
+class LoginView(TokenObtainPairView):
+    """POST /api/auth/token/ — inicio de sesión, con límite de intentos por IP."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
 
 class RegistroEmpresaView(generics.CreateAPIView):
@@ -13,6 +22,8 @@ class RegistroEmpresaView(generics.CreateAPIView):
 
     serializer_class = RegistroEmpresaSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'registro'
 
     def create(self, request, *args, **kwargs):
         ser = self.get_serializer(data=request.data)

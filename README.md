@@ -299,7 +299,7 @@ Todo está en `semana11-nodered/` (detalle y pasos en `semana11-nodered/README.m
 
 **Qué hay desplegado.** Node-RED corre en la misma VM que Mosquitto, bajo PM2 (`pm2 status` → `nodered`), en `http://172-214-154-175.sslip.io:1880`. El editor pide login (adminAuth) y habla con el bróker por MQTTS 8883.
 
-**Flujos.** Cada integrante tiene su pestaña y su propio archivo en `semana11-nodered/flows-integrantes/flows-<usuario>.json` (`sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`). Todos controlan el mismo ESP32 y sus 4 LEDs. Cada flujo trae:
+**Flujos.** Cada integrante tiene su pestaña y su propio archivo en `semana11-nodered/flows-integrantes/flows-<usuario>.json` (`sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`). Todos controlan el mismo ESP32 y sus 5 LEDs. Cada flujo trae:
 
 | Pieza | Qué hace |
 |---|---|
@@ -321,7 +321,7 @@ Todo está en `semana11-nodered/` (detalle y pasos en `semana11-nodered/README.m
 | Login del editor de Node-RED (5 usuarios, misma clave) | `~/.node-red/settings.js` en la VM, bloque `adminAuth`, guardada con bcrypt | `bash semana11-nodered/deploy/activar-adminauth.sh` (pide la clave por teclado) y `pm2 restart nodered` |
 | Usuario y clave MQTT de cada integrante | `password_file` de Mosquitto en la VM | `mosquitto_passwd` (ver sección de instalación del bróker) |
 | Clave MQTT dentro de los flujos | **No está en los JSON**: se escribe en el nodo bróker al importar y Node-RED la guarda cifrada en `~/.node-red/flows_cred.json` (no se sube a Git) | Editar el nodo bróker → *Security* → *Deploy* |
-| Wi-Fi y usuario MQTT del ESP32 | `semana11-nodered/firmware/nodered_esp32/secrets.h` (y `firmware/gowayki_esp32/secrets.h`); es lo único que sí está en el repo | Cambiar y volver a cargar el firmware; rotar después de la presentación |
+| Wi-Fi y usuario MQTT del ESP32 | `secrets.h` local de cada firmware, creado a partir de `secrets.example.h`; **no está en el repo** (`.gitignore`) | Editar la copia local y volver a cargar el firmware |
 | Panel IoT (dashboard) | `.env` de la VM (`SESSION_SECRET`, `MQTT_URL`, `PANEL_IOT_TOKEN`…); plantilla en `.env.example` | Editar `.env` y `pm2 restart` del panel |
 
 Las claves de la clase las tiene Sebastian; pídeselas por un canal privado. **Regla para agentes:** no escribir contraseñas ni tokens en el README, en commits ni en issues; si hace falta una, pedirla al dueño de la VM.
@@ -396,7 +396,8 @@ Pagos: sin llaves de Culqi funciona en **modo simulado** (tarjeta `4111 1111 111
 `4000 0000 0000 0002` rechazada). Para Culqi de prueba se ponen `CULQI_PUBLIC_KEY` y `CULQI_SECRET_KEY` en
 `/etc/gowayki/pagos.env` y `sudo systemctl restart gowayki-pagos`.
 
-Cuentas demo (clave `tecsup2026`): `admin`, `cafemisti` (empresa) y los 5 integrantes.
+Cuentas demo: `admin`, `cafemisti` (empresa) y los 5 integrantes. La clave la genera el instalador la primera vez y queda en
+`backend-django/.env` (`DEMO_PASSWORD`); para cambiar la de una cuenta: `python manage.py changepassword <usuario>`.
 Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association/trufi-arequipa) (ODbL), © colaboradores de OpenStreetMap.
 
 ---
@@ -405,7 +406,7 @@ Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association
 
 | Pestaña | Qué tiene |
 |---|---|
-| **ESP32** | Potenciómetro, MQ-2, los 4 LEDs (tarjeta desplegable), Digital Twin y parámetros del servidor |
+| **ESP32** | Potenciómetro, MQ-2, los 5 LEDs con brillo y escenas, alarma de gas, Digital Twin y parámetros del servidor |
 | **Raspberry Pi** | Estado de cada Raspberry (en línea, último latido, IP, temperatura de CPU, agente), conector de 40 pines dibujado con los pines en uso, libres, de alimentación y reservados; encender/apagar salidas, agregar o quitar pines, sugerencias de qué conectar, recargar/reiniciar y código de vinculación |
 | **Paradero** | Paraderos con pantalla (abre el del integrante con sesión), vista previa de lo que se ve en la pantalla, cola de anuncios (pagados y predeterminados), rutas que pasan, pantallas en línea |
 | **Consola MQTT** | Suscribirse, publicar y ver el tráfico |

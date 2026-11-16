@@ -1,3 +1,4 @@
+import hmac
 from decimal import Decimal
 
 from django.conf import settings
@@ -36,7 +37,9 @@ class EsServicioPagos(BasePermission):
     """Solo el servicio Spring Boot (con el token interno) puede leer y confirmar órdenes."""
 
     def has_permission(self, request, view):
-        return request.headers.get('X-Internal-Token') == settings.PAGOS_INTERNAL_TOKEN
+        recibido = request.headers.get('X-Internal-Token') or ''
+        esperado = settings.PAGOS_INTERNAL_TOKEN
+        return bool(esperado) and hmac.compare_digest(recibido.encode(), esperado.encode())
 
 
 @api_view(['GET'])

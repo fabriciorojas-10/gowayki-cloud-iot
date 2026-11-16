@@ -4,9 +4,9 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from cuentas.views import RegistroEmpresaView, UsuarioViewSet, YoView, espacio_integrante
+from cuentas.views import LoginView, RegistroEmpresaView, UsuarioViewSet, YoView, espacio_integrante
 from dispositivos.views import DispositivoViewSet, PinGPIOViewSet, latido, vincular
 from publicidad.views import AnuncioViewSet, CampaniaViewSet, PlanViewSet, playlist, redirigir_qr, registrar_evento
 from transporte.views import OperadorViewSet, ParaderoViewSet, RutaViewSet
@@ -31,7 +31,7 @@ admin.site.index_title = 'Administración'
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/health/', lambda r: JsonResponse({'ok': True, 'servicio': 'django'})),
-    path('api/auth/token/', TokenObtainPairView.as_view(), name='token'),
+    path('api/auth/token/', LoginView.as_view(), name='token'),
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/registro/', RegistroEmpresaView.as_view(), name='registro'),
     path('api/auth/yo/', YoView.as_view(), name='yo'),

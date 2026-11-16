@@ -36,7 +36,7 @@ El cobro con tarjeta lo hace el servicio **Spring Boot** (`../backend-spring`) c
 | GET/POST/DELETE | `/api/campanias/` | Contratar un plan (crea la orden) | empresa |
 | GET | `/api/ordenes/` | Órdenes de compra | dueño / admin |
 | GET | `/api/ventas/resumen/` | Ingresos y estadísticas | admin |
-| POST | `/api/eventos/` · GET `/r/{anuncio}/?p=` | Impresión · escaneo de QR (redirige) | público |
+| POST | `/api/eventos/` · GET `/r/{anuncio}/?p=` | Impresión · escaneo de QR (redirige) | impresión: `clave` de una pantalla vinculada · QR: público |
 | GET/POST | `/api/interno/ordenes/{codigo}/` (`/confirmar/`) | Confirmación del pago desde Spring Boot | `X-Internal-Token` |
 
 Códigos HTTP: 200, 201, 204, 400 (validación), 401, 403 (permisos), 404, 409 (orden ya pagada).
@@ -46,15 +46,23 @@ Códigos HTTP: 200, 201, 204, 400 (validación), 401, 403 (permisos), 404, 409 (
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+export DJANGO_DEBUG=1                # solo en local: sirve /static y usa claves de prueba
 python manage.py migrate
 python manage.py importar_gtfs      # 227 rutas y 10 239 paraderos de Arequipa
 python manage.py sembrar_demo       # admin, 5 integrantes, planes, anuncios, Raspberry, empresa demo
 python manage.py runserver
-python manage.py test tests         # 21 pruebas de la API
+python manage.py test tests         # 23 pruebas de la API
 ```
 
 Sin `DATABASE_URL` usa SQLite; en el servidor, PostgreSQL (ver `.env.example`).
-Cuentas demo: `admin`, `sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`, `cafemisti` (clave `DEMO_PASSWORD`).
+Cuentas demo: `admin`, `sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`, `cafemisti` (clave `DEMO_PASSWORD`;
+si no está definida, `sembrar_demo` genera una y la muestra al terminar).
+
+Sin `DJANGO_DEBUG=1` el backend exige `DJANGO_SECRET_KEY` y no usa claves por defecto.
+
+**Impresiones.** Solo cuentan las que envía una pantalla vinculada: el backend le entrega a la Raspberry la URL
+`/paradero/<id>?k=<clave>` y la pantalla manda esa clave en cada impresión. Abrir `/paradero/<id>` desde un navegador
+cualquiera muestra la pantalla pero no suma. Para una demo sin Raspberry: `EVENTOS_SOLO_PANTALLAS=0` en el `.env`.
 
 ## Tablero del paradero
 

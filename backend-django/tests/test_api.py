@@ -1,4 +1,6 @@
 """Pruebas de la API REST del Paradero Digital (python manage.py test tests)."""
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
@@ -31,6 +33,9 @@ class BaseAPITest(APITestCase):
         cls.basico = Plan.objects.create(nombre='Básico', dias=7, max_paraderos=1, precio='49.90', prioridad=1)
         cls.defecto = Anuncio.objects.create(propietario=cls.admin, titulo='GoWayki', media_url='/static/a.svg',
                                              enlace='https://gowayki.pe', estado='aprobado', predeterminado=True)
+
+    def setUp(self):
+        cache.clear()  # los límites de intentos no se arrastran de una prueba a otra
 
     def login(self, user):
         self.client.force_authenticate(user)
@@ -162,6 +167,31 @@ class PublicidadYVentasTests(BaseAPITest):
                              format='json')
         self.assertEqual(r.status_code, 400)
 
+    def test_no_se_aceptan_svg_subidos(self):
+        _, empresa = self.registrar_empresa()
+        self.login(empresa)
+        svg = SimpleUploadedFile('promo.svg', b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+                                 content_type='image/svg+xml')
+        r = self.client.post('/api/anuncios/', {'titulo': 'x', 'archivo': svg}, format='multipart')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('SVG', str(r.data))
+        # Los SVG propios de la app (/static/) siguen permitidos
+        self.assertEqual(self.client.post('/api/anuncios/', {'titulo': 'x', 'media_url': '/static/anuncios/a.svg'},
+                                          format='json').status_code, 201)
+
+    def test_login_limita_los_intentos(self):
+        codigos = [self.client.post('/api/auth/token/', {'username': 'admin', 'password': 'mala'}).status_code
+                   for _ in range(12)]
+        self.assertEqual(codigos[0], 401)
+        self.assertEqual(codigos[-1], 429)
+        # La IP del cliente es la que agrega NGINX al final, no la que invente el navegador
+        r = self.client.post('/api/auth/token/', {'username': 'admin', 'password': 'mala'},
+                             HTTP_X_FORWARDED_FOR='9.9.9.9', REMOTE_ADDR='127.0.0.1')
+        self.assertEqual(r.status_code, 401)
+        r = self.client.post('/api/auth/token/', {'username': 'admin', 'password': 'mala'},
+                             HTTP_X_FORWARDED_FOR='1.2.3.4, 9.9.9.9', REMOTE_ADDR='127.0.0.1')
+        self.assertEqual(r.status_code, 401)
+
     def test_campania_respeta_el_plan_y_los_paraderos_con_pantalla(self):
         _, empresa = self.registrar_empresa()
         self.login(empresa)
@@ -210,8 +240,13 @@ class PublicidadYVentasTests(BaseAPITest):
         self.assertIn(self.defecto.id, [a['id'] for a in lista])
 
         # Métricas: impresión registrada por la pantalla y clic por el QR
-        self.assertEqual(self.client.post('/api/eventos/', {'anuncio': anuncio_id, 'paradero': self.p2.id,
-                                                            'tipo': 'impresion'}).status_code, 201)
+        # (solo cuenta si la envía una pantalla vinculada a ese paradero, con su clave)
+        evento = {'anuncio': anuncio_id, 'paradero': self.p2.id, 'tipo': 'impresion'}
+        self.assertEqual(self.client.post('/api/eventos/', evento).status_code, 403)
+        self.assertEqual(self.client.post('/api/eventos/', {**evento, 'clave': 'inventada'}).status_code, 403)
+        pantalla = Dispositivo.objects.create(nombre='Pantalla prueba', paradero=self.p2)
+        pantalla.vincular()
+        self.assertEqual(self.client.post('/api/eventos/', {**evento, 'clave': pantalla.clave_pantalla}).status_code, 201)
         r = self.client.get(f'/r/{anuncio_id}/?p={self.p2.id}')
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r['Location'], 'https://cafe.pe')
@@ -266,7 +301,9 @@ class DispositivosTests(BaseAPITest):
         r = self.client.post('/api/kiosco/vincular/', {'codigo': codigo})
         self.assertEqual(r.status_code, 201)
         token = r.data['token']
-        self.assertEqual(r.data['url_pantalla'], f'https://paradero.test/paradero/{self.p1.id}')
+        clave = Dispositivo.objects.get(pk=r.data['dispositivo']).clave_pantalla
+        self.assertTrue(clave)
+        self.assertEqual(r.data['url_pantalla'], f'https://paradero.test/paradero/{self.p1.id}?k={clave}')
         self.assertEqual(self.client.post('/api/kiosco/vincular/', {'codigo': codigo}).status_code, 404)  # un solo uso
 
         self.login(self.admin)

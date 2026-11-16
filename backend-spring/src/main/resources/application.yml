@@ -23,7 +23,8 @@ spring:
 
 gowayki:
   django-url: ${DJANGO_URL:http://127.0.0.1:8000}
-  internal-token: ${PAGOS_INTERNAL_TOKEN:dev-token-pagos}
+  # Sin valor por defecto: si falta, los endpoints internos quedan cerrados (el perfil dev trae uno de prueba)
+  internal-token: ${PAGOS_INTERNAL_TOKEN:}
   culqi-secret-key: ${CULQI_SECRET_KEY:}
   culqi-public-key: ${CULQI_PUBLIC_KEY:}
   culqi-url: ${CULQI_URL:https://api.culqi.com/v2/charges}

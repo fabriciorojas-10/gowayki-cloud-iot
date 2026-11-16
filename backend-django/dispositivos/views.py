@@ -76,7 +76,9 @@ def _dispositivo_por_token(request):
 
 
 def _url_pantalla(d):
-    return f'{settings.PUBLIC_URL}/paradero/{d.paradero_id}' if d.paradero_id else None
+    if not d.paradero_id:
+        return None
+    return f'{settings.PUBLIC_URL}/paradero/{d.paradero_id}?k={d.asegurar_clave_pantalla()}'
 
 
 @api_view(['POST'])
@@ -120,6 +122,7 @@ def latido(request):
     d.comando_pendiente = ''
     if comando == 'unpair':
         d.token_hash = ''
+        d.clave_pantalla = ''
     d.save()
 
     # Las lecturas de entradas y sensores llegan desde la Raspberry

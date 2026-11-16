@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect
@@ -8,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from cuentas.permisos import EsAdmin, EsAdminOSoloLectura, EsEmpresa, EsPropietarioOAdmin, es_admin
+from dispositivos.models import Dispositivo
 from transporte.models import Paradero
 from ventas.models import Orden
 
@@ -166,6 +168,12 @@ def registrar_evento(request):
     ser.is_valid(raise_exception=True)
     if ser.validated_data['tipo'] != EventoAnuncio.Tipo.IMPRESION:
         return Response({'tipo': 'Los clics se registran al escanear el QR.'}, status=status.HTTP_400_BAD_REQUEST)
+    if settings.EVENTOS_SOLO_PANTALLAS:
+        clave = str(request.data.get('clave') or '')
+        paradero = ser.validated_data.get('paradero')
+        if not clave or not paradero or not Dispositivo.objects.filter(paradero=paradero, clave_pantalla=clave).exists():
+            return Response({'detail': 'Solo las pantallas vinculadas registran impresiones.'},
+                            status=status.HTTP_403_FORBIDDEN)
     ser.save()
     return Response(ser.data, status=status.HTTP_201_CREATED)
 

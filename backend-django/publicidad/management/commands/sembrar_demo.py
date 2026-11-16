@@ -6,10 +6,12 @@ Datos de demostración del Paradero Digital GoWayki.
 Crea (o actualiza) el administrador, los 5 integrantes con su subdominio y su paradero,
 los planes, una Raspberry Pi con sus pines, una empresa de ejemplo y los anuncios
 predeterminados con enlaces. Requiere haber ejecutado antes `importar_gtfs`.
-La clave de las cuentas demo se toma de DEMO_PASSWORD (por defecto tecsup2026).
+La clave de las cuentas demo se toma de DEMO_PASSWORD; si no está definida se genera una al azar
+y se muestra una sola vez al terminar.
 """
 import base64
 import os
+import secrets
 from decimal import Decimal
 from pathlib import Path
 
@@ -112,8 +114,16 @@ class Command(BaseCommand):
             raise CommandError(f'No encuentro el paradero "{nombre}". Ejecuta primero: python manage.py importar_gtfs')
         return p
 
+    def clave_demo(self):
+        if not getattr(self, '_clave', None):
+            self._clave = os.environ.get('DEMO_PASSWORD') or ''
+            self._clave_generada = not self._clave
+            if self._clave_generada:
+                self._clave = secrets.token_urlsafe(12)
+        return self._clave
+
     def usuario(self, username, **datos):
-        clave = os.environ.get('DEMO_PASSWORD', 'tecsup2026')
+        clave = self.clave_demo()
         u, creado = Usuario.objects.update_or_create(username=username, defaults=datos)
         if creado:
             u.set_password(clave)
@@ -185,3 +195,5 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             'Demo lista: admin + 5 integrantes (sebastian, nicolas, leonardo, avril, sharon), 3 planes, '
             f'{len(ANUNCIOS)} anuncios predeterminados, 1 Raspberry con 5 pines y la empresa cafemisti.'))
+        if getattr(self, '_clave_generada', False):
+            self.stdout.write(f'Clave de las cuentas demo nuevas (no se vuelve a mostrar): {self._clave}')

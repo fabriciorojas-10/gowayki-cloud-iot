@@ -83,6 +83,8 @@ export default function Kiosco() {
   const { id } = useParams()
   // ?hora=07:30 simula otra hora del día (para mostrar la pantalla de día en una demo nocturna)
   const horaSimulada = new URLSearchParams(window.location.search).get('hora') || undefined
+  // La Raspberry vinculada abre la pantalla con ?k=<clave>: solo así cuentan las impresiones
+  const clavePantalla = new URLSearchParams(window.location.search).get('k') || undefined
   const [playlist, setPlaylist] = useState(null)
   const [tablero, setTablero] = useState(null)
   const [indice, setIndice] = useState(0)
@@ -131,7 +133,7 @@ export default function Kiosco() {
     const clave = `${indice}-${actual.id}`
     if (ultimaImpresion.current !== clave) {
       ultimaImpresion.current = clave
-      api.post('/eventos/', { anuncio: actual.id, paradero: Number(id), tipo: 'impresion' }).catch(() => {})
+      api.post('/eventos/', { anuncio: actual.id, paradero: Number(id), tipo: 'impresion', clave: clavePantalla }).catch(() => {})
     }
     if (actual.tipo === 'video') return undefined // el video avanza con onEnded
     const t = setTimeout(() => setIndice((i) => i + 1), actual.duracion_seg * 1000)

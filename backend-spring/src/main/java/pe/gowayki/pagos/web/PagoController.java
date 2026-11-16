@@ -15,6 +15,8 @@ import pe.gowayki.pagos.servicio.BoletaPdfService;
 import pe.gowayki.pagos.servicio.PagoException;
 import pe.gowayki.pagos.servicio.PagoService;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -54,7 +56,7 @@ public class PagoController {
     public ResponseEntity<byte[]> boleta(@PathVariable Long id, @RequestParam(required = false) UUID orden,
                                          @RequestHeader(value = "X-Internal-Token", required = false) String token) {
         Pago pago = servicio.buscar(id);
-        if (!pago.getOrdenCodigo().equals(orden) && !props.internalToken().equals(token)) {
+        if (!pago.getOrdenCodigo().equals(orden) && !tokenInternoValido(token)) {
             throw new PagoException(HttpStatus.NOT_FOUND, "El pago " + id + " no existe.");
         }
         return pdf(pago);
@@ -115,8 +117,15 @@ public class PagoController {
         return PagoResponse.desde(servicio.sincronizar(id));
     }
 
+    /** Sin token configurado no entra nadie; la comparación no depende de cuántos caracteres coinciden. */
+    private boolean tokenInternoValido(String token) {
+        String esperado = props.internalToken();
+        return token != null && esperado != null && !esperado.isBlank()
+                && MessageDigest.isEqual(esperado.getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8));
+    }
+
     private void exigirTokenInterno(String token) {
-        if (token == null || !props.internalToken().equals(token)) {
+        if (!tokenInternoValido(token)) {
             throw new PagoException(HttpStatus.FORBIDDEN, "Acceso solo para los servicios internos de GoWayki.");
         }
     }

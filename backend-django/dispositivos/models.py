@@ -26,6 +26,8 @@ class Dispositivo(models.Model):
     codigo_vinculacion = models.CharField(max_length=6, unique=True, null=True, blank=True)
     codigo_expira = models.DateTimeField(null=True, blank=True)
     token_hash = models.CharField(max_length=64, blank=True, editable=False)
+    # Va en la URL de la pantalla (?k=...) para que solo las pantallas vinculadas cuenten impresiones
+    clave_pantalla = models.CharField(max_length=32, blank=True, editable=False)
     comando_pendiente = models.CharField(max_length=10, choices=Comando.choices, blank=True, default='')
     # Telemetría del último latido
     ultimo_latido = models.DateTimeField(null=True, blank=True)
@@ -73,8 +75,16 @@ class Dispositivo(models.Model):
         self.codigo_vinculacion = None
         self.codigo_expira = None
         self.comando_pendiente = ''
-        self.save(update_fields=['token_hash', 'codigo_vinculacion', 'codigo_expira', 'comando_pendiente'])
+        self.clave_pantalla = secrets.token_urlsafe(16)
+        self.save(update_fields=['token_hash', 'codigo_vinculacion', 'codigo_expira', 'comando_pendiente', 'clave_pantalla'])
         return token
+
+    def asegurar_clave_pantalla(self):
+        """Pantallas vinculadas antes de existir la clave: se les crea en su siguiente latido."""
+        if not self.clave_pantalla:
+            self.clave_pantalla = secrets.token_urlsafe(16)
+            self.save(update_fields=['clave_pantalla'])
+        return self.clave_pantalla
 
 
 class PinGPIO(models.Model):

@@ -74,7 +74,7 @@ En el servidor corre como servicio de systemd: ver `../deploy/paradero/gowayki-p
 | `PORT` | 8081 | |
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | `jdbc:postgresql://127.0.0.1:5432/gowayki` | Formato JDBC; **no** se lee el `DATABASE_URL` (`postgres://…`) de Django. Puede ser la misma base: las tablas `pago` y `comprobante` no chocan con las de Django. |
 | `DJANGO_URL` | `http://127.0.0.1:8000` | |
-| `PAGOS_INTERNAL_TOKEN` | `dev-token-pagos` | Debe ser igual al de Django. |
+| `PAGOS_INTERNAL_TOKEN` | vacío (`dev-token-pagos` en el perfil `dev`) | Debe ser igual al de Django. Sin valor, los endpoints internos quedan cerrados. |
 | `CULQI_PUBLIC_KEY`, `CULQI_SECRET_KEY` | vacías | Solo las claves `pk_test`/`sk_test`. Sin `sk` → modo simulado. |
 | `CULQI_URL` | `https://api.culqi.com/v2/charges` | |
 | `CORS_ORIGINS` | dominio del paradero, sus subdominios y `http://localhost:5173` | admite comodín `https://*.…` |

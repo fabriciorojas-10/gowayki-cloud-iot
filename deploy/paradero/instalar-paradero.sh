@@ -48,8 +48,9 @@ PAGOS_INTERNAL_TOKEN=$INTERNO
 PAGOS_SERVICE_URL=http://127.0.0.1:8081
 PANEL_IOT_TOKEN=$PANEL
 DJANGO_MEDIA_ROOT=/opt/gowayki/media
-DEMO_PASSWORD=tecsup2026
+DEMO_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')
 EOT
+  CLAVES_NUEVAS=1
   chown "$USUARIO": "$ENV_DJ"; chmod 600 "$ENV_DJ"
 fi
 leer() { grep "^$1=" "$ENV_DJ" | cut -d= -f2-; }
@@ -141,6 +142,12 @@ curl -fsS "https://$BASE/api/pagos/config" && echo
 echo
 echo "Listo:"
 echo "  Portal        https://$BASE"
-echo "  Admin Django  https://$BASE/admin/   (admin / tecsup2026)"
+echo "  Admin Django  https://$BASE/admin/   (usuario admin)"
+if [ "${CLAVES_NUEVAS:-0}" = 1 ]; then
+  echo "  Clave de las cuentas demo (admin, cafemisti e integrantes): $(leer DEMO_PASSWORD)"
+  echo "  Anótala: no se vuelve a mostrar. Queda en $ENV_DJ (DEMO_PASSWORD)."
+else
+  echo "  Clave de las cuentas demo: la de DEMO_PASSWORD en $ENV_DJ"
+fi
 for u in "${INTEGRANTES[@]}"; do echo "  Espacio       https://$u.$BASE"; done
 echo "  Logs: journalctl -u gowayki-django -f   |   journalctl -u gowayki-pagos -f"
