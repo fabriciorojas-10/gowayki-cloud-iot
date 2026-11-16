@@ -133,3 +133,79 @@
 .ide-console, .ide-console *, .ide-chip, .ide-status, .ide-tab, .ide-send input {
   font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace !important;
 }
+
+/* ================================================================
+   Tema AMOLED (igual que el panel y el login). Solo estilos:
+   no cambia botones, IDs ni el funcionamiento del IDE.
+   ================================================================ */
+.ide-overlay { background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.ide-window {
+  background: rgba(10, 10, 12, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 107, 0, 0.12), 0 0 80px rgba(255, 107, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.ide-window, .ide-window button, .ide-help, .ide-title b, .ide-panel-head { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.ide-top { background: linear-gradient(180deg, rgba(255, 107, 0, 0.06), rgba(0, 0, 0, 0.4)); border-bottom-color: rgba(255, 255, 255, 0.06); padding: 16px 22px; }
+.ide-logo { border-radius: 12px; background: linear-gradient(135deg, #00a8af, #00676b); box-shadow: 0 0 22px rgba(0, 151, 157, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.ide-title b { font-weight: 900; letter-spacing: 0.4px; font-size: 1.1rem; }
+.ide-chip { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.08); color: #a1a1aa; padding: 6px 12px; }
+.ide-chip.ok { background: rgba(16, 185, 129, 0.08); }
+.ide-chip.bad { background: rgba(239, 68, 68, 0.08); }
+.ide-chip.warn { background: rgba(245, 158, 11, 0.08); }
+.ide-close { border-radius: 12px; }
+
+.ide-toolbar { background: rgba(0, 0, 0, 0.35); border-bottom-color: rgba(255, 255, 255, 0.06); padding: 12px 22px; gap: 10px; }
+.ide-btn {
+  background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.09); color: #f4f4f5;
+  border-radius: 12px; padding: 10px 16px; font-weight: 700; letter-spacing: 0.1px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.ide-btn:hover:not(:disabled) { background: rgba(255, 107, 0, 0.08); }
+.ide-btn.primary { background: linear-gradient(135deg, #ff6b00, #ea580c); box-shadow: 0 6px 22px rgba(255, 107, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.ide-btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #ff7a1a, #f0610d); }
+.ide-btn.teal { background: linear-gradient(135deg, #00a8af, #00767a); box-shadow: 0 6px 22px rgba(0, 151, 157, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.ide-btn.teal:hover:not(:disabled) { background: linear-gradient(135deg, #00b8bf, #008489); }
+.ide-btn.ghost { background: transparent; border-color: transparent; color: #a1a1aa; box-shadow: none; }
+.ide-btn.ghost:hover:not(:disabled) { color: #fff; border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); }
+.ide-btn.active { background: rgba(56, 189, 248, 0.1); }
+.ide-sep { background: rgba(255, 255, 255, 0.08); }
+.ide-status { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+
+.ide-editor-pane { border-right-color: rgba(255, 255, 255, 0.06); }
+.ide-tabs { background: #050506; padding: 10px 14px 0; gap: 4px; }
+.ide-tab { background: transparent; color: #71717a; border-radius: 10px 10px 0 0; padding: 9px 16px; }
+.ide-tab:hover { color: #d4d4d8; background: rgba(255, 255, 255, 0.03); }
+.ide-tab.active { color: #fff; background: #0a0a0c; border-color: rgba(255, 255, 255, 0.08); box-shadow: inset 0 2px 0 #ff6b00; }
+
+/* Editor de código: negro AMOLED, conserva los colores de sintaxis */
+.ide-editor .CodeMirror.cm-s-monokai, .ide-editor .CodeMirror { background: #0a0a0c !important; color: #e4e4e7; }
+.ide-editor .CodeMirror-gutters { background: #070708 !important; border-right: 1px solid rgba(255, 255, 255, 0.05) !important; }
+.ide-editor .CodeMirror-linenumber { color: #3f3f46 !important; }
+.ide-editor .CodeMirror-activeline-background { background: rgba(255, 255, 255, 0.035) !important; }
+.ide-editor .CodeMirror-cursor { border-left-color: #ff6b00 !important; }
+.ide-editor .CodeMirror-selected, .ide-editor .CodeMirror-focused .CodeMirror-selected { background: rgba(255, 107, 0, 0.18) !important; }
+
+.ide-side { background: rgba(0, 0, 0, 0.45); padding: 14px; gap: 14px; }
+.ide-panel { background: #000; border-color: rgba(255, 255, 255, 0.07); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); overflow: hidden; }
+.ide-panel-head { color: #d4d4d8; letter-spacing: 1.4px; padding: 10px 14px; background: rgba(255, 255, 255, 0.02); }
+.ide-panel-head button { border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: #a1a1aa; padding: 4px 10px; }
+.ide-panel-head button:hover { color: #fff; border-color: rgba(255, 107, 0, 0.5); }
+.ide-progress { background: rgba(255, 255, 255, 0.04); }
+.ide-console { color: #d4d4d8; padding: 12px 14px; }
+.ide-console .muted { color: #52525b; }
+.ide-send input { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.08); border-radius: 10px; }
+.ide-send button { background: linear-gradient(135deg, #ff6b00, #ea580c); border: none; border-radius: 10px; padding: 0 16px; font-weight: 800; }
+.ide-help { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); }
+.ide-help b { color: #f4f4f5; }
+
+.ide-side::-webkit-scrollbar, .ide-console::-webkit-scrollbar { width: 8px; }
+.ide-side::-webkit-scrollbar-thumb, .ide-console::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 8px; }
+@media (max-width: 760px) {
+  .ide-overlay { padding: 0; }
+  .ide-window { border-radius: 0; }
+  .ide-top { flex-wrap: wrap; padding: 12px 14px; }
+  .ide-chips { order: 3; width: 100%; margin-left: 0; }
+  .ide-close { margin-left: auto; }
+  .ide-toolbar { padding: 10px 14px; }
+  .ide-status { margin-left: 0; }
+}

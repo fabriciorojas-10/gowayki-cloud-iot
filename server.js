@@ -28,17 +28,30 @@ const T = {
   mensaje: 'casa/mensaje',
   ota: 'casa/ota',
   otaEstado: 'casa/ota/estado',
-  version: 'casa/version'
+  version: 'casa/version',
+  wifi: 'casa/wifi',
+  rssi: 'casa/wifi/rssi',
+  ip: 'casa/ip',
+  escena: 'casa/escena',
+  escenaEstado: 'casa/escena/estado',
+  perilla: 'casa/perilla',
+  perillaEstado: 'casa/perilla/estado',
+  gasAuto: 'casa/gas/auto',
+  gasAutoEstado: 'casa/gas/auto/estado',
+  gasAlarma: 'casa/gas/alarma'
 };
 // LEDs del ESP32: orden en casa/ledN y confirmación del ESP32 en casa/ledN/estado
+// pwm: brillo regulable 0-100 % en casa/ledN/brillo (un relé iría con pwm: false, solo ON/OFF)
 const LEDS = [
-  { n: 1, gpio: 23, topic: 'casa/led' },
-  { n: 2, gpio: 22, topic: 'casa/led2' },
-  { n: 3, gpio: 21, topic: 'casa/led3' },
-  { n: 4, gpio: 19, topic: 'casa/led4' }
-].map((l) => ({ ...l, estado: `${l.topic}/estado` }));
-const LED_ORDENES = LEDS.map((l) => l.topic);
-const SYSTEM_TOPICS = [T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, ...LEDS.flatMap((l) => [l.topic, l.estado])];
+  { n: 1, gpio: 23, topic: 'casa/led', pwm: true },
+  { n: 2, gpio: 22, topic: 'casa/led2', pwm: true },
+  { n: 3, gpio: 21, topic: 'casa/led3', pwm: true },
+  { n: 4, gpio: 19, topic: 'casa/led4', pwm: true },
+  { n: 5, gpio: 18, topic: 'casa/led5', pwm: true }
+].map((l) => ({ ...l, estado: `${l.topic}/estado`, brillo: `${l.topic}/brillo`, brilloEstado: `${l.topic}/brillo/estado` }));
+const LEDS_PWM = LEDS.filter((l) => l.pwm);
+const LED_ORDENES = [...LEDS.map((l) => l.topic), ...LEDS_PWM.map((l) => l.brillo)];
+const SYSTEM_TOPICS = [...LEDS_PWM.flatMap((l) => [l.brillo, l.brilloEstado]), T.pot, T.humo, T.status, T.alumno, T.otaEstado, T.version, T.wifi, T.rssi, T.ip, T.escenaEstado, T.perillaEstado, T.gasAutoEstado, T.gasAlarma, ...LEDS.flatMap((l) => [l.topic, l.estado])];
 const DEFAULT_CONSOLE_TOPICS = [T.mensaje, 'casa/uart', 'grupo/#'];
 
 const app = express();
@@ -57,7 +70,7 @@ const sessionMiddleware = session({
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: 8 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax' }
+  cookie: { maxAge: 8 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: 'auto' }
 });
 app.use(sessionMiddleware);
 io.engine.use(sessionMiddleware);
@@ -93,10 +106,17 @@ function emptyState() {
   return {
     potenciometro: 0,
     humo: 0,
-    leds: Object.fromEntries(LEDS.map((l) => [l.n, { state: 'OFF', confirmado: false }])),
+    leds: Object.fromEntries(LEDS.map((l) => [l.n, { state: 'OFF', confirmado: false, brillo: 100, brilloConfirmado: false }])),
     espStatus: 'OFFLINE',
     alumno: '—',
     version: '—',
+    wifi: '—',
+    rssi: null,
+    ip: '—',
+    escena: 'off',
+    perilla: 'off',
+    gasAuto: { on: false, umbral: null },
+    gasAlarma: 'OFF',
     lastSeen: 'Sin datos'
   };
 }
@@ -156,13 +176,27 @@ function createLink(sid, user, client) {
 
     if (topic === T.pot) s.potenciometro = Math.max(0, Math.min(100, Number(message) || 0));
     else if (topic === T.humo) s.humo = Number(message) || 0;
-    else if (LEDS.some((l) => l.topic === topic || l.estado === topic)) {
+    else if (LEDS_PWM.some((l) => l.brillo === topic || l.brilloEstado === topic)) {
+      const l = LEDS_PWM.find((x) => x.brillo === topic || x.brilloEstado === topic);
+      const pct = /^\d{1,3}$/.test(message) ? Number(message) : NaN;
+      if (pct >= 0 && pct <= 100) Object.assign(s.leds[l.n], { brillo: pct, brilloConfirmado: topic === l.brilloEstado });
+      else changed = false;
+    } else if (LEDS.some((l) => l.topic === topic || l.estado === topic)) {
       const l = LEDS.find((x) => x.topic === topic || x.estado === topic);
-      if (message === 'ON' || message === 'OFF') s.leds[l.n] = { state: message, confirmado: topic === l.estado };
+      if (message === 'ON' || message === 'OFF') Object.assign(s.leds[l.n], { state: message, confirmado: topic === l.estado });
       else changed = false;
     } else if (topic === T.status) s.espStatus = message;
     else if (topic === T.alumno) s.alumno = message;
     else if (topic === T.version) s.version = message;
+    else if (topic === T.wifi) s.wifi = message.slice(0, 32);
+    else if (topic === T.rssi) { const r = Number(message); if (Number.isFinite(r)) s.rssi = Math.round(r); else changed = false; }
+    else if (topic === T.ip) s.ip = message.slice(0, 45);
+    else if (topic === T.escenaEstado) s.escena = message === 'fiesta' ? 'fiesta' : 'off';
+    else if (topic === T.perillaEstado) s.perilla = message === 'on' ? 'on' : 'off';
+    else if (topic === T.gasAutoEstado) {
+      const m = /^on:(\d{2,4})$/.exec(message);
+      s.gasAuto = m ? { on: true, umbral: Number(m[1]) } : { on: false, umbral: s.gasAuto.umbral };
+    } else if (topic === T.gasAlarma) s.gasAlarma = message === 'ON' ? 'ON' : 'OFF';
     else if (topic === T.otaEstado) {
       changed = false;
       if (!packet.retain) room.emit('ide:device', { message, time: now() });
@@ -215,6 +249,29 @@ function requireAuth(req, res, next) {
   req.session.destroy(() => res.redirect('/login'));
 }
 
+// Límite de intentos fallidos de login: 5 por usuario e IP; luego espera 1 minuto.
+const LOGIN_MAX_FALLOS = 5;
+const LOGIN_BLOQUEO_MS = 60 * 1000;
+const fallosLogin = new Map(); // "ip|usuario" -> { n, hasta }
+function claveLogin(req, user) { return `${req.ip}|${user.toLowerCase()}`; }
+function loginBloqueado(clave) {
+  const f = fallosLogin.get(clave);
+  if (!f || !f.hasta) return 0;
+  const resta = f.hasta - Date.now();
+  if (resta <= 0) { fallosLogin.delete(clave); return 0; }
+  return Math.ceil(resta / 1000);
+}
+function registrarFallo(clave) {
+  const f = fallosLogin.get(clave) || { n: 0, hasta: 0 };
+  f.n += 1;
+  if (f.n >= LOGIN_MAX_FALLOS) { f.hasta = Date.now() + LOGIN_BLOQUEO_MS; f.n = 0; }
+  fallosLogin.set(clave, f);
+}
+setInterval(() => {
+  const ahora = Date.now();
+  for (const [k, f] of fallosLogin) if (!f.hasta || f.hasta < ahora) fallosLogin.delete(k);
+}, 10 * 60 * 1000).unref();
+
 app.get('/login', (req, res) => {
   if (req.session.user && links.has(req.sessionID)) return res.redirect('/');
   res.render('login', { error: null, espacio: espacioDe(req) });
@@ -228,9 +285,13 @@ app.post('/login', async (req, res) => {
   const fallo = (error) => res.render('login', { error, espacio });
   if (!user || !pass) return fallo('Ingresa tu usuario y clave MQTT.');
   if (espacio && user !== espacio) return fallo(`Este es el espacio de ${espacio}. Entra con tu propio subdominio.`);
+  const clave = claveLogin(req, user);
+  const espera = loginBloqueado(clave);
+  if (espera) return fallo(`Demasiados intentos fallidos. Espera ${espera} s y vuelve a intentar.`);
 
   try {
     const client = await connectBroker(user, pass);
+    fallosLogin.delete(clave);
     req.session.regenerate((err) => {
       if (err) { client.end(true); return fallo('Error de sesión.'); }
       req.session.user = user;
@@ -240,6 +301,7 @@ app.post('/login', async (req, res) => {
     });
   } catch (err) {
     console.warn(`[LOGIN FAIL] ${user} desde ${req.ip}: ${err.message}`);
+    if (/incorrectos/.test(err.message)) registrarFallo(clave);
     fallo(err.message);
   }
 });
@@ -264,7 +326,7 @@ app.get('/api/sensor', requireAuth, (req, res) => {
   res.json({ ...req.link.state, subscribedTopics: req.link.topics, broker: req.link.client.connected });
 });
 
-// { state: 'ON'|'OFF', led: 1..4 } (sin led = LED 1, como antes)
+// { state: 'ON'|'OFF', led: 1..5 } (sin led = LED 1, como antes)
 app.post('/api/control', requireAuth, (req, res) => {
   const { state } = req.body;
   const l = LEDS.find((x) => x.n === Number(req.body.led || 1));
@@ -277,6 +339,53 @@ app.post('/api/control', requireAuth, (req, res) => {
     io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message: state, time: now() });
     res.json({ success: true, led, state });
   });
+});
+
+// { led: 1..5, brillo: 0..100 } (solo LEDs con PWM)
+app.post('/api/brillo', requireAuth, (req, res) => {
+  const l = LEDS_PWM.find((x) => x.n === Number(req.body.led));
+  const brillo = Number(req.body.brillo);
+  if (!l) return res.status(400).json({ error: 'Ese LED no tiene brillo regulable' });
+  if (!Number.isInteger(brillo) || brillo < 0 || brillo > 100) return res.status(400).json({ error: 'Brillo inválido (0-100)' });
+  req.link.client.publish(l.brillo, String(brillo), { qos: 1, retain: true }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic: l.brillo, message: String(brillo), time: now() });
+    res.json({ success: true, led: l.n, brillo });
+  });
+});
+
+// { nombre: 'fiesta' | 'off' }: escena que anima el propio ESP32
+app.post('/api/escena', requireAuth, (req, res) => {
+  const nombre = String(req.body.nombre || '');
+  if (nombre !== 'fiesta' && nombre !== 'off') return res.status(400).json({ error: 'Escena inválida' });
+  req.link.client.publish(T.escena, nombre, { qos: 1, retain: false }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic: T.escena, message: nombre, time: now() });
+    res.json({ success: true, nombre });
+  });
+});
+
+// Publica una orden de configuración (sin retener) y la registra en la consola de la sesión
+function publicarOrden(req, res, topic, message, extra) {
+  req.link.client.publish(topic, message, { qos: 1, retain: false }, (err) => {
+    if (err) return res.status(502).json({ error: err.message });
+    io.to(req.sessionID).emit('log', { dir: 'OUT', topic, message, time: now() });
+    res.json({ success: true, ...extra });
+  });
+}
+
+// { on: true|false }: el potenciómetro controla el brillo de los LEDs
+app.post('/api/perilla', requireAuth, (req, res) => {
+  const on = req.body.on === true;
+  publicarOrden(req, res, T.perilla, on ? 'on' : 'off', { on });
+});
+
+// { on: true|false, umbral: 50..4095 }: alarma de gas que resuelve el propio ESP32
+app.post('/api/gas-auto', requireAuth, (req, res) => {
+  const on = req.body.on === true;
+  const umbral = Number(req.body.umbral);
+  if (on && (!Number.isInteger(umbral) || umbral < 50 || umbral > 4095)) return res.status(400).json({ error: 'Umbral inválido (50-4095)' });
+  publicarOrden(req, res, T.gasAuto, on ? `on:${umbral}` : 'off', { on, umbral: on ? umbral : null });
 });
 
 app.post('/api/subscribe', requireAuth, (req, res) => {

@@ -5,6 +5,10 @@
   <link rel="icon" type="image/png" href="/images/gowayki-go-64.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GoWayki Cloud — Platform Enterprise</title>
+  <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-dark: #050608;
@@ -92,6 +96,7 @@
     /* Botón en la barra superior del dashboard */
     /* Tarjeta de LEDs desplegable */
     .leds-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .leds-summary .led-chip:last-child:nth-child(odd) { grid-column: span 2; }
     .led-chip {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px;
       background: #0f1422; border: 1px solid var(--card-border); font-family: monospace; font-size: 0.8rem; transition: all 0.25s ease;
@@ -112,6 +117,7 @@
     .leds-toggle:hover { background: rgba(255, 107, 0, 0.18); border-style: solid; }
     .leds-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .leds-panel[hidden] { display: none; }
+    .leds-panel .led-ctrl:nth-last-child(2):nth-child(odd) { grid-column: span 2; }
     .led-ctrl { background: #0b0f19; border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .led-ctrl-head { display: flex; align-items: center; gap: 10px; }
     .led-ctrl-head b { display: block; font-size: 0.88rem; }
@@ -290,6 +296,9 @@
     .pin-header-dot.active-pot { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
     .pin-header-dot.active-mq { background: var(--gowayki-orange); box-shadow: 0 0 8px var(--gowayki-orange); }
     .pin-header-dot.active-led { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .pin-header-dot.active-vin { background: #f87171; box-shadow: 0 0 8px #ef4444; }
+    .vin-badge { background: rgba(255,255,255,0.05); color: #94a3b8; transition: all 0.3s ease; }
+    .vin-badge.on { background: rgba(239, 68, 68, 0.15); color: #f87171; box-shadow: 0 0 10px rgba(239, 68, 68, 0.45); }
 
     .pin-traces-col { display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .circuit-node {
@@ -349,6 +358,419 @@
       color: #38bdf8; min-height: 240px; max-height: 280px; overflow-y: auto; white-space: pre-wrap;
     }
     .btn-clear { background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--card-border); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+
+    /* ================================================================
+       TEMA AMOLED (igual que el login): negro puro, vidrio y acento naranja.
+       Solo sobrescribe estilos; no cambia IDs ni funciones del panel.
+       ================================================================ */
+    :root {
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --card-bg: rgba(14, 14, 17, 0.62);
+      --card-border: rgba(255, 255, 255, 0.07);
+      --surface: rgba(255, 255, 255, 0.025);
+      --surface-2: rgba(255, 255, 255, 0.045);
+      --text-muted: #a1a1aa;
+      --text-dim: #52525b;
+    }
+    * { font-family: var(--font-ui); }
+    html { background: #000; }
+    body {
+      background: radial-gradient(1400px 900px at 50% -10%, #1f0b00 0%, #05050a 50%, #000000 100%) no-repeat, #000;
+      font-feature-settings: "cv11", "ss01";
+      -webkit-font-smoothing: antialiased;
+    }
+    [style*="monospace"], .brand-subtitle, .wifi-status-chip, .pin-badge, .dial-sub-volt, .led-chip, .leds-count,
+    .led-ctrl-head small, .led-ctrl-confirm, .metric-val, .form-label, .input-field, .topic-pill-tag, .console-box, .console-box div,
+    .btn-arduino, .twin-led, .node-pin-badge, .circuit-node, .pin-label, .pcb-shield-sub, .pcb-ssid {
+      font-family: var(--font-mono) !important;
+    }
+    .navbar { background: rgba(0, 0, 0, 0.72); border-bottom-color: rgba(255, 255, 255, 0.06); }
+    .brand-title { font-weight: 900; letter-spacing: -0.2px; }
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
+      border-color: var(--card-border);
+      box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+    .card:hover { border-color: rgba(255, 107, 0, 0.3); }
+    .card-header { border-bottom-color: rgba(255, 255, 255, 0.06); }
+    .card-header h2 { font-weight: 800; font-size: 0.82rem; letter-spacing: 1.6px; color: #e4e4e7; }
+    .dial-val-large { font-family: var(--font-ui); font-weight: 900; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+    .dial-track { stroke: #18181b; }
+    .dial-center-cap { background: #09090b; }
+    .mq-sensor-module { background: radial-gradient(circle, #18181b 0%, #050507 100%); }
+    .mq-mesh-pattern { background: radial-gradient(circle, #3f3f46 18%, transparent 19%) 0 0 / 8px 8px, radial-gradient(circle, #27272a 18%, transparent 19%) 4px 4px / 8px 8px; border-color: #52525b; }
+    .wifi-status-chip { background: rgba(255, 255, 255, 0.03); }
+    .input-field { background: rgba(0, 0, 0, 0.6); }
+    .drawer-trigger-btn { background: rgba(10, 10, 12, 0.7); }
+    .console-box { background: #000; }
+    .topic-pill-tag { background: var(--surface-2); }
+    .btn-clear, .leds-all button { background: var(--surface); }
+
+    /* LEDs: chips y controles */
+    .led-chip { background: var(--surface); border-color: var(--card-border); }
+    .led-chip-name { font-family: var(--font-ui); font-weight: 800; }
+    .led-dot {
+      width: 12px; height: 12px;
+      background: radial-gradient(circle at 35% 30%, #52525b 0%, #27272a 60%, #18181b 100%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .led-chip.on .led-dot {
+      background: radial-gradient(circle at 35% 30%, #d1fae5 0%, #34d399 35%, #059669 100%);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18), 0 0 14px rgba(16, 185, 129, 0.8);
+    }
+    .led-ctrl { background: var(--surface); border-color: var(--card-border); }
+    .led-ctrl-head b { font-weight: 800; }
+    .bulb-mini {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(160deg, #18181b, #09090b);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .bulb-mini .led-icon { width: 24px; height: 30px; fill: none; overflow: visible; }
+    .led-icon .led-lens { fill: #3f3f46; stroke: #52525b; stroke-width: 1; transition: all 0.3s ease; }
+    .led-icon .led-shine { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.4; stroke-linecap: round; }
+    .led-icon .led-rim { fill: #27272a; stroke: #52525b; stroke-width: 1; transition: all 0.3s ease; }
+    .led-icon .led-leg { fill: none; stroke: #a1a1aa; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .bulb-mini.active {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.28), #09090b 70%);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .bulb-mini.active .led-lens { fill: #34d399; stroke: #a7f3d0; filter: drop-shadow(0 0 6px #10b981) drop-shadow(0 0 12px rgba(16, 185, 129, 0.8)); }
+    .bulb-mini.active .led-rim { fill: #059669; stroke: #6ee7b7; }
+
+    /* DIGITAL TWIN: placa DevKit V1 */
+    .esp32-real-board { background: rgba(0, 0, 0, 0.45); border-color: rgba(255, 255, 255, 0.06); }
+    .circuit-node { background: var(--surface); border-color: var(--card-border); }
+    .circuit-node:hover { background: rgba(255, 107, 0, 0.06); }
+    .esp32-pcb-container {
+      width: 270px; height: auto; min-height: 420px; padding: 18px 46px 0;
+      background:
+        radial-gradient(circle at 12px 12px, #3f3f46 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 12px) 12px, #3f3f46 3px, transparent 3.5px),
+        radial-gradient(circle at 12px calc(100% - 12px), #3f3f46 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #3f3f46 3px, transparent 3.5px),
+        linear-gradient(160deg, #111114 0%, #0a0a0c 55%, #060607 100%);
+      border: 1px solid #27272a; border-radius: 12px;
+      box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      justify-content: flex-start; gap: 16px;
+    }
+    .esp32-pcb-container:hover { transform: none; border-color: rgba(255, 107, 0, 0.35); }
+    .pin-headers-left, .pin-headers-right { top: 18px; gap: 3px; }
+    .pin-headers-left { left: 6px; }
+    .pin-headers-right { right: 6px; }
+    .pin-row { display: flex; align-items: center; gap: 5px; height: 21px; }
+    .pin-headers-right .pin-row { justify-content: flex-end; }
+    .pin-label { font-size: 0.55rem; font-weight: 700; color: #71717a; letter-spacing: 0.2px; min-width: 22px; }
+    .pin-headers-right .pin-label { text-align: right; }
+    .pin-header-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: radial-gradient(circle, #0a0a0c 0 2.4px, #a16207 2.8px, #ca8a04 4.2px, #713f12 6px);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    }
+    .pin-header-dot:hover { transform: scale(1.3); }
+    .pin-header-dot.active-pot { background: radial-gradient(circle, #e0f2fe 0 2.4px, #38bdf8 2.8px, #0284c7 6px); box-shadow: 0 0 10px #38bdf8; }
+    .pin-header-dot.active-mq { background: radial-gradient(circle, #ffedd5 0 2.4px, #ff6b00 2.8px, #c2410c 6px); box-shadow: 0 0 10px #ff6b00; }
+    .pin-header-dot.active-led { background: radial-gradient(circle, #d1fae5 0 2.4px, #10b981 2.8px, #047857 6px); box-shadow: 0 0 10px #10b981; }
+    .pin-header-dot.active-vin { background: radial-gradient(circle, #fee2e2 0 2.4px, #ef4444 2.8px, #b91c1c 6px); box-shadow: 0 0 10px #ef4444; }
+    .pin-header-dot.active-3v3 { background: radial-gradient(circle, #d1fae5 0 2.4px, #22c55e 2.8px, #15803d 6px); box-shadow: 0 0 8px #22c55e; }
+    .pin-header-dot.active-uart { background: radial-gradient(circle, #ede9fe 0 2.4px, #a78bfa 2.8px, #6d28d9 6px); box-shadow: 0 0 8px #a78bfa; }
+    .pin-row:has(.active-pot) .pin-label { color: #38bdf8; }
+    .pin-row:has(.active-mq) .pin-label { color: #ff6b00; }
+    .pin-row:has(.active-led) .pin-label { color: #34d399; }
+    .pin-row:has(.active-vin) .pin-label { color: #f87171; }
+    .pin-row:has(.active-3v3) .pin-label { color: #4ade80; }
+    .pin-row:has(.active-uart) .pin-label { color: #a78bfa; }
+
+    .pcb-module { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .pcb-antenna {
+      width: 100%; height: 30px; padding: 3px 6px; box-sizing: border-box;
+      background: #0c0c0e; border: 1px solid #27272a; border-bottom: none; border-radius: 6px 6px 0 0;
+    }
+    .pcb-antenna path { fill: none; stroke: #b45309; stroke-width: 2.2; stroke-linejoin: round; opacity: 0.85; }
+    .pcb-shield {
+      width: 100%; height: auto; min-height: 150px; padding: 14px 8px; gap: 4px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+        linear-gradient(145deg, #d4d4d8 0%, #a1a1aa 35%, #71717a 70%, #a1a1aa 100%);
+      border: 1px solid #52525b; border-radius: 0 0 6px 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+    .pcb-shield-maker { font-size: 0.55rem; font-weight: 800; letter-spacing: 2px; color: #3f3f46; }
+    .pcb-shield-brand { font-size: 0.82rem; font-weight: 900; color: #18181b; letter-spacing: 0.4px; }
+    .pcb-shield-sub { font-size: 0.6rem; color: #3f3f46; margin-top: 0; font-weight: 700; }
+    .pcb-ssid {
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.66rem; font-weight: 700;
+      background: rgba(9, 9, 11, 0.85); color: #71717a; border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.3s ease;
+    }
+    .pcb-ssid svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
+    .pcb-ssid span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pcb-ssid.on { color: #34d399; border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 0 14px rgba(16, 185, 129, 0.45); }
+    .pcb-ssid.on svg { filter: drop-shadow(0 0 4px #10b981); animation: ssid-pulso 2.4s ease-in-out infinite; }
+    @keyframes ssid-pulso { 50% { opacity: 0.55; } }
+
+    .pcb-parts { display: flex; gap: 14px; justify-content: center; }
+    .pcb-chip {
+      background: linear-gradient(160deg, #27272a, #0a0a0c); border: 1px solid #3f3f46; border-radius: 3px;
+      display: flex; align-items: center; justify-content: center; position: relative;
+    }
+    .pcb-chip span { font-size: 0.45rem; font-weight: 700; color: #71717a; letter-spacing: 0.3px; }
+    .pcb-chip-reg { width: 46px; height: 26px; }
+    .pcb-chip-usb { width: 34px; height: 34px; }
+    .pcb-chip-reg::before { content: ""; position: absolute; top: -5px; left: 8px; right: 8px; height: 4px; background: #a1a1aa; border-radius: 1px; }
+    .pcb-chip-usb::before { content: ""; position: absolute; inset: -4px 4px; border-top: 2px dotted #a1a1aa; border-bottom: 2px dotted #a1a1aa; }
+    .pcb-bottom { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; margin-top: auto; padding-bottom: 26px; }
+    .pcb-btn, .pcb-pwr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .pcb-btn i {
+      width: 22px; height: 22px; border-radius: 4px; background: #d4d4d8; border: 1px solid #71717a;
+      box-shadow: inset 0 0 0 4px #a1a1aa, inset 0 0 0 6px #18181b;
+    }
+    .pcb-btn span, .pcb-pwr span:last-child { font-size: 0.5rem; font-weight: 800; color: #71717a; letter-spacing: 0.6px; }
+    .pcb-led { width: 9px; height: 5px; border-radius: 2px; background: #3f1d1d; border: 1px solid #52525b; transition: all 0.3s ease; }
+    .pcb-led.on { background: #ef4444; border-color: #fca5a5; box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); }
+    .pcb-usb {
+      position: absolute; top: auto; bottom: -1px; left: 50%; transform: translateX(-50%);
+      width: 54px; height: 16px; border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, #e4e4e7, #a1a1aa); border: 1px solid #71717a; border-bottom: none;
+    }
+    @media (max-width: 1024px) {
+      .esp32-real-board { flex-direction: column; }
+      .pin-traces-col { width: 100%; }
+    }
+
+    /* ---------- Gráficos de 5 minutos ---------- */
+    .spark { margin-top: 14px; }
+    .spark-svg { width: 100%; height: 64px; display: block; border-radius: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); }
+    .spark-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    .spark-svg.pot .spark-line { stroke: #38bdf8; filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.6)); }
+    .spark-svg.pot .spark-area { fill: rgba(56, 189, 248, 0.12); }
+    .spark-svg.humo .spark-line { stroke: #ff6b00; filter: drop-shadow(0 0 4px rgba(255, 107, 0, 0.6)); }
+    .spark-svg.humo .spark-area { fill: rgba(255, 107, 0, 0.12); }
+    .spark-umbral { stroke: #ef4444; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; opacity: 0.8; }
+    .spark-meta { display: flex; justify-content: space-between; margin-top: 6px; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+
+    /* ---------- Alarma MQ-2 ---------- */
+    .mq-alarm-label { display: none; margin-top: 10px; padding: 4px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: #fecaca; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.5); }
+    #mq-card.alarm { border-color: rgba(239, 68, 68, 0.75); animation: mq-alarma 1.2s ease-in-out infinite; }
+    #mq-card.alarm .mq-alarm-label { display: inline-block; }
+    #mq-card.alarm #smoke-val-num { color: #ef4444 !important; }
+    @keyframes mq-alarma { 50% { box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.6), 0 0 45px rgba(239, 68, 68, 0.45); } }
+    .mq-alarm-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.78rem; color: var(--text-muted); }
+    .mq-alarm-ctrl input {
+      width: 76px; margin-left: 6px; padding: 5px 8px; border-radius: 8px; font-family: var(--font-mono); font-size: 0.8rem;
+      background: rgba(0, 0, 0, 0.5); color: #fff; border: 1px solid rgba(255, 255, 255, 0.12); outline: none;
+    }
+    .mq-alarm-ctrl input:focus { border-color: var(--gowayki-orange); }
+    .mini-toggle { padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 0.75rem; font-weight: 700; background: var(--surface); color: var(--text-muted); border: 1px solid var(--card-border); }
+    .mini-toggle.on { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+
+    /* ---------- Avisos flotantes ---------- */
+    .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 400; display: flex; flex-direction: column; gap: 10px; max-width: min(380px, calc(100vw - 32px)); }
+    .toast {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: 0.84rem; font-weight: 600; color: #f4f4f5;
+      background: rgba(14, 14, 17, 0.92); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8); animation: toast-in 0.25s ease;
+    }
+    .toast.out { opacity: 0; transform: translateY(8px); transition: all 0.3s ease; }
+    .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.45); } .toast.ok .toast-icon { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .toast.bad { border-color: rgba(239, 68, 68, 0.5); } .toast.bad .toast-icon { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.5); } .toast.warn .toast-icon { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+
+    /* ---------- Señal Wi-Fi y estado "sin datos" ---------- */
+    .rssi-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; vertical-align: -1px; }
+    .rssi-bars i { width: 3px; border-radius: 1px; background: rgba(161, 161, 170, 0.35); }
+    .rssi-bars i:nth-child(1) { height: 25%; } .rssi-bars i:nth-child(2) { height: 50%; } .rssi-bars i:nth-child(3) { height: 75%; } .rssi-bars i:nth-child(4) { height: 100%; }
+    .rssi-bars[data-nivel="1"] i:nth-child(-n+1), .rssi-bars[data-nivel="2"] i:nth-child(-n+2),
+    .rssi-bars[data-nivel="3"] i:nth-child(-n+3), .rssi-bars[data-nivel="4"] i:nth-child(-n+4) { background: #10b981; box-shadow: 0 0 4px rgba(16, 185, 129, 0.7); }
+    .rssi-bars[data-nivel="1"] i:nth-child(1) { background: #ef4444; box-shadow: 0 0 4px rgba(239, 68, 68, 0.7); }
+    .rssi-bars[data-nivel="2"] i:nth-child(-n+2) { background: #f59e0b; box-shadow: 0 0 4px rgba(245, 158, 11, 0.7); }
+    .pcb-ssid:not(.on) .rssi-bars { display: none; }
+    .wifi-status-chip.stale { border-color: rgba(245, 158, 11, 0.5); color: #f59e0b; }
+    .wifi-status-chip.stale .wifi-icon { fill: #f59e0b; animation: ssid-pulso 1.2s ease-in-out infinite; }
+
+    /* ---------- Botón de tema ---------- */
+    .btn-theme { width: 38px; height: 38px; border-radius: 12px; cursor: pointer; font-size: 1rem; background: var(--surface-2); border: 1px solid var(--card-border); }
+    .btn-theme:hover { border-color: var(--gowayki-orange); }
+    .btn-theme .t-light, html.light .btn-theme .t-dark { display: none; }
+    html.light .btn-theme .t-light { display: inline; }
+
+    /* ---------- Celular: la barra superior se acomoda en dos filas ---------- */
+    @media (max-width: 860px) {
+      .navbar { height: auto; padding: 12px 16px; flex-wrap: wrap; gap: 12px; }
+      .nav-user-area { width: 100%; flex-wrap: wrap; gap: 10px; justify-content: flex-start; }
+      .nav-user-label { flex-basis: 100%; order: -1; font-size: 0.8rem; }
+      .btn-arduino, .btn-logout { padding: 7px 12px; font-size: 0.76rem; }
+      .btn-logout { margin-left: auto; }
+      .container { padding: 16px; gap: 18px; }
+      .grid-12 { gap: 16px; }
+      .card { padding: 18px; }
+      .esp32-real-board { padding: 14px; }
+      .metric-row { font-size: 0.82rem; gap: 10px; }
+      .metric-val { text-align: right; word-break: break-all; }
+      .input-row { flex-direction: column; }
+    }
+    .nav-user-label { font-size: 0.85rem; color: var(--text-muted); }
+    .pin-badge { white-space: nowrap; }
+
+    /* ---------- Modo claro (misma preferencia que el login) ---------- */
+    html.light {
+      --card-bg: rgba(255, 255, 255, 0.72);
+      --card-border: rgba(0, 0, 0, 0.08);
+      --surface: rgba(0, 0, 0, 0.03);
+      --surface-2: rgba(0, 0, 0, 0.05);
+      --text-main: #18181b;
+      --text-muted: #52525b;
+      --text-dim: #a1a1aa;
+      background: #f4f5f9;
+    }
+    html.light body { background: radial-gradient(1400px 900px at 50% -20%, #ffe8d6 0%, #f4f5f9 50%, #e2e8f0 100%) no-repeat, #f4f5f9; color: #18181b; }
+    html.light .navbar { background: rgba(255, 255, 255, 0.78); border-bottom-color: rgba(0, 0, 0, 0.06); }
+    html.light .card { box-shadow: 0 30px 60px -20px rgba(230, 81, 0, 0.12), 0 10px 25px -5px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 1); }
+    html.light .card-header { border-bottom-color: rgba(0, 0, 0, 0.07); }
+    html.light .card-header h2, html.light .led-chip-name, html.light .led-ctrl-head b, html.light .brand-title { color: #18181b; }
+    html.light .dial-val-large:not(#smoke-val-num) { color: #18181b; }
+    html.light .dial-track { stroke: #e4e4e7; }
+    html.light .dial-ticks { stroke: rgba(0, 0, 0, 0.18); }
+    html.light .dial-center-cap { background: #fff; }
+    html.light .mq-sensor-module { background: radial-gradient(circle, #ffffff 0%, #e4e4e7 100%); border-color: rgba(0, 0, 0, 0.1); }
+    html.light .mq-mesh-pattern { background: radial-gradient(circle, #a1a1aa 18%, transparent 19%) 0 0 / 8px 8px, radial-gradient(circle, #d4d4d8 18%, transparent 19%) 4px 4px / 8px 8px; border-color: #a1a1aa; }
+    html.light .wifi-status-chip { background: rgba(255, 255, 255, 0.7); }
+    html.light .led-chip.on, html.light .led-ctrl { background: rgba(255, 255, 255, 0.6); }
+    html.light .bulb-mini { background: linear-gradient(160deg, #ffffff, #f4f4f5); border-color: rgba(0, 0, 0, 0.1); }
+    html.light .bulb-mini.active { background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.25), #ffffff 70%); }
+    html.light .led-icon .led-lens { fill: #d4d4d8; stroke: #a1a1aa; }
+    html.light .led-icon .led-rim { fill: #e4e4e7; stroke: #a1a1aa; }
+    html.light .led-icon .led-leg { stroke: #71717a; }
+    html.light .bulb-mini.active .led-lens { fill: #34d399; stroke: #059669; }
+    html.light .bulb-mini.active .led-rim { fill: #10b981; stroke: #059669; }
+    html.light .leds-all button, html.light .btn-clear { color: #3f3f46; }
+    html.light .esp32-real-board { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.06); }
+    html.light .circuit-node { background: rgba(255, 255, 255, 0.7); }
+    html.light .circuit-node:hover { background: rgba(255, 107, 0, 0.06); }
+    html.light .metric-row { border-bottom-color: rgba(0, 0, 0, 0.07); }
+    html.light .metric-val { color: #ea580c; }
+    html.light .drawer-trigger-btn { background: rgba(255, 255, 255, 0.7); }
+    html.light .input-field, html.light .mq-alarm-ctrl input { background: rgba(255, 255, 255, 0.9); color: #18181b; border-color: rgba(0, 0, 0, 0.12); }
+    html.light .topic-pill-tag { background: rgba(2, 132, 199, 0.08); color: #0369a1; }
+    html.light .spark-svg { background: rgba(0, 0, 0, 0.025); border-color: rgba(0, 0, 0, 0.06); }
+    html.light .toast { background: rgba(255, 255, 255, 0.95); color: #18181b; border-color: rgba(0, 0, 0, 0.1); box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.18); }
+    html.light .mq-alarm-label { color: #b91c1c; }
+    html.light .twin-led { background: rgba(0, 0, 0, 0.05); color: #52525b; }
+    html.light .twin-led.on { color: #047857; background: rgba(16, 185, 129, 0.15); }
+    html.light .vin-badge:not(.on) { background: rgba(0, 0, 0, 0.05); color: #52525b; }
+    /* La placa del ESP32 y la consola se mantienen oscuras (como el hardware y una terminal real) */
+
+    /* ---------- Brillo (PWM) ---------- */
+    .led-chip-brillo { font-size: 0.68rem; color: var(--text-muted); margin-left: 2px; }
+    .led-chip:not(.on) .led-chip-brillo { opacity: 0.45; }
+    .brillo-row { display: flex; align-items: center; gap: 8px; }
+    .leds-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .led-ctrl { min-width: 0; }
+    .brillo-range { min-width: 0; width: 100%; }
+    .brillo-row svg { width: 15px; height: 15px; fill: #fbbf24; flex-shrink: 0; opacity: 0.85; }
+    .brillo-range {
+      --pct: 100%; flex: 1; height: 6px; border-radius: 999px; appearance: none; -webkit-appearance: none; outline: none; cursor: pointer;
+      background: linear-gradient(90deg, #ff6b00 0%, #fbbf24 var(--pct), rgba(255, 255, 255, 0.1) var(--pct));
+    }
+    .brillo-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #ff6b00; box-shadow: 0 0 10px rgba(255, 107, 0, 0.6); }
+    .brillo-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #ff6b00; box-shadow: 0 0 10px rgba(255, 107, 0, 0.6); }
+    .brillo-val { min-width: 38px; text-align: right; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: #fbbf24; }
+    .brillo-val.pendiente { color: var(--text-muted); }
+    .bulb-mini.active .led-lens { opacity: calc(0.35 + 0.65 * var(--brillo, 1)); }
+    .bulb-mini.active { box-shadow: 0 0 calc(22px * var(--brillo, 1)) rgba(16, 185, 129, calc(0.45 * var(--brillo, 1))), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+    html.light .brillo-range { background: linear-gradient(90deg, #ff6b00 0%, #fbbf24 var(--pct), rgba(0, 0, 0, 0.1) var(--pct)); }
+
+    /* ---------- Escenas ---------- */
+    .escenas { grid-column: span 2; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+    .escenas-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+    .escenas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .escenas-grid button {
+      padding: 9px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.78rem;
+      background: rgba(255, 107, 0, 0.06); color: #fdba74; border: 1px solid rgba(255, 107, 0, 0.25); transition: all 0.2s ease;
+    }
+    .escenas-grid button:hover { background: rgba(255, 107, 0, 0.14); border-color: #ff6b00; color: #fff; }
+    .escenas-grid button.activa { background: linear-gradient(135deg, #ff6b00, #ea580c); color: #fff; border-color: transparent; box-shadow: 0 4px 18px rgba(255, 107, 0, 0.35); }
+    html.light .escenas-grid button { color: #c2410c; }
+    html.light .escenas-grid button.activa { color: #fff; }
+
+    /* ---------- GND general y 3V3: encendidos con el ESP32 ONLINE ---------- */
+    .gnd-badge, .v33-badge { background: rgba(255, 255, 255, 0.05); color: #94a3b8; transition: all 0.3s ease; }
+    .gnd-badge.on { background: rgba(96, 165, 250, 0.15); color: #93c5fd; box-shadow: 0 0 10px rgba(96, 165, 250, 0.45); }
+    .v33-badge.on { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+    .pin-header-dot.active-gnd { background: radial-gradient(circle, #dbeafe 0 2.4px, #60a5fa 2.8px, #1d4ed8 6px); box-shadow: 0 0 8px #60a5fa; }
+    .pin-row:has(.active-gnd) .pin-label { color: #93c5fd; }
+    html.light .gnd-badge:not(.on), html.light .v33-badge:not(.on) { background: rgba(0, 0, 0, 0.05); color: #52525b; }
+    html.light .gnd-badge.on { color: #1d4ed8; }
+    html.light .v33-badge.on { color: #047857; }
+
+    /* ---------- Fila superior: la tarjeta de LEDs ocupa dos filas y la actividad llena el hueco ---------- */
+    @media (min-width: 1025px) { #leds-card { grid-row: span 2; } }
+    #actividad-card { min-height: 0; }
+    .act-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .act-stat { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--card-border); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .act-stat-k { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-muted); }
+    .act-stat-v { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .act-list { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .act-empty { color: var(--text-muted); font-size: 0.82rem; padding: 18px 4px; text-align: center; }
+    .act-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface); border: 1px solid transparent; font-size: 0.84rem; animation: act-in 0.3s ease; }
+    .act-item:first-child { border-color: var(--card-border); }
+    .act-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #71717a; }
+    .act-item.ok .act-dot, .act-item.led .act-dot { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .act-item.off .act-dot { background: #52525b; }
+    .act-item.bad .act-dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .act-item.brillo .act-dot { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+    .act-item.fiesta .act-dot { background: linear-gradient(135deg, #ff6b00, #a78bfa, #38bdf8); box-shadow: 0 0 8px #a78bfa; }
+    .act-item.info .act-dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .act-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .act-time { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+    @keyframes act-in { from { opacity: 0; transform: translateY(-4px); } }
+    @media (max-width: 760px) { .act-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* ---------- Escena fiesta ---------- */
+    .escenas-grid .fiesta-btn { grid-column: span 2; color: #fff; border-color: rgba(167, 139, 250, 0.45);
+      background: linear-gradient(90deg, rgba(255, 107, 0, 0.18), rgba(167, 139, 250, 0.18), rgba(56, 189, 248, 0.18)); }
+    .escenas-grid .fiesta-btn:hover { border-color: #a78bfa; }
+    .escenas-grid .fiesta-btn.activa { background: linear-gradient(90deg, #ff6b00, #a78bfa, #38bdf8, #ff6b00); background-size: 300% 100%; animation: fiesta-fondo 3s linear infinite; box-shadow: 0 4px 22px rgba(167, 139, 250, 0.45); }
+    @keyframes fiesta-fondo { to { background-position: 300% 0; } }
+    #leds-card.fiesta .led-dot { animation: fiesta-led 2.4s ease-in-out infinite; }
+    #leds-card.fiesta .led-chip:nth-child(2) .led-dot { animation-delay: -1.92s; }
+    #leds-card.fiesta .led-chip:nth-child(3) .led-dot { animation-delay: -1.44s; }
+    #leds-card.fiesta .led-chip:nth-child(4) .led-dot { animation-delay: -0.96s; }
+    #leds-card.fiesta .led-chip:nth-child(5) .led-dot { animation-delay: -0.48s; }
+    @keyframes fiesta-led { 0%, 100% { background: #27272a; box-shadow: none; } 50% { background: #a78bfa; box-shadow: 0 0 14px #a78bfa, 0 0 4px #fff inset; } }
+    html.light .escenas-grid .fiesta-btn:not(.activa) { color: #6d28d9; }
+
+    /* ---------- Perilla ---------- */
+    .perilla-aviso { display: none; margin: 10px auto 0; width: fit-content; padding: 4px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; color: #fde68a; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .perilla-aviso.on { display: block; animation: ssid-pulso 2s ease-in-out infinite; }
+    .escenas-grid .perilla-btn { grid-column: span 2; color: #fde68a; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.07); }
+    .escenas-grid .perilla-btn.activa { color: #18181b; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-color: transparent; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.4); }
+    .brillo-range.perilla { pointer-events: none; opacity: 0.85; background: linear-gradient(90deg, #f59e0b 0%, #fde68a var(--pct), rgba(255, 255, 255, 0.1) var(--pct)); }
+    html.light .escenas-grid .perilla-btn:not(.activa) { color: #b45309; }
+    html.light .perilla-aviso { color: #92400e; }
+
+    /* ---------- Alarma de gas en el ESP32 ---------- */
+    .gas-auto { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--card-border); }
+    .gas-auto-txt b { display: block; font-size: 0.82rem; }
+    .gas-auto-txt small { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+    .gas-auto.alarma { border-color: rgba(239, 68, 68, 0.7); background: rgba(239, 68, 68, 0.1); }
+    .gas-auto.alarma small { color: #fca5a5; font-weight: 700; }
+    .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; border-radius: 999px; cursor: pointer; border: 1px solid var(--card-border); background: rgba(255, 255, 255, 0.08); transition: all 0.2s ease; }
+    .switch span { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #a1a1aa; transition: all 0.2s ease; }
+    .switch.on { background: linear-gradient(135deg, #ef4444, #ff6b00); border-color: transparent; box-shadow: 0 0 12px rgba(239, 68, 68, 0.45); }
+    .switch.on span { left: 22px; background: #fff; }
+    html.light .switch:not(.on) { background: rgba(0, 0, 0, 0.1); }
+    html.light .gas-auto.alarma small { color: #b91c1c; }
+
+    /* ---------- Control por voz ---------- */
+    .btn-voz.escuchando { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); animation: voz-pulso 1.1s ease-in-out infinite; }
+    @keyframes voz-pulso { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); } }
   </style>
 </head>
 <body>
@@ -372,9 +794,13 @@
         <span id="esp-status-text"><%= data.espStatus %></span>
       </div>
 
-      <div style="font-size: 0.85rem; color: var(--text-muted);">
+      <div class="nav-user-label">
         Usuario: <strong style="color: var(--gowayki-orange); font-family: monospace;"><%= user %></strong>
       </div>
+      <button type="button" id="btn-voz" class="btn-theme btn-voz" title="Control por voz: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»" aria-label="Control por voz" hidden>🎙️</button>
+      <button type="button" id="btn-theme" class="btn-theme" title="Cambiar entre modo oscuro y claro" aria-label="Cambiar tema">
+        <span class="t-dark">🌙</span><span class="t-light">☀️</span>
+      </button>
       <button type="button" id="btn-arduino" class="btn-arduino" title="Editar, compilar y cargar el firmware del ESP32">
         <span>∞</span> ARDUINO-IDE
       </button>
@@ -421,11 +847,18 @@
           <div id="pot-val-num" class="dial-val-large"><%= data.potenciometro %>%</div>
           <div id="pot-val-volt" class="dial-sub-volt">0.00 V</div>
         </div>
+        <div class="perilla-aviso" id="pot-perilla">🎛️ Controlando el brillo de los LEDs</div>
+        <div class="spark">
+          <svg id="spark-pot" class="spark-svg pot" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="Potenciómetro en los últimos 5 minutos">
+            <path class="spark-area"></path><path class="spark-line"></path>
+          </svg>
+          <div class="spark-meta"><span>Últimos 5 min</span><span id="spark-pot-range">—</span></div>
+        </div>
         <p style="text-align: center; font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 10px;">Tópico: casa/potenciometro</p>
       </div>
 
       <!-- Sensor de Humo MQ-2 Realista (GPIO 35) -->
-      <div class="card col-4">
+      <div class="card col-4" id="mq-card">
         <div class="card-header">
           <h2>Sensor de Humo (MQ-2)</h2>
           <span class="pin-badge">ADC GPIO 35</span>
@@ -441,6 +874,24 @@
           </div>
           <div id="smoke-val-num" class="dial-val-large" style="color: var(--gowayki-orange);"><%= data.humo %></div>
           <div style="font-size: 0.85rem; color: var(--text-muted); font-family: monospace; margin-top: 6px;">Nivel RAW ADC (0-4095)</div>
+          <div id="mq-alarm-label" class="mq-alarm-label">⚠ NIVEL DE GAS ALTO</div>
+        </div>
+        <div class="spark">
+          <svg id="spark-humo" class="spark-svg humo" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="Humo en los últimos 5 minutos">
+            <path class="spark-area"></path><path class="spark-line"></path><line id="spark-humo-umbral" class="spark-umbral" x1="0" x2="300"></line>
+          </svg>
+          <div class="spark-meta"><span>Últimos 5 min</span><span id="spark-humo-range">—</span></div>
+        </div>
+        <div class="mq-alarm-ctrl">
+          <label>Alarma sobre <input id="mq-umbral" type="number" min="50" max="4095" step="50" value="300" inputmode="numeric"></label>
+          <button type="button" id="mq-sound" class="mini-toggle" title="Activar o silenciar el sonido de la alarma">🔕 Sonido</button>
+        </div>
+        <div class="gas-auto" id="gas-auto">
+          <div class="gas-auto-txt">
+            <b>🤖 Alarma en el ESP32</b>
+            <small id="gas-auto-estado">LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet</small>
+          </div>
+          <button type="button" id="gas-auto-btn" class="switch" role="switch" aria-checked="false" aria-label="Activar la alarma automática en el ESP32"><span></span></button>
         </div>
         <p style="text-align: center; font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-top: 10px;">Tópico: casa/humo</p>
       </div>
@@ -457,6 +908,7 @@
               <span class="led-dot"></span>
               <span class="led-chip-name">LED <%= l.n %></span>
               <span class="led-chip-pin">D<%= l.gpio %></span>
+              <% if (l.pwm) { %><span class="led-chip-brillo" id="led-chip-brillo-<%= l.n %>"><%= st.brillo %>%</span><% } %>
               <span class="led-chip-state" id="led-chip-state-<%= l.n %>"><%= st.state %></span>
             </div>
           <% }); %>
@@ -470,11 +922,23 @@
             <div class="led-ctrl">
               <div class="led-ctrl-head">
                 <div id="bulb-box-<%= l.n %>" class="bulb-mini <%= st.state === 'ON' ? 'active' : '' %>">
-                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7z"/></svg>
+                  <svg class="led-icon" viewBox="0 0 32 40" aria-hidden="true">
+                    <path class="led-lens" d="M8 18 V11 a8 8 0 0 1 16 0 V18 Z" />
+                    <path class="led-shine" d="M11.5 8.5 a5 5 0 0 1 3.5 -2.6" />
+                    <rect class="led-rim" x="6" y="18" width="20" height="4" rx="1.2" />
+                    <path class="led-leg" d="M12 22 V36 M20 22 V31 l2 2 V38" />
+                  </svg>
                 </div>
                 <div><b>LED <%= l.n %></b><small>GPIO <%= l.gpio %> · <%= l.topic %></small></div>
               </div>
               <div class="led-ctrl-confirm" id="led-confirm-<%= l.n %>">&nbsp;</div>
+              <% if (l.pwm) { %>
+                <div class="brillo-row" title="Brillo (PWM) del LED <%= l.n %>">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 100 10 5 5 0 000-10zm0-5l1.5 3h-3L12 2zm0 20l-1.5-3h3L12 22zM2 12l3-1.5v3L2 12zm20 0l-3 1.5v-3l3 1.5zM4.9 4.9l3.2 1-2.1 2.1-1.1-3.1zm14.2 14.2l-3.2-1 2.1-2.1 1.1 3.1zM4.9 19.1l1-3.2 2.1 2.1-3.1 1.1zM19.1 4.9l-1 3.2-2.1-2.1 3.1-1.1z"/></svg>
+                  <input type="range" class="brillo-range" id="brillo-<%= l.n %>" data-led="<%= l.n %>" min="0" max="100" step="5" value="<%= st.brillo %>" aria-label="Brillo LED <%= l.n %>">
+                  <span class="brillo-val" id="brillo-val-<%= l.n %>"><%= st.brillo %>%</span>
+                </div>
+              <% } %>
               <button type="button" id="btn-led-<%= l.n %>" class="btn-gowayki btn-mini <%= st.state === 'ON' ? 'btn-gowayki-off' : 'btn-gowayki-on' %>" onclick="toggleLED(<%= l.n %>)">
                 <%= st.state === 'ON' ? 'APAGAR' : 'ENCENDER' %>
               </button>
@@ -484,7 +948,33 @@
             <button type="button" onclick="setAllLeds('ON')">Encender todos</button>
             <button type="button" onclick="setAllLeds('OFF')">Apagar todos</button>
           </div>
+          <div class="escenas">
+            <div class="escenas-title">Escenas</div>
+            <div class="escenas-grid">
+              <button type="button" data-escena="pares">Solo pares</button>
+              <button type="button" data-escena="impares">Solo impares</button>
+              <button type="button" data-escena="ambiente">Ambiente 30 %</button>
+              <button type="button" data-escena="secuencia" id="escena-secuencia">Secuencia</button>
+              <button type="button" id="perilla-btn" class="perilla-btn" title="El potenciómetro físico fija el brillo de los 5 LEDs en tiempo real">🎛️ <span id="perilla-txt">Perilla: el potenciómetro controla el brillo</span></button>
+              <button type="button" id="escena-fiesta" class="fiesta-btn <%= data.escena === 'fiesta' ? 'activa' : '' %>" title="El ESP32 hace una ola suave de brillo entre los 5 LEDs">🎉 <span id="escena-fiesta-txt"><%= data.escena === 'fiesta' ? 'Detener fiesta' : 'Fiesta' %></span></button>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Actividad en vivo: ocupa el espacio bajo el potenciómetro y el humo -->
+      <div class="card col-8" id="actividad-card">
+        <div class="card-header">
+          <h2>Actividad en vivo</h2>
+          <span class="pin-badge">TIEMPO REAL</span>
+        </div>
+        <div class="act-stats">
+          <div class="act-stat"><span class="act-stat-k">Mensajes recibidos</span><span class="act-stat-v" id="st-msgs">0</span></div>
+          <div class="act-stat"><span class="act-stat-k">LEDs encendidos</span><span class="act-stat-v" id="st-on">0 / <%= leds.length %></span></div>
+          <div class="act-stat"><span class="act-stat-k">Pico de humo · 5 min</span><span class="act-stat-v" id="st-humo">—</span></div>
+          <div class="act-stat"><span class="act-stat-k">ESP32 en línea</span><span class="act-stat-v" id="st-online">—</span></div>
+        </div>
+        <ul class="act-list" id="act-list"><li class="act-empty">Esperando eventos del ESP32…</li></ul>
       </div>
     </div>
 
@@ -495,7 +985,7 @@
       <div class="card col-8">
         <div class="card-header">
           <h2>Digital Twin — Esquemático ESP32 DevKit V1</h2>
-          <span class="pin-badge">MQTTS Puerto <%= broker.port %></span>
+          <span class="pin-badge"><%= broker.tls ? 'MQTTS' : 'MQTT' %> Puerto <%= broker.port %></span>
         </div>
 
         <div class="esp32-real-board">
@@ -511,37 +1001,68 @@
             </div>
             <div class="circuit-node" onclick="highlightPin('VIN')">
               <span class="node-pin-title">5.0V Alimentación:</span>
-              <span class="node-pin-badge" style="background: rgba(255,255,255,0.05); color: #94a3b8;">VIN</span>
+              <span id="vin-badge" class="node-pin-badge vin-badge <%= data.espStatus === 'ONLINE' ? 'on' : '' %>" title="Alimentación 5 V: encendido cuando el ESP32 está ONLINE">VIN</span>
             </div>
           </div>
 
-          <!-- Render PCB ESP32 con Pines Sensibles al Tacto -->
+          <!-- Render PCB ESP32 DevKit V1 (30 pines, distribución real) -->
+          <%
+            const online = data.espStatus === 'ONLINE';
+            const pinesIzq = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
+            const pinesDer = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
+            function pin(nombre) {
+              const led = leds.find((l) => 'D' + l.gpio === nombre);
+              if (led) return { id: 'hdr-led-' + led.n, cls: data.leds[led.n].state === 'ON' ? 'active-led' : '', title: 'Pin ' + nombre + ' - LED ' + led.n };
+              if (nombre === 'D34') return { cls: 'active-pot', title: 'Pin D34 - Potenciómetro' };
+              if (nombre === 'D35') return { cls: 'active-mq', title: 'Pin D35 - Sensor MQ-2' };
+              if (nombre === 'VIN') return { id: 'hdr-vin', cls: online ? 'active-vin' : '', title: 'Pin VIN - Alimentación 5 V' };
+              if (nombre === '3V3') return { id: 'hdr-3v3', cls: online ? 'active-3v3' : '', title: 'Pin 3V3 - Línea de referencia' };
+              if (nombre === 'GND') return { cls: 'pin-gnd' + (online ? ' active-gnd' : ''), title: 'Pin GND - unido al riel negativo (−) de la protoboard' };
+              if (nombre === 'TX2' || nombre === 'RX2') return { cls: 'active-uart', title: 'Pin ' + nombre + ' - UART2 (segunda placa)' };
+              return { cls: '', title: 'Pin ' + nombre };
+            }
+          %>
           <div class="esp32-pcb-container">
-            <div class="pcb-usb"></div>
-            <div class="pcb-wifi-antenna"></div>
-
-            <div class="pcb-shield">
-              <span class="pcb-shield-brand">ESP32-WROOM</span>
-              <span class="pcb-shield-sub">2.4 GHz MQTTS</span>
-            </div>
-
             <div class="pin-headers-left">
-              <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
-              <div class="pin-header-dot active-pot" title="Pin D34 - Potenciómetro"></div>
-              <div class="pin-header-dot active-mq" title="Pin D35 - Sensor MQ-2"></div>
-              <div class="pin-header-dot"></div><div class="pin-header-dot"></div>
+              <% pinesIzq.forEach((nombre) => { const p = pin(nombre); %>
+                <div class="pin-row"><span class="pin-header-dot <%= p.cls %>"<% if (p.id) { %> id="<%= p.id %>"<% } %> title="<%= p.title %>"></span><span class="pin-label"><%= nombre %></span></div>
+              <% }); %>
             </div>
             <div class="pin-headers-right">
-              <% leds.forEach((l) => { %>
-                <div class="pin-header-dot <%= data.leds[l.n].state === 'ON' ? 'active-led' : '' %>" id="hdr-led-<%= l.n %>" title="Pin D<%= l.gpio %> - LED <%= l.n %>"></div>
+              <% pinesDer.forEach((nombre) => { const p = pin(nombre); %>
+                <div class="pin-row"><span class="pin-label"><%= nombre %></span><span class="pin-header-dot <%= p.cls %>"<% if (p.id) { %> id="<%= p.id %>"<% } %> title="<%= p.title %>"></span></div>
               <% }); %>
-              <div class="pin-header-dot"></div>
             </div>
 
-            <div style="width: 100%; display: flex; justify-content: space-between; font-size: 0.65rem; font-family: monospace; color: var(--text-muted);">
-              <span>3V3 / VIN</span>
-              <span>GND</span>
+            <div class="pcb-module">
+              <svg class="pcb-antenna" viewBox="0 0 120 26" aria-hidden="true">
+                <path d="M6 22 V6 H18 V20 H30 V6 H42 V20 H54 V6 H66 V20 H78 V6 H90 V20 H102 V6 H114" />
+              </svg>
+              <div class="pcb-shield">
+                <span class="pcb-shield-maker">ESPRESSIF</span>
+                <span class="pcb-shield-brand">ESP32-WROOM-32</span>
+                <span class="pcb-shield-sub">2.4 GHz · MQTTS</span>
+                <div id="pcb-ssid" class="pcb-ssid <%= online ? 'on' : '' %>" title="Red Wi-Fi del ESP32">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM12 13c2.2 0 4.2.9 5.6 2.4l-1.5 1.4A5.7 5.7 0 0012 15a5.7 5.7 0 00-4.1 1.8l-1.5-1.4A7.7 7.7 0 0112 13zm0-5c3.6 0 6.8 1.4 9.2 3.8l-1.5 1.4A11 11 0 0012 10a11 11 0 00-7.7 3.2l-1.5-1.4A13 13 0 0112 8zm0-5c5 0 9.4 2 12.7 5.2l-1.4 1.4A16 16 0 0012 5a16 16 0 00-11.3 4.6L-.7 8.2A18 18 0 0112 3z"/></svg>
+                  <span id="pcb-rssi" class="rssi-bars"><i></i><i></i><i></i><i></i></span>
+                  <span id="pcb-ssid-text"><%= online ? (data.wifi && data.wifi !== '—' ? data.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi' %></span>
+                </div>
+              </div>
             </div>
+
+            <div class="pcb-parts">
+              <div class="pcb-chip pcb-chip-reg" title="Regulador AMS1117 3.3 V"><span>AMS1117</span></div>
+              <div class="pcb-chip pcb-chip-usb" title="Conversor USB-UART CP2102"><span>CP2102</span></div>
+            </div>
+            <div class="pcb-bottom">
+              <div class="pcb-btn" title="Botón EN (reset)"><i></i><span>EN</span></div>
+              <div class="pcb-pwr">
+                <span id="pcb-pwr-led" class="pcb-led <%= online ? 'on' : '' %>" title="LED de encendido"></span>
+                <span>PWR</span>
+              </div>
+              <div class="pcb-btn" title="Botón BOOT"><i></i><span>BOOT</span></div>
+            </div>
+            <div class="pcb-usb" title="Micro-USB"></div>
           </div>
 
           <!-- Trazas Pistas Derecha -->
@@ -556,11 +1077,11 @@
             </div>
             <div class="circuit-node" onclick="highlightPin('3V3')">
               <span class="node-pin-title">Línea Referencia:</span>
-              <span class="node-pin-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-green);">3V3</span>
+              <span id="v33-badge" class="node-pin-badge v33-badge <%= data.espStatus === 'ONLINE' ? 'on' : '' %>">3V3</span>
             </div>
-            <div class="circuit-node" onclick="highlightPin('GND')">
-              <span class="node-pin-title">Masa Común:</span>
-              <span class="node-pin-badge" style="background: rgba(255,255,255,0.05); color: #94a3b8;">GND</span>
+            <div class="circuit-node" onclick="highlightPin('GND')" title="GND del ESP32 unido al riel negativo (−) de la protoboard">
+              <span class="node-pin-title">GND general · riel − protoboard:</span>
+              <span id="gnd-badge" class="node-pin-badge gnd-badge <%= data.espStatus === 'ONLINE' ? 'on' : '' %>">GND</span>
             </div>
           </div>
         </div>
@@ -599,6 +1120,14 @@
           <div class="metric-row">
             <span class="metric-key">Firmware ESP32:</span>
             <span id="version-val" class="metric-val"><%= data.version %></span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Red Wi-Fi del ESP32:</span>
+            <span class="metric-val"><span id="rssi-bars" class="rssi-bars"><i></i><i></i><i></i><i></i></span> <span id="rssi-val">—</span></span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">IP del ESP32:</span>
+            <span id="ip-val" class="metric-val"><%= data.ip || '—' %></span>
           </div>
           <div class="metric-row">
             <span class="metric-key">Alumno Registrado:</span>
@@ -678,6 +1207,8 @@
    </section>
   </main>
 
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const LEDS = <%- JSON.stringify(leds).replace(/</g, '\\u003c') %>;
@@ -713,7 +1244,10 @@
       });
       if (res.status === 401) { location.href = '/login'; return {}; }
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) appendConsole('err', `✖ ${json.error || 'Error ' + res.status}`);
+      if (!res.ok) {
+        appendConsole('err', `✖ ${json.error || 'Error ' + res.status}`);
+        toast('bad', json.error || 'Error ' + res.status);
+      }
       return json;
     }
 
@@ -766,14 +1300,14 @@
     async function toggleLED(n) {
       const newState = ledState[n] === 'ON' ? 'OFF' : 'ON';
       const json = await api('/api/control', { state: newState, led: n });
-      if (json.success) applyLEDUI(n, json.state, false);
+      if (json.success) { applyLEDUI(n, json.state, false); esperarConfirmacion(n, json.state); }
     }
 
     async function setAllLeds(state) {
       for (const l of LEDS) {
         if (ledState[l.n] === state) continue;
         const json = await api('/api/control', { state, led: l.n });
-        if (json.success) applyLEDUI(l.n, state, false);
+        if (json.success) { applyLEDUI(l.n, state, false); esperarConfirmacion(l.n, state); }
       }
     }
 
@@ -804,14 +1338,466 @@
     function applyState(d) {
       updateDialGauge(d.potenciometro);
       $('smoke-val-num').innerText = d.humo;
-      $('mq-sensor-module').classList.toggle('active', d.humo > 300);
       $('alumno-val').innerText = d.alumno;
+      if (d.lastSeen !== ultimoLastSeen) { ultimoLastSeen = d.lastSeen; ultimoDatoAt = Date.now(); }
       $('last-seen-val').innerText = d.lastSeen;
-      $('esp-status-text').innerText = d.espStatus;
-      $('wifi-chip').className = 'wifi-status-chip ' + (d.espStatus === 'ONLINE' ? 'online' : 'offline');
+      espOnline = d.espStatus === 'ONLINE';
+      espStatusTxt = d.espStatus;
+      actualizarChipEsp();
       $('version-val').innerText = d.version;
-      for (const l of LEDS) applyLEDUI(l.n, d.leds[l.n].state, d.leds[l.n].confirmado);
+      $('ip-val').innerText = d.ip || '—';
+      pintarRssi(espOnline ? d.rssi : null);
+      registrarMuestra(d);
+      revisarAlarma(d.humo);
+      $('vin-badge').classList.toggle('on', d.espStatus === 'ONLINE');
+      const online = d.espStatus === 'ONLINE';
+      $('hdr-vin').classList.toggle('active-vin', online);
+      $('hdr-3v3').classList.toggle('active-3v3', online);
+      $('gnd-badge').classList.toggle('on', online);
+      $('v33-badge').classList.toggle('on', online);
+      document.querySelectorAll('.pin-gnd').forEach((p) => p.classList.toggle('active-gnd', online));
+      $('pcb-pwr-led').classList.toggle('on', online);
+      $('pcb-ssid').classList.toggle('on', online);
+      $('pcb-ssid-text').textContent = online ? (d.wifi && d.wifi !== '—' ? d.wifi : 'Wi-Fi conectado') : 'Sin Wi-Fi';
+      for (const l of LEDS) {
+        applyLEDUI(l.n, d.leds[l.n].state, d.leds[l.n].confirmado);
+        if (l.pwm && d.leds[l.n].brillo != null) applyBrilloUI(l.n, d.leds[l.n].brillo, d.leds[l.n].brilloConfirmado);
+        const p = pendientes[l.n];
+        if (p && d.leds[l.n].confirmado && d.leds[l.n].state === p.state) {
+          clearTimeout(p.timer);
+          delete pendientes[l.n];
+          toast('ok', `LED ${l.n} ${p.state === 'ON' ? 'encendido' : 'apagado'} · confirmado por el ESP32`);
+        }
+      }
+      pintarPerilla(d.perilla === 'on', d.potenciometro);
+      pintarGasAuto(d.gasAuto, d.gasAlarma);
+      registrarActividad(d);
     }
+
+    // ---------- Avisos flotantes ----------
+    function toast(kind, text) {
+      const box = $('toasts');
+      const t = document.createElement('div');
+      t.className = 'toast ' + kind;
+      const icon = document.createElement('span');
+      icon.className = 'toast-icon';
+      icon.textContent = kind === 'ok' ? '✔' : kind === 'bad' ? '✖' : '⚠';
+      const msg = document.createElement('span');
+      msg.textContent = text;
+      t.append(icon, msg);
+      box.appendChild(t);
+      while (box.childElementCount > 4) box.firstElementChild.remove();
+      setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, kind === 'bad' ? 6000 : 3500);
+    }
+
+    // ---------- Confirmación de LEDs ----------
+    const pendientes = {};
+    function esperarConfirmacion(n, state) {
+      if (pendientes[n]) clearTimeout(pendientes[n].timer);
+      const timer = setTimeout(() => {
+        if (!pendientes[n]) return;
+        delete pendientes[n];
+        toast('warn', `LED ${n}: el ESP32 no confirmó la orden ${state}. ¿Está conectado?`);
+      }, 6000);
+      pendientes[n] = { state, timer };
+    }
+
+    // ---------- Estado del ESP32 y "sin datos" ----------
+    const STALE_MS = 15000;
+    let espOnline = false;
+    let espStatusTxt = '—';
+    let ultimoLastSeen = null;
+    let ultimoDatoAt = Date.now();
+    let estabaSinDatos = false;
+    function actualizarChipEsp() {
+      const sinDatos = espOnline && Date.now() - ultimoDatoAt > STALE_MS;
+      $('wifi-chip').className = 'wifi-status-chip ' + (sinDatos ? 'stale' : espOnline ? 'online' : 'offline');
+      $('esp-status-text').innerText = sinDatos ? 'SIN DATOS' : espStatusTxt;
+      if (sinDatos && !estabaSinDatos) toast('warn', 'El ESP32 figura ONLINE pero no envía datos hace más de 15 s.');
+      estabaSinDatos = sinDatos;
+    }
+    setInterval(actualizarChipEsp, 2000);
+
+    // ---------- Señal Wi-Fi (RSSI) ----------
+    function nivelRssi(r) {
+      if (r == null) return 0;
+      return r > -55 ? 4 : r > -67 ? 3 : r > -75 ? 2 : r > -85 ? 1 : 0;
+    }
+    function pintarRssi(r) {
+      const nivel = nivelRssi(r);
+      for (const id of ['rssi-bars', 'pcb-rssi']) {
+        const el = $(id);
+        el.dataset.nivel = nivel;
+        el.title = r == null ? 'Sin dato de señal' : `${r} dBm`;
+      }
+      const etiquetas = ['Muy débil', 'Débil', 'Regular', 'Buena', 'Excelente'];
+      $('rssi-val').innerText = r == null ? '—' : `${r} dBm · ${etiquetas[nivel]}`;
+    }
+
+    // ---------- Gráficos de los últimos 5 minutos ----------
+    const VENTANA_MS = 5 * 60 * 1000;
+    const series = { pot: [], humo: [] };
+    let ultimoPot = null, ultimoHumo = null, dibujoPendiente = false;
+    function registrarMuestra(d) {
+      const t = Date.now();
+      if (d.potenciometro !== ultimoPot || !series.pot.length || t - series.pot[series.pot.length - 1].t > 2000) {
+        series.pot.push({ t, v: Number(d.potenciometro) || 0 });
+        ultimoPot = d.potenciometro;
+      }
+      if (d.humo !== ultimoHumo || !series.humo.length || t - series.humo[series.humo.length - 1].t > 2000) {
+        series.humo.push({ t, v: Number(d.humo) || 0 });
+        ultimoHumo = d.humo;
+      }
+      for (const k of ['pot', 'humo']) while (series[k].length && series[k][0].t < t - VENTANA_MS) series[k].shift();
+      if (!dibujoPendiente) { dibujoPendiente = true; setTimeout(() => { dibujoPendiente = false; dibujarGraficos(); }, 400); }
+    }
+    function dibujarSerie(svgId, datos, max, unidad) {
+      const svg = $(svgId);
+      const W = 300, H = 64, pad = 4;
+      const ahora = Date.now();
+      const x = (t) => W - ((ahora - t) / VENTANA_MS) * W;
+      const y = (v) => H - pad - (Math.max(0, Math.min(max, v)) / max) * (H - pad * 2);
+      if (!datos.length) { svg.querySelector('.spark-line').setAttribute('d', ''); svg.querySelector('.spark-area').setAttribute('d', ''); return; }
+      let d = '';
+      datos.forEach((p, i) => { d += (i ? ' L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p.v).toFixed(1); });
+      d += ' L' + W + ' ' + y(datos[datos.length - 1].v).toFixed(1);
+      svg.querySelector('.spark-line').setAttribute('d', d);
+      svg.querySelector('.spark-area').setAttribute('d', d + ` L${W} ${H} L${x(datos[0].t).toFixed(1)} ${H} Z`);
+      const vals = datos.map((p) => p.v);
+      return `mín ${Math.min(...vals)}${unidad} · máx ${Math.max(...vals)}${unidad}`;
+    }
+    function dibujarGraficos() {
+      $('spark-pot-range').innerText = dibujarSerie('spark-pot', series.pot, 100, '%') || '—';
+      $('spark-humo-range').innerText = dibujarSerie('spark-humo', series.humo, 4095, '') || '—';
+      const yU = 64 - 4 - (Math.min(4095, umbralMq) / 4095) * 56;
+      $('spark-humo-umbral').setAttribute('y1', yU.toFixed(1));
+      $('spark-humo-umbral').setAttribute('y2', yU.toFixed(1));
+    }
+    setInterval(dibujarGraficos, 5000);
+
+    // ---------- Alarma de gas (MQ-2) ----------
+    function leerPref(clave, def) { try { const v = localStorage.getItem(clave); return v == null ? def : v; } catch (e) { return def; } }
+    function guardarPref(clave, v) { try { localStorage.setItem(clave, v); } catch (e) { /* sin almacenamiento */ } }
+    let umbralMq = Math.max(50, Math.min(4095, Number(leerPref('mqUmbral', 300)) || 300));
+    let sonidoMq = leerPref('mqSonido', '0') === '1';
+    let enAlarma = false;
+    let ultimoHumoVal = 0;
+    let audioCtx = null;
+    $('mq-umbral').value = umbralMq;
+    function pintarBotonSonido() {
+      $('mq-sound').textContent = sonidoMq ? '🔔 Sonido' : '🔕 Sonido';
+      $('mq-sound').classList.toggle('on', sonidoMq);
+    }
+    pintarBotonSonido();
+    $('mq-sound').addEventListener('click', () => {
+      sonidoMq = !sonidoMq;
+      guardarPref('mqSonido', sonidoMq ? '1' : '0');
+      pintarBotonSonido();
+      if (sonidoMq) pitar();
+    });
+    $('mq-umbral').addEventListener('change', () => {
+      const v = Math.round(Number($('mq-umbral').value));
+      umbralMq = Number.isFinite(v) ? Math.max(50, Math.min(4095, v)) : 300;
+      $('mq-umbral').value = umbralMq;
+      guardarPref('mqUmbral', umbralMq);
+      revisarAlarma(ultimoHumoVal);
+      dibujarGraficos();
+    });
+    function pitar() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.25].forEach((t0) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'square'; o.frequency.value = 880;
+          g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t0);
+          g.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + t0 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t0 + 0.18);
+          o.connect(g).connect(audioCtx.destination);
+          o.start(audioCtx.currentTime + t0); o.stop(audioCtx.currentTime + t0 + 0.2);
+        });
+      } catch (e) { /* el navegador bloqueó el audio */ }
+    }
+    function revisarAlarma(humo) {
+      ultimoHumoVal = Number(humo) || 0;
+      const alarma = ultimoHumoVal > umbralMq;
+      $('mq-sensor-module').classList.toggle('active', alarma);
+      $('mq-card').classList.toggle('alarm', alarma);
+      if (alarma && !enAlarma) {
+        toast('bad', `Gas alto: el MQ-2 marca ${ultimoHumoVal} (alarma sobre ${umbralMq})`);
+        if (sonidoMq) pitar();
+      }
+      enAlarma = alarma;
+    }
+
+    // ---------- Brillo (PWM) ----------
+    const arrastrando = {};
+    const temporizadorBrillo = {};
+    function applyBrilloUI(n, brillo, confirmado) {
+      const r = $(`brillo-${n}`);
+      if (!r) return;
+      if (!arrastrando[n]) r.value = brillo;
+      $(`brillo-val-${n}`).innerText = (arrastrando[n] ? r.value : brillo) + '%';
+      $(`brillo-val-${n}`).classList.toggle('pendiente', !confirmado);
+      $(`led-chip-brillo-${n}`).innerText = brillo + '%';
+      $(`bulb-box-${n}`).style.setProperty('--brillo', Math.max(0.15, brillo / 100));
+      r.style.setProperty('--pct', r.value + '%');
+    }
+    function enviarBrillo(n, valor) {
+      clearTimeout(temporizadorBrillo[n]);
+      return api('/api/brillo', { led: n, brillo: Number(valor) });
+    }
+    document.querySelectorAll('.brillo-range').forEach((r) => {
+      const n = Number(r.dataset.led);
+      r.addEventListener('input', () => {
+        if (perillaOn) return;
+        arrastrando[n] = true;
+        $(`brillo-val-${n}`).innerText = r.value + '%';
+        r.style.setProperty('--pct', r.value + '%');
+        clearTimeout(temporizadorBrillo[n]);
+        temporizadorBrillo[n] = setTimeout(() => enviarBrillo(n, r.value), 250);
+      });
+      r.addEventListener('change', async () => {
+        await enviarBrillo(n, r.value);
+        arrastrando[n] = false;
+      });
+    });
+
+    // ---------- Escenas ----------
+    const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    let escenaActiva = null;
+    async function fijarLed(n, state) {
+      if (ledState[n] === state) return;
+      const json = await api('/api/control', { state, led: n });
+      if (json.success) applyLEDUI(n, state, false);
+    }
+    async function correrEscena(nombre) {
+      if (escenaActiva) { escenaActiva.parar = true; return; }
+      const ctx = { parar: false };
+      escenaActiva = ctx;
+      const btns = document.querySelectorAll('[data-escena]');
+      btns.forEach((b) => b.classList.toggle('activa', b.dataset.escena === nombre));
+      if (nombre === 'secuencia') $('escena-secuencia').textContent = 'Detener';
+      try {
+        if (nombre === 'pares' || nombre === 'impares') {
+          for (const l of LEDS) await fijarLed(l.n, (l.n % 2 === 0) === (nombre === 'pares') ? 'ON' : 'OFF');
+          toast('ok', nombre === 'pares' ? 'Escena: solo LEDs pares' : 'Escena: solo LEDs impares');
+        } else if (nombre === 'ambiente') {
+          for (const l of LEDS) {
+            if (l.pwm) { await enviarBrillo(l.n, 30); await fijarLed(l.n, 'ON'); } else await fijarLed(l.n, 'OFF');
+          }
+          toast('ok', 'Escena: ambiente al 30 % (LEDs con brillo regulable)');
+        } else if (nombre === 'secuencia') {
+          for (const l of LEDS) { if (ctx.parar) break; await fijarLed(l.n, 'OFF'); }
+          for (let vuelta = 0; vuelta < 2 && !ctx.parar; vuelta++) {
+            for (const l of LEDS) { if (ctx.parar) break; await fijarLed(l.n, 'ON'); await pausa(450); }
+            for (const l of LEDS) { if (ctx.parar) break; await fijarLed(l.n, 'OFF'); await pausa(300); }
+          }
+          toast('ok', ctx.parar ? 'Secuencia detenida' : 'Secuencia terminada');
+        }
+      } finally {
+        escenaActiva = null;
+        btns.forEach((b) => b.classList.remove('activa'));
+        $('escena-secuencia').textContent = 'Secuencia';
+      }
+    }
+    document.querySelectorAll('[data-escena]').forEach((b) => b.addEventListener('click', () => correrEscena(b.dataset.escena)));
+
+    // Escena fiesta: la anima el ESP32; el panel solo la inicia o la detiene
+    let fiestaActiva = false;
+    function pintarFiesta(activa) {
+      fiestaActiva = activa;
+      $('escena-fiesta').classList.toggle('activa', activa);
+      $('escena-fiesta-txt').textContent = activa ? 'Detener fiesta' : 'Fiesta';
+      $('leds-card').classList.toggle('fiesta', activa);
+    }
+    $('escena-fiesta').addEventListener('click', async () => {
+      if (escenaActiva) escenaActiva.parar = true;
+      const json = await api('/api/escena', { nombre: fiestaActiva ? 'off' : 'fiesta' });
+      if (json.success) toast('ok', json.nombre === 'fiesta' ? '🎉 Fiesta enviada al ESP32' : 'Fiesta detenida');
+    });
+
+    // ---------- Perilla: el potenciómetro controla el brillo ----------
+    let perillaOn = false;
+    function pintarPerilla(on, pct) {
+      perillaOn = on;
+      $('perilla-btn').classList.toggle('activa', on);
+      $('perilla-txt').textContent = on ? 'Perilla activa · gira el potenciómetro (pulsa para soltar)' : 'Perilla: el potenciómetro controla el brillo';
+      $('pot-perilla').classList.toggle('on', on);
+      document.querySelectorAll('.brillo-range').forEach((r) => r.classList.toggle('perilla', on));
+      if (on) for (const l of LEDS) if (l.pwm) applyBrilloUI(l.n, pct, true);
+    }
+    $('perilla-btn').addEventListener('click', async () => {
+      if (escenaActiva) escenaActiva.parar = true;
+      const json = await api('/api/perilla', { on: !perillaOn });
+      if (json.success) toast('ok', json.on ? '🎛️ Gira el potenciómetro para cambiar el brillo' : 'Perilla desactivada: el brillo queda como está');
+    });
+
+    // ---------- Alarma de gas en el ESP32 ----------
+    let gasAutoOn = false;
+    function pintarGasAuto(cfg, alarma) {
+      gasAutoOn = !!(cfg && cfg.on);
+      const btn = $('gas-auto-btn');
+      btn.classList.toggle('on', gasAutoOn);
+      btn.setAttribute('aria-checked', String(gasAutoOn));
+      $('gas-auto').classList.toggle('alarma', alarma === 'ON');
+      $('gas-auto-estado').textContent = alarma === 'ON'
+        ? '🚨 Gas detectado: el LED 1 está parpadeando'
+        : gasAutoOn
+          ? `Activa · umbral ${cfg.umbral} guardado en el ESP32 (funciona sin Internet)`
+          : 'LED 1 (rojo) parpadea si el humo supera el umbral, aunque no haya Internet';
+    }
+    $('gas-auto-btn').addEventListener('click', async () => {
+      const json = await api('/api/gas-auto', { on: !gasAutoOn, umbral: umbralMq });
+      if (json.success) toast('ok', json.on ? `🤖 Alarma activada en el ESP32 (umbral ${json.umbral})` : 'Alarma automática desactivada');
+    });
+    $('mq-umbral').addEventListener('change', () => {
+      if (gasAutoOn) api('/api/gas-auto', { on: true, umbral: umbralMq });
+    });
+
+    // ---------- Control por voz (Chrome / Edge) ----------
+    const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let escuchando = null;
+    const NUMEROS = { cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+      veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100 };
+    function normalizar(t) {
+      return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!¡?¿%]/g, ' ')
+        .replace(/\b(cero|uno|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento)\b/g, (w) => String(NUMEROS[w]))
+        .replace(/\b(\d0) y (\d)\b/g, (m, a, b) => String(Number(a) + Number(b)))
+        .replace(/\s+/g, ' ').trim();
+    }
+    function ledsDe(t) {
+      const m = /\b(?:led|leds|luz|luces|foco|focos)\s+((?:\d\s*(?:y|,)?\s*)+)/.exec(t);
+      if (!m) return [];
+      return [...new Set((m[1].match(/\d/g) || []).map(Number))].filter((n) => LEDS.some((l) => l.n === n));
+    }
+    async function ejecutarVoz(texto) {
+      const t = normalizar(texto);
+      const apagar = /\b(apaga|apagar|apague|desactiva|desactivar|detener|deten|para|parar|quita|quitar|termina)\b/.test(t);
+      const encender = /\b(enciende|encender|encienda|prende|prender|prenda|activa|activar|pon|poner)\b/.test(t);
+      if (/\bfiesta\b/.test(t)) {
+        if (apagar === fiestaActiva) $('escena-fiesta').click();
+        return apagar ? 'detener fiesta' : 'fiesta';
+      }
+      if (/\bperilla\b/.test(t)) {
+        if (apagar === perillaOn) $('perilla-btn').click();
+        return apagar ? 'soltar perilla' : 'perilla';
+      }
+      if (/\bimpares\b/.test(t)) { correrEscena('impares'); return 'solo impares'; }
+      if (/\bpares\b/.test(t)) { correrEscena('pares'); return 'solo pares'; }
+      if (/\bsecuencia\b/.test(t)) { correrEscena('secuencia'); return 'secuencia'; }
+      if (/\bambiente\b/.test(t)) { correrEscena('ambiente'); return 'ambiente 30 %'; }
+      const mb = /\bbrillo\b[^\d]*(\d{1,3})/.exec(t) || /(\d{1,3})\s*(?:por ciento)?\s*de brillo/.exec(t);
+      if (mb) {
+        const valor = Math.max(0, Math.min(100, Math.round(Number(mb[1]) / 5) * 5));
+        const sinNumLed = t.replace(mb[0], ' ');
+        const objetivo = ledsDe(sinNumLed);
+        const lista = (objetivo.length ? LEDS.filter((l) => objetivo.includes(l.n)) : LEDS).filter((l) => l.pwm);
+        for (const l of lista) await enviarBrillo(l.n, valor);
+        return `brillo ${valor} % ${objetivo.length ? 'LED ' + objetivo.join(', ') : 'en todos'}`;
+      }
+      if (encender || apagar) {
+        const estado = apagar ? 'OFF' : 'ON';
+        if (/\b(todo|todos|todas)\b/.test(t)) { await setAllLeds(estado); return (apagar ? 'apagar' : 'encender') + ' todos'; }
+        const objetivo = ledsDe(t);
+        if (objetivo.length) {
+          for (const n of objetivo) { await fijarLed(n, estado); esperarConfirmacion(n, estado); }
+          return `${apagar ? 'apagar' : 'encender'} LED ${objetivo.join(', ')}`;
+        }
+      }
+      return null;
+    }
+    if (Reconocimiento) {
+      $('btn-voz').hidden = false;
+      $('btn-voz').addEventListener('click', () => {
+        if (escuchando) { escuchando.stop(); return; }
+        const rec = new Reconocimiento();
+        rec.lang = 'es-PE';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        escuchando = rec;
+        $('btn-voz').classList.add('escuchando');
+        toast('warn', '🎙️ Te escucho… ej.: «enciende LED 2», «apaga todo», «brillo 50», «fiesta»');
+        rec.onresult = async (ev) => {
+          const alternativas = [...ev.results[0]].map((a) => a.transcript);
+          for (const texto of alternativas) {
+            const accion = await ejecutarVoz(texto);
+            if (accion) { toast('ok', `🎙️ «${texto}» → ${accion}`); agregarActividad('info', `Voz: ${accion}`); return; }
+          }
+          toast('bad', `🎙️ No entendí «${alternativas[0]}». Prueba «enciende LED 3» o «brillo 40».`);
+        };
+        rec.onerror = (ev) => {
+          const motivo = ev.error === 'not-allowed' ? 'Permite el micrófono para este sitio.' : ev.error === 'no-speech' ? 'No escuché nada.' : ev.error;
+          toast('bad', '🎙️ ' + motivo);
+        };
+        rec.onend = () => { escuchando = null; $('btn-voz').classList.remove('escuchando'); };
+        rec.start();
+      });
+    }
+
+    // ---------- Actividad en vivo ----------
+    const ACT_MAX = 40;
+    let prevEstado = null, totalMensajes = 0, onlineDesde = null;
+    function agregarActividad(tipo, texto) {
+      const lista = $('act-list');
+      const vacio = lista.querySelector('.act-empty');
+      if (vacio) vacio.remove();
+      const li = document.createElement('li');
+      li.className = 'act-item ' + tipo;
+      const dot = document.createElement('span'); dot.className = 'act-dot';
+      const txt = document.createElement('span'); txt.className = 'act-txt'; txt.textContent = texto;
+      const hora = document.createElement('span'); hora.className = 'act-time';
+      hora.textContent = new Date().toLocaleTimeString('es-PE', { hour12: false });
+      li.append(dot, txt, hora);
+      lista.prepend(li);
+      while (lista.childElementCount > ACT_MAX) lista.lastElementChild.remove();
+    }
+    function registrarActividad(d) {
+      totalMensajes++;
+      $('st-msgs').innerText = totalMensajes.toLocaleString('es-PE');
+      const encendidos = LEDS.filter((l) => d.leds[l.n].state === 'ON').length;
+      $('st-on').innerText = `${encendidos} / ${LEDS.length}`;
+      if (series.humo.length) $('st-humo').innerText = Math.max(...series.humo.map((p) => p.v));
+      const online = d.espStatus === 'ONLINE';
+      if (online && !onlineDesde) onlineDesde = Date.now();
+      if (!online) onlineDesde = null;
+      if (!prevEstado) {
+        agregarActividad('info', `Panel conectado · ESP32 ${d.espStatus}`);
+      } else {
+        if (d.espStatus !== prevEstado.espStatus) agregarActividad(online ? 'ok' : 'bad', `ESP32 ${d.espStatus}`);
+        for (const l of LEDS) {
+          const a = prevEstado.leds[l.n], b = d.leds[l.n];
+          if (b.confirmado && (b.state !== a.state || !a.confirmado)) {
+            if (b.state !== a.state) agregarActividad(b.state === 'ON' ? 'led' : 'off', `LED ${l.n} ${b.state === 'ON' ? 'encendido' : 'apagado'} (D${l.gpio})`);
+          }
+          if (l.pwm && b.brilloConfirmado && b.brillo !== a.brillo) agregarActividad('brillo', `LED ${l.n} · brillo ${b.brillo} %`);
+        }
+        if (d.escena !== prevEstado.escena) agregarActividad('fiesta', d.escena === 'fiesta' ? '🎉 Escena fiesta en el ESP32' : 'Escena fiesta terminada');
+        if (d.version !== prevEstado.version && d.version !== '—') agregarActividad('info', `Firmware ${d.version}`);
+        if (d.perilla !== prevEstado.perilla) agregarActividad('brillo', d.perilla === 'on' ? '🎛️ Perilla activa: el potenciómetro controla el brillo' : 'Perilla desactivada');
+        if (d.gasAuto && prevEstado.gasAuto && d.gasAuto.on !== prevEstado.gasAuto.on) agregarActividad('info', d.gasAuto.on ? `🤖 Alarma automática activada (umbral ${d.gasAuto.umbral})` : 'Alarma automática desactivada');
+        if (d.gasAlarma !== prevEstado.gasAlarma) agregarActividad(d.gasAlarma === 'ON' ? 'bad' : 'ok', d.gasAlarma === 'ON' ? '🚨 ESP32: gas detectado, LED 1 parpadeando' : 'ESP32: alarma de gas terminada');
+      }
+      const alarmaAhora = (Number(d.humo) || 0) > umbralMq;
+      const alarmaAntes = prevEstado ? (Number(prevEstado.humo) || 0) > umbralMq : false;
+      if (alarmaAhora && !alarmaAntes) agregarActividad('bad', `Gas alto: ${d.humo} (umbral ${umbralMq})`);
+      if (!alarmaAhora && alarmaAntes) agregarActividad('ok', `Gas normalizado: ${d.humo}`);
+      pintarFiesta(d.escena === 'fiesta');
+      prevEstado = JSON.parse(JSON.stringify(d));
+    }
+    function pintarTiempoOnline() {
+      if (!onlineDesde) { $('st-online').innerText = espOnline ? '—' : 'OFFLINE'; return; }
+      const seg = Math.floor((Date.now() - onlineDesde) / 1000);
+      const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), ss = seg % 60;
+      $('st-online').innerText = (h ? h + 'h ' : '') + String(m).padStart(2, '0') + 'm ' + String(ss).padStart(2, '0') + 's';
+    }
+    setInterval(pintarTiempoOnline, 1000);
+
+    // ---------- Modo claro / oscuro (misma preferencia que el login) ----------
+    $('btn-theme').addEventListener('click', () => {
+      const claro = !document.documentElement.classList.contains('light');
+      document.documentElement.classList.toggle('light', claro);
+      guardarPref('theme', claro ? 'light' : 'dark');
+    });
 
     // Los mensajes se insertan como texto: un payload MQTT nunca se interpreta como HTML
     function appendConsole(kind, str) {
