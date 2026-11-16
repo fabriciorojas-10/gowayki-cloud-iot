@@ -7,10 +7,10 @@ function MicroSilueta({ color, acento }) {
     <svg viewBox="0 0 220 120" role="img" aria-hidden="true">
       <rect x="8" y="14" width="196" height="78" rx="16" fill={color} stroke={acento} strokeWidth="4" />
       <rect x="8" y="62" width="196" height="12" fill={acento} />
-      <rect x="20" y="24" width="120" height="30" rx="6" fill="#1f2937" opacity=".85" />
-      <rect x="150" y="24" width="44" height="46" rx="6" fill="#1f2937" opacity=".85" />
-      <circle cx="52" cy="96" r="15" fill="#111827" /><circle cx="52" cy="96" r="6" fill="#9ca3af" />
-      <circle cx="162" cy="96" r="15" fill="#111827" /><circle cx="162" cy="96" r="6" fill="#9ca3af" />
+      <rect x="20" y="24" width="120" height="30" rx="6" fill="#0b0f19" opacity=".85" />
+      <rect x="150" y="24" width="44" height="46" rx="6" fill="#0b0f19" opacity=".85" />
+      <circle cx="52" cy="96" r="15" fill="#1e293b" stroke="#475569" strokeWidth="2" /><circle cx="52" cy="96" r="6" fill="#9ca3af" />
+      <circle cx="162" cy="96" r="15" fill="#1e293b" stroke="#475569" strokeWidth="2" /><circle cx="162" cy="96" r="6" fill="#9ca3af" />
     </svg>
   )
 }

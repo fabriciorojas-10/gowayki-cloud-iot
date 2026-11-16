@@ -14,7 +14,7 @@ export const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-PE', {
 
 // Código corto de una ruta para los chips ("7A: Huarangal" → "7A")
 export const rutaCorta = (r) => (r.codigo || '•').split(':')[0].trim()
-export const colorRuta = (r) => (r.color ? `#${r.color.replace('#', '')}` : '#111827')
+export const colorRuta = (r) => (r.color ? `#${r.color.replace('#', '')}` : '#475569')
 // Texto blanco u oscuro según qué tan claro sea el color de fondo
 export function textoSobre(hex) {
   const h = hex.replace('#', '')
@@ -23,10 +23,10 @@ export function textoSobre(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#111827' : '#fff'
 }
 
-// Color fuerte de la empresa, legible sobre fondo claro (trazados y textos). Los micros blancos
+// Color fuerte de la empresa, para trazados y textos (el CSS lo aclara sobre el fondo oscuro). Los micros blancos
 // o plateados (Albotran, Cono Norte...) usan el color de sus franjas.
 export const acentoRuta = (r) => r.corredor?.acento || colorRuta(r)
-// Borde para que un chip blanco o muy claro no se pierda sobre fondo blanco
+// Borde para que un chip blanco o muy claro no se pierda sobre el fondo
 export const bordeRuta = (r) => (textoSobre(colorRuta(r)) === '#111827' ? acentoRuta(r) : colorRuta(r))
 // 'Avenida Mariscal Castilla' -> 'Av. Mariscal Castilla'
 export const calleCorta = (c) => c

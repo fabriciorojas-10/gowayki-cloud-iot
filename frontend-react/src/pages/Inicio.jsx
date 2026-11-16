@@ -33,7 +33,7 @@ export default function Inicio() {
         <div className="hero-pantalla" aria-hidden="true">
           <div className="hero-pantalla-cab"><img src="/gowayki-logo-oscuro.png" alt="" />Av. Ejército</div>
           <div className="hero-pantalla-ruta"><b style={{ background: '#FF6B00' }}>2A</b> Cono Norte – Centro</div>
-          <div className="hero-pantalla-ruta"><b style={{ background: '#111827' }}>7</b> Cayma – Paucarpata</div>
+          <div className="hero-pantalla-ruta"><b style={{ background: '#475569' }}>7</b> Cayma – Paucarpata</div>
           <div className="hero-pantalla-anuncio">TU ANUNCIO AQUÍ<small>Escanea el QR</small></div>
         </div>
       </section>

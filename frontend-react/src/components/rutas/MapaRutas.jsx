@@ -51,12 +51,12 @@ export default function MapaRutas({ paradero, rutas, destacada }) {
     <svg className="mapa-rutas" viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={`Recorrido de la ruta ${destacada?.codigo || ''}`}>
       <defs>
         <pattern id="mapa-cuadricula" width="30" height="30" patternUnits="userSpaceOnUse">
-          <path d="M30 0H0V30" fill="none" stroke="#fde7d3" strokeWidth="1" />
+          <path d="M30 0H0V30" fill="none" stroke="#ffffff" strokeOpacity=".05" strokeWidth="1" />
         </pattern>
       </defs>
       <rect width={ANCHO} height={ALTO} fill="url(#mapa-cuadricula)" />
       {rutas.filter((r) => r !== destacada && r.trazado?.length > 1).map((r) => (
-        <path key={r.id} d={geo.camino(r.trazado)} fill="none" stroke={acentoRuta(r)} strokeOpacity=".28" strokeWidth="3"
+        <path key={r.id} d={geo.camino(r.trazado)} fill="none" stroke={acentoRuta(r)} strokeOpacity=".5" strokeWidth="3"
           strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {recorrido && (
@@ -76,7 +76,7 @@ export default function MapaRutas({ paradero, rutas, destacada }) {
       <circle className="mapa-pulso" cx={px} cy={py} r="14" fill="#FF6B00" />
       <circle cx={px} cy={py} r="10" fill="#FF6B00" stroke="#fff" strokeWidth="4" />
       <g transform={`translate(${Math.min(Math.max(px, 70), ANCHO - 70)} ${py > 60 ? py - 26 : py + 38})`}>
-        <rect x="-62" y="-15" width="124" height="26" rx="13" fill="#111827" />
+        <rect x="-62" y="-15" width="124" height="26" rx="13" fill="#FF6B00" />
         <text textAnchor="middle" y="4" fill="#fff" fontSize="14" fontWeight="800">Estás aquí</text>
       </g>
     </svg>
