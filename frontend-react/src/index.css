@@ -187,6 +187,8 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5em; }
 .stepper li.hecho span { background: var(--gw-crema); color: var(--gw-naranja-osc); }
 .stepper-acciones { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--gris-200); }
 .anuncio-op, .paradero-op { font: inherit; color: inherit; text-align: left; cursor: pointer; background: rgba(255, 255, 255, 0.03); border: 2px solid var(--gris-200); border-radius: 14px; padding: 10px; display: flex; gap: 10px; transition: border-color 0.15s; }
+/* Columnas de ancho acotado: con un solo anuncio la tarjeta no ocupa toda la página */
+.anuncios-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); }
 .anuncio-op { flex-direction: column; align-items: flex-start; }
 .anuncio-op img, .anuncio-op video { width: 100%; aspect-ratio: 9 / 12; object-fit: cover; border-radius: 10px; background: var(--gris-100); }
 .anuncio-op.activo, .paradero-op.activo { border-color: var(--gw-naranja); background: var(--gw-crema-suave); }

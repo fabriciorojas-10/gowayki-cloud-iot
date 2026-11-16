@@ -82,7 +82,7 @@ export default function NuevaCampania() {
               </div>
             )}
             {anuncios.datos?.length ? (
-              <div className="grid grid-4">
+              <div className="grid anuncios-grid">
                 {anuncios.datos.map((a) => (
                   <button key={a.id} type="button" onClick={() => setAnuncio(a)} className={`anuncio-op ${anuncio?.id === a.id ? 'activo' : ''}`}>
                     {a.tipo === 'video' ? <video src={a.url} muted /> : <img src={a.url} alt="" />}

@@ -16,7 +16,7 @@ const hhmm = (t) => (t ? t.slice(0, 5) : '')
 function Chip({ ruta, grande = false }) {
   const fondo = colorRuta(ruta)
   return (
-    <b className={`k-chip ${grande ? 'k-chip-grande' : ''}`} style={{ background: fondo, color: textoSobre(fondo), borderColor: bordeRuta(ruta) }}>
+    <b className={`k-chip ${grande ? 'k-chip-grande' : ''} ${rutaCorta(ruta).length > 4 ? 'k-chip-largo' : ''}`} style={{ background: fondo, color: textoSobre(fondo), borderColor: bordeRuta(ruta) }}>
       {rutaCorta(ruta)}
     </b>
   )
