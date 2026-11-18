@@ -368,6 +368,7 @@ pasada estimada según la frecuencia del GTFS. Detalles en `backend-django/READM
 
 ```
 Navegador ──HTTPS──▶ NGINX ─┬─ /                → React (frontend-react/dist)
+                            ├─ /iot/            → FastAPI gowayki-iot :8002 (strip /iot)
                             ├─ /api/pagos/      → Spring Boot :8081 ──▶ Culqi
                             └─ /api /admin /r   → Django :8000 ──▶ PostgreSQL
 Raspberry Pi (pi-agent) ──latidos──▶ /api/kiosco/   ·   Panel IoT ──X-Panel-Token──▶ Django
@@ -377,8 +378,9 @@ Raspberry Pi (pi-agent) ──latidos──▶ /api/kiosco/   ·   Panel IoT ─
 |---|---|
 | `https://paradero.172-214-154-175.sslip.io` | Portada, planes, registro y panel de empresas |
 | `https://paradero.172-214-154-175.sslip.io/admin-panel` | Panel GoWayki (ventas, aprobación de anuncios, pantallas) |
+| `https://paradero.172-214-154-175.sslip.io/iot/admin` | Panel IoT kiosco (FastAPI, repo público `JenniferTS/gowayki-iot`): pairing, anuncios demo, GPIO/remote |
 | `https://<integrante>.paradero.172-214-154-175.sslip.io` | Espacio de cada integrante con sus paraderos y anuncios |
-| `https://paradero.172-214-154-175.sslip.io/paradero/<id>` | Pantalla del paradero (la abre la Raspberry) |
+| `https://paradero.172-214-154-175.sslip.io/paradero/<id>` | Pantalla del paradero React (la abre la Raspberry / portal) |
 
 **Instalación en la VM** (rama `feat/paradero-digital`):
 

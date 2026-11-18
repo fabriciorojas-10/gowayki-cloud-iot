@@ -118,18 +118,77 @@ como "cd '$REPO/frontend-react' && npm ci --no-audit --no-fund --loglevel=error 
 rm -rf /opt/gowayki/frontend/*
 cp -r "$REPO/frontend-react/dist/." /opt/gowayki/frontend/
 
+paso "Panel IoT kiosco (JenniferTS/gowayki-iot) bajo /iot"
+IOT_DIR="${IOT_DIR:-/home/$USUARIO/gowayki-iot}"
+IOT_REPO_URL="${IOT_REPO_URL:-https://github.com/JenniferTS/gowayki-iot.git}"
+if [ ! -d "$IOT_DIR/.git" ]; then
+  como "git clone --depth 1 '$IOT_REPO_URL' '$IOT_DIR'"
+else
+  como "git -C '$IOT_DIR' fetch --depth 1 origin && git -C '$IOT_DIR' reset --hard origin/main"
+fi
+como "cd '$IOT_DIR' && [ -d .venv ] || python3 -m venv .venv"
+como "cd '$IOT_DIR' && .venv/bin/pip install -q -r requirements.txt"
+mkdir -p /opt/gowayki/iot-data /opt/gowayki/iot-gtfs
+chown -R "$USUARIO": /opt/gowayki/iot-data /opt/gowayki/iot-gtfs
+# GTFS local (Trufi) si aún no hay feed
+if [ ! -f /opt/gowayki/iot-gtfs/stops.txt ]; then
+  paso "Descargando GTFS Arequipa (Trufi) para el panel /iot"
+  TMP_GTFS=$(mktemp -d)
+  curl -fsSL -o "$TMP_GTFS/gtfs.zip" \
+    "https://raw.githubusercontent.com/trufi-association/trufi-arequipa/main/GTFS-Peru-Arequipa/out/city.gtfs.zip" \
+    || true
+  if [ -f "$TMP_GTFS/gtfs.zip" ]; then
+    python3 - <<PY
+import zipfile
+z = zipfile.ZipFile("$TMP_GTFS/gtfs.zip")
+z.extractall("/opt/gowayki/iot-gtfs")
+PY
+    chown -R "$USUARIO": /opt/gowayki/iot-gtfs
+  else
+    echo "  (no pude bajar el GTFS; el panel /iot arrancará sin rutas hasta que pongas GTFS_LOCAL_DIR)"
+  fi
+  rm -rf "$TMP_GTFS"
+fi
+if [ ! -f /etc/gowayki/iot.env ]; then
+  cat > /etc/gowayki/iot.env <<EOT
+BASE_URL=https://$BASE/iot
+ROOT_PATH=/iot
+APP_DB_PATH=/opt/gowayki/iot-data/iot.db
+GTFS_LOCAL_DIR=/opt/gowayki/iot-gtfs
+ADMIN_TOKEN=$(token)
+SECRET_KEY=$(token)
+PORT=8002
+MQTT_HOST=$DOMINIO
+MQTT_PORT=1883
+MQTT_TOPIC_PREFIX=gowayki
+MQTT_GPIO_PREFIX=paradero
+MQTT_PUBLIC_HOST=$DOMINIO
+MQTT_PUBLIC_PORT=1883
+EOT
+  chown root:"$USUARIO" /etc/gowayki/iot.env; chmod 640 /etc/gowayki/iot.env
+  echo "  Token admin /iot (ADMIN_TOKEN) quedó en /etc/gowayki/iot.env"
+else
+  # Asegura prefijo /iot en actualizaciones
+  grep -q '^ROOT_PATH=' /etc/gowayki/iot.env || echo 'ROOT_PATH=/iot' >> /etc/gowayki/iot.env
+  sed -i 's|^ROOT_PATH=.*|ROOT_PATH=/iot|' /etc/gowayki/iot.env
+  grep -q '^BASE_URL=' /etc/gowayki/iot.env || echo "BASE_URL=https://$BASE/iot" >> /etc/gowayki/iot.env
+  sed -i "s|^BASE_URL=.*|BASE_URL=https://$BASE/iot|" /etc/gowayki/iot.env
+fi
+
 paso "Servicios systemd"
 for s in gowayki-django gowayki-pagos gowayki-boletas gowayki-agente; do
   sed -e "s|__REPO__|$REPO|g" -e "s|__USUARIO__|$USUARIO|g" "$REPO/deploy/paradero/$s.service" > "/etc/systemd/system/$s.service"
 done
+sed -e "s|__IOT_DIR__|$IOT_DIR|g" -e "s|__USUARIO__|$USUARIO|g" \
+  "$REPO/deploy/paradero/gowayki-iot.service" > /etc/systemd/system/gowayki-iot.service
 if [ "$AHORRO" = 1 ]; then
   # 1 proceso de Gunicorn con hilos y Java con menos heap: ~250 MB menos en total
   sed -i 's|--workers 2|--workers 1 --threads 4|' /etc/systemd/system/gowayki-django.service
   sed -i 's|-Xmx256m|-Xmx160m|; s|MemoryMax=400M|MemoryMax=320M|' /etc/systemd/system/gowayki-pagos.service
 fi
 systemctl daemon-reload
-systemctl enable -q gowayki-django gowayki-pagos gowayki-boletas gowayki-agente
-systemctl restart gowayki-django gowayki-pagos gowayki-boletas gowayki-agente
+systemctl enable -q gowayki-django gowayki-pagos gowayki-boletas gowayki-agente gowayki-iot
+systemctl restart gowayki-django gowayki-pagos gowayki-boletas gowayki-agente gowayki-iot
 
 paso "NGINX y certificado HTTPS (un certificado para los 6 nombres)"
 cp "$REPO/deploy/paradero/nginx-paradero.conf" /etc/nginx/sites-available/paradero
@@ -155,10 +214,12 @@ paso "Comprobación"
 sleep 25
 curl -fsS "https://$BASE/api/health/" && echo
 curl -fsS "https://$BASE/api/pagos/config" && echo
+curl -fsS "https://$BASE/iot/health" && echo
 echo
 echo "Listo:"
 echo "  Portal        https://$BASE"
 echo "  Admin Django  https://$BASE/admin/   (usuario admin)"
+echo "  Panel IoT     https://$BASE/iot/admin   (token en /etc/gowayki/iot.env → ADMIN_TOKEN)"
 if [ "${CLAVES_NUEVAS:-0}" = 1 ]; then
   echo "  Clave de las cuentas demo (admin, cafemisti e integrantes): $(leer DEMO_PASSWORD)"
   echo "  Anótala: no se vuelve a mostrar. Queda en $ENV_DJ (DEMO_PASSWORD)."
@@ -166,5 +227,5 @@ else
   echo "  Clave de las cuentas demo: la de DEMO_PASSWORD en $ENV_DJ"
 fi
 for u in "${INTEGRANTES[@]}"; do echo "  Espacio       https://$u.$BASE"; done
-echo "  Logs: journalctl -u gowayki-django -f | journalctl -u gowayki-pagos -f | journalctl -u gowayki-boletas -f | journalctl -u gowayki-agente -f"
+echo "  Logs: journalctl -u gowayki-django -f | journalctl -u gowayki-iot -f | journalctl -u gowayki-pagos -f"
 echo "  Backoffice MVC: https://$BASE/backoffice/login (token interno)"

@@ -154,7 +154,10 @@ function Dispositivos() {
           ))}
         </div>
       ) : <Vacio>No hay pantallas registradas.</Vacio>}
-      <p className="vacio" style={{ marginTop: 14 }}>Los pines GPIO y la vinculación se controlan desde el Panel IoT, pestaña Raspberry Pi.</p>
+      <p className="vacio" style={{ marginTop: 14 }}>
+        Pines GPIO y vinculación: Panel IoT (pestaña Raspberry Pi) o{' '}
+        <a href="/iot/admin" target="_blank" rel="noreferrer">/iot/admin</a> (kiosco FastAPI).
+      </p>
     </SegunEstado>
   )
 }
@@ -165,7 +168,10 @@ export default function PanelAdmin() {
     <>
       <div className="titulo-pagina">
         <div><h1>Panel GoWayki</h1><p>Ventas, revisión de anuncios y estado de las pantallas.</p></div>
-        <a className="btn btn-secundario" href="/admin/" target="_blank" rel="noreferrer">Admin de Django <Icono nombre="externo" /></a>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <a className="btn btn-secundario" href="/iot/admin" target="_blank" rel="noreferrer">Panel IoT kiosco <Icono nombre="externo" /></a>
+          <a className="btn btn-secundario" href="/admin/" target="_blank" rel="noreferrer">Admin de Django <Icono nombre="externo" /></a>
+        </div>
       </div>
       <div className="pestanias">
         {PESTANIAS.map(([k, t]) => <button key={k} className={pestania === k ? 'activa' : ''} onClick={() => setPestania(k)}>{t}</button>)}

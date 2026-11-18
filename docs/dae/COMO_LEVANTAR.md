@@ -74,10 +74,12 @@ Espacio de integrante en local: http://127.0.0.1:5173/?espacio=sharon
 3. Logout → login `admin` → `/admin-panel` → aprobar  
 4. Como empresa → nueva campaña  
 5. Abrir un `/paradero/<id>` desde el panel (kiosco)
+6. En producción, el panel IoT kiosco (pairing/GPIO) vive en `/iot/admin` (repo `JenniferTS/gowayki-iot`)
 
 ## 4. Producción (referencia)
 
-https://paradero.172-214-154-175.sslip.io
+https://paradero.172-214-154-175.sslip.io  
+Panel IoT kiosco: https://paradero.172-214-154-175.sslip.io/iot/admin
 
 ## Problemas frecuentes
 
