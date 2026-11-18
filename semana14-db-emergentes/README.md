@@ -36,6 +36,7 @@ ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RE
 |---|---|
 | `deploy/crear-espacio-integrante.sh` | **Reto 1 completo de un integrante:** su base y usuario, su phpMyAdmin con HTTPS y el nodo MySQL en su Node-RED |
 | `deploy/02-crear-base-y-usuario.sh` | Solo la base y el usuario (lo usa el script anterior) |
+| `deploy/instalar-flujo-nodered.sh` (+ `.js`) | Retos 2 y 3: importa, configura y prueba tu flujo en tu Node-RED, sin abrir el editor |
 | `sql/iot_planta.sql` | Tablas `registros`, `usuarios` y `accesos`, y credenciales de prueba |
 | `flows-integrantes/flows-<nombre>.json` | Flujos de Node-RED de los Retos 2 y 3 de cada integrante, listos para importar |
 | `generar-flujos.py` | Genera los flujos de `flows-integrantes/` (ahí está el código de cada nodo function) |
@@ -93,6 +94,20 @@ El puerto 3306 **no** se abre en Azure, porque Node-RED y phpMyAdmin están en l
 ---
 
 ## Node-RED: importar tu flujo
+
+**Forma rápida, con un solo comando.** En la VM, **sin sudo**, desde `~/iot-dashboard`:
+
+```bash
+bash semana14-db-emergentes/deploy/instalar-flujo-nodered.sh sebastian
+```
+
+1. Te pide la clave MySQL de `nodered_<nombre>` y el usuario y la clave de **tu editor** de Node-RED.
+2. Instala `node-red-node-mysql` si falta.
+3. Importa y despliega tu flujo, con la clave MySQL ya puesta. Reutiliza tu bróker de la semana 11 y no toca tus otras pestañas.
+4. Prueba el flujo (CREATE + DELETE y un acceso) mirando tu base. Termina con ✔ o ✘.
+5. Se puede repetir sin duplicar nada.
+
+**Forma manual, desde el editor:**
 
 1. Abre el editor de **tu** Node-RED. La principal (Sebastian) está en `https://172-214-154-175.sslip.io/admin/`.
 2. ☰ **Import** → `semana14-db-emergentes/flows-integrantes/flows-<nombre>.json` → **Import**. Se crean dos pestañas: **S14 Reto 2 - CRUD (Nombre)** y **S14 Reto 3 - Acceso (Nombre)**.
