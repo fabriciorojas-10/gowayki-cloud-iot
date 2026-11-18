@@ -14,6 +14,7 @@ Programa que convierte una Raspberry Pi en un **paradero digital**:
 |---|---|
 | `gowayki_pi.py` | El agente. Solo usa la biblioteca estándar, más gpiozero/lgpio para los pines. |
 | `install.sh` | Instalador para Raspberry Pi OS Bookworm: apt, venv, servicio systemd. |
+| `probar_cableado.py` | Prueba de los 3 LED y los 2 PIR sin internet ni panel (antes de instalar el agente). |
 | `gowayki-pi.service` | Servicio systemd (`Restart=always`). Corre como root. |
 | `agent.env.example` | Plantilla de `/etc/gowayki/agent.env`. |
 | `requirements.txt` | Driver opcional del DHT22 (`adafruit-circuitpython-dht`). |
@@ -73,15 +74,26 @@ crean en el admin de Django → Dispositivos, tipo Raspberry Pi).
    ssh usuario@raspberrypi.local
    ```
 
-2. **Subir el código.** En la Raspberry, descarga el repositorio y corre el instalador:
+2. **Subir el código.** El repositorio es privado, así que la carpeta `pi-agent` se copia desde tu PC.
+   En GitHub (con tu sesión iniciada) elige la rama `feat/paradero-digital` → **Code** → **Download ZIP**,
+   descomprímelo y, en PowerShell, dentro de la carpeta descomprimida:
 
    ```sh
-   git clone -b feat/paradero-digital https://github.com/fabriciorojas-10/gowayki-cloud-iot.git ~/gowayki
-   cd ~/gowayki/pi-agent
-   sudo bash install.sh
+   scp -r pi-agent usuario@raspberrypi.local:~
    ```
 
-   Sin internet en la Pi, también puedes copiar la carpeta desde tu PC: `scp -r pi-agent usuario@raspberrypi.local:~`.
+   Antes de instalar, prueba el cableado (prende cada LED y muestra lo que ven los PIR):
+
+   ```sh
+   python3 ~/pi-agent/probar_cableado.py
+   ```
+
+   Luego instala el agente:
+
+   ```sh
+   cd ~/pi-agent && sudo bash install.sh
+   ```
+
    El instalador deja el agente en `/opt/gowayki-pi`, lo registra como servicio (arranca solo al prender la Pi) y lo inicia.
 
 3. Revisa la configuración en `/etc/gowayki/agent.env` (sobre todo `API_BASE_URL`) y, si la cambiaste, reinicia el servicio:
@@ -103,10 +115,10 @@ crean en el admin de Django → Dispositivos, tipo Raspberry Pi).
 
 5. En el panel pulsa **Cargar cableado del paradero smart**. En unos segundos la tarjeta muestra los PIR y los LED en vivo.
 
-**Actualizar** (cuando cambie el código en el repositorio):
+**Actualizar** (cuando cambie el código): vuelve a copiar la carpeta `pi-agent` con `scp` y corre otra vez el instalador:
 
 ```sh
-cd ~/gowayki && git pull && cd pi-agent && sudo bash install.sh
+cd ~/pi-agent && sudo bash install.sh
 ```
 
 La sesión, el código de vinculación y la configuración no se borran al actualizar.
