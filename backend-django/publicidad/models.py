@@ -120,6 +120,9 @@ class Campania(models.Model):
         self.fin = self.fin or (self.inicio + timezone.timedelta(days=self.plan.dias))
         self.estado = self.Estado.ACTIVA
         self.save(update_fields=['inicio', 'fin', 'estado'])
+        # Tablets /iot: refrescar playlist SSE de los paraderos de esta campaña
+        from .iot_sync import avisar_playlist
+        avisar_playlist(list(self.paraderos.values_list('id', flat=True)))
 
     @property
     def vigente(self):
