@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Detalle pago</title>
+  <link rel="stylesheet" th:href="@{/css/backoffice.css}"/>
+</head>
+<body>
+  <header>
+    <strong>Detalle de pago</strong>
+    <nav><a th:href="@{/backoffice/pagos}">← Volver</a></nav>
+  </header>
+  <main>
+    <h1 th:text="'Pago #' + ${pago.id}"></h1>
+    <ul>
+      <li>Estado: <strong th:text="${pago.estado}"></strong></li>
+      <li>Monto: <span th:text="${pago.monto + ' ' + pago.moneda}"></span></li>
+      <li>Email: <span th:text="${pago.email}"></span></li>
+      <li>Orden: <code th:text="${pago.ordenCodigo}"></code></li>
+      <li>Referencia: <span th:text="${pago.referencia}"></span></li>
+      <li>Confirmado en Django: <span th:text="${pago.confirmadoEnDjango}"></span></li>
+      <li th:if="${pago.comprobante != null}">
+        Boleta: <strong th:text="${pago.comprobante.codigo}"></strong>
+        — <a th:href="@{/api/pagos/{id}/boleta.pdf(id=${pago.id},orden=${pago.ordenCodigo})}" target="_blank">PDF</a>
+      </li>
+    </ul>
+  </main>
+</body>
+</html>

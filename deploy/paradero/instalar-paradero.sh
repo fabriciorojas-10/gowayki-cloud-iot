@@ -78,8 +78,9 @@ elif [ "$(como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .ve
   como "cd '$REPO/backend-django' && set -a && . ./.env && set +a && .venv/bin/python manage.py importar_gtfs"
 fi
 
-paso "Spring Boot: compilar el servicio de pagos (tarda unos minutos la primera vez)"
+paso "Spring Boot: compilar microservicios (pagos + boletas + agente)"
 como "cd '$REPO/backend-spring' && MAVEN_OPTS='-Xmx384m' mvn -q -DskipTests package"
+TOKEN_PAGOS=$(leer PAGOS_INTERNAL_TOKEN)
 if [ ! -f /etc/gowayki/pagos.env ]; then
   cat > /etc/gowayki/pagos.env <<EOT
 PORT=8081
@@ -87,12 +88,27 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/gowayki
 SPRING_DATASOURCE_USERNAME=gowayki
 SPRING_DATASOURCE_PASSWORD=$PG_CLAVE
 DJANGO_URL=http://127.0.0.1:8000
-PAGOS_INTERNAL_TOKEN=$(leer PAGOS_INTERNAL_TOKEN)
-# Llaves de prueba de Culqi (panel de Culqi > Desarrollo > API Keys). Vacías = modo simulado.
+PAGOS_INTERNAL_TOKEN=$TOKEN_PAGOS
+BOLETAS_URL=http://127.0.0.1:8082
 CULQI_PUBLIC_KEY=
 CULQI_SECRET_KEY=
 EOT
   chown root:"$USUARIO" /etc/gowayki/pagos.env; chmod 640 /etc/gowayki/pagos.env
+fi
+if [ ! -f /etc/gowayki/boletas.env ]; then
+  cat > /etc/gowayki/boletas.env <<EOT
+PORT=8082
+EOT
+  chown root:"$USUARIO" /etc/gowayki/boletas.env; chmod 640 /etc/gowayki/boletas.env
+fi
+if [ ! -f /etc/gowayki/agente.env ]; then
+  cat > /etc/gowayki/agente.env <<EOT
+PORT=8083
+PAGOS_URL=http://127.0.0.1:8081
+PAGOS_INTERNAL_TOKEN=$TOKEN_PAGOS
+AGENTE_INTERVALO_MS=15000
+EOT
+  chown root:"$USUARIO" /etc/gowayki/agente.env; chmod 640 /etc/gowayki/agente.env
 fi
 
 paso "React: compilar el frontend"
@@ -103,7 +119,7 @@ rm -rf /opt/gowayki/frontend/*
 cp -r "$REPO/frontend-react/dist/." /opt/gowayki/frontend/
 
 paso "Servicios systemd"
-for s in gowayki-django gowayki-pagos; do
+for s in gowayki-django gowayki-pagos gowayki-boletas gowayki-agente; do
   sed -e "s|__REPO__|$REPO|g" -e "s|__USUARIO__|$USUARIO|g" "$REPO/deploy/paradero/$s.service" > "/etc/systemd/system/$s.service"
 done
 if [ "$AHORRO" = 1 ]; then
@@ -112,8 +128,8 @@ if [ "$AHORRO" = 1 ]; then
   sed -i 's|-Xmx256m|-Xmx160m|; s|MemoryMax=400M|MemoryMax=320M|' /etc/systemd/system/gowayki-pagos.service
 fi
 systemctl daemon-reload
-systemctl enable -q gowayki-django gowayki-pagos
-systemctl restart gowayki-django gowayki-pagos
+systemctl enable -q gowayki-django gowayki-pagos gowayki-boletas gowayki-agente
+systemctl restart gowayki-django gowayki-pagos gowayki-boletas gowayki-agente
 
 paso "NGINX y certificado HTTPS (un certificado para los 6 nombres)"
 cp "$REPO/deploy/paradero/nginx-paradero.conf" /etc/nginx/sites-available/paradero
@@ -150,4 +166,5 @@ else
   echo "  Clave de las cuentas demo: la de DEMO_PASSWORD en $ENV_DJ"
 fi
 for u in "${INTEGRANTES[@]}"; do echo "  Espacio       https://$u.$BASE"; done
-echo "  Logs: journalctl -u gowayki-django -f   |   journalctl -u gowayki-pagos -f"
+echo "  Logs: journalctl -u gowayki-django -f | journalctl -u gowayki-pagos -f | journalctl -u gowayki-boletas -f | journalctl -u gowayki-agente -f"
+echo "  Backoffice MVC: https://$BASE/backoffice/login (token interno)"

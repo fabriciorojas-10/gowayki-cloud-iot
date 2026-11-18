@@ -18,7 +18,7 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `deploy/nodered/` | Plantilla y script que actualizan el dashboard `/ui/` de Node-RED |
 | `.env.example` | Variables de entorno del servidor |
 | `backend-django/` | **Paradero Digital**: API REST (Django + DRF + JWT) de rutas, paraderos, anuncios, campañas, órdenes y Raspberry Pi |
-| `backend-spring/` | **Paradero Digital**: servicio de pagos con tarjeta (Spring Boot 3, Culqi o modo simulado) y boletas en PDF |
+| `backend-spring/` | **Paradero Digital**: microservicios Spring Boot (pagos hexagonal+MVC :8081, boletas :8082, agente :8083). Informe Beeck en `backend-spring/docs/` |
 | `frontend-react/` | **Paradero Digital**: portal de empresas, panel GoWayki, espacio por integrante y pantalla del paradero (React + Vite) |
 | `pi-agent/` | Agente de la Raspberry Pi (vinculación, latidos, GPIO y Chromium en modo kiosco) |
 | `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |

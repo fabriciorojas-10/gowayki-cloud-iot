@@ -1,0 +1,33 @@
+# Microservicios Spring Boot del Paradero Digital (PC4 Beeck)
+# Uso local: docker compose up --build
+services:
+  pagos:
+    build:
+      context: .
+      dockerfile: Dockerfile.pagos
+    ports: ["8081:8081"]
+    environment:
+      PORT: 8081
+      SPRING_PROFILES_ACTIVE: dev
+      PAGOS_INTERNAL_TOKEN: dev-token-pagos
+      DJANGO_URL: http://host.docker.internal:8000
+      BOLETAS_URL: http://boletas:8082
+    depends_on: [boletas]
+  boletas:
+    build:
+      context: .
+      dockerfile: Dockerfile.boletas
+    ports: ["8082:8082"]
+    environment:
+      PORT: 8082
+  agente:
+    build:
+      context: .
+      dockerfile: Dockerfile.agente
+    ports: ["8083:8083"]
+    environment:
+      PORT: 8083
+      PAGOS_URL: http://pagos:8081
+      PAGOS_INTERNAL_TOKEN: dev-token-pagos
+      AGENTE_INTERVALO_MS: "10000"
+    depends_on: [pagos]

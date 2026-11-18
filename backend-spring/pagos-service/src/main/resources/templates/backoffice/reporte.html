@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Reporte</title>
+  <link rel="stylesheet" th:href="@{/css/backoffice.css}"/>
+</head>
+<body>
+  <header>
+    <strong>Reporte de ingresos</strong>
+    <nav><a th:href="@{/backoffice/pagos}">Pagos</a></nav>
+  </header>
+  <main>
+    <h1>Reporte</h1>
+    <p>Total aprobado: <strong th:text="${reporte.totalAprobado}"></strong></p>
+    <p>Modo: <span th:text="${reporte.modo}"></span></p>
+    <h2>Por estado</h2>
+    <ul>
+      <li th:each="e : ${reporte.porEstado}">
+        <span th:text="${e.key}"></span>: <span th:text="${e.value}"></span>
+      </li>
+    </ul>
+    <h2>Por día</h2>
+    <table>
+      <thead><tr><th>Fecha</th><th>Total</th><th>Pagos</th></tr></thead>
+      <tbody>
+        <tr th:each="d : ${reporte.porDia}">
+          <td th:text="${d.fecha}"></td>
+          <td th:text="${d.total}"></td>
+          <td th:text="${d.pagos}"></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

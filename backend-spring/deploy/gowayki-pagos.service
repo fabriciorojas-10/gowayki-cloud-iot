@@ -1,0 +1,15 @@
+[Unit]
+Description=GoWayki Paradero Digital - gowayki-pagos
+After=network.target postgresql.service
+
+[Service]
+User=__USUARIO__
+WorkingDirectory=__REPO__/backend-spring/pagos-service
+EnvironmentFile=-/etc/gowayki/pagos.env
+ExecStart=/usr/bin/java -Xmx256m -Xss512k -XX:+UseSerialGC -jar __REPO__/backend-spring/pagos-service/target/gowayki-pagos.jar
+MemoryMax=400M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

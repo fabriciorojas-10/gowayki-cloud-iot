@@ -1,5 +1,10 @@
 target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
 data/
-*.db
 *.mv.db
+*.trace.db
 .env

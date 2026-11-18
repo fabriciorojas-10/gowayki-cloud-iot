@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/pagos;AUTO_SERVER=FALSE
+    username: sa
+    password: ""
+gowayki:
+  internal-token: ${PAGOS_INTERNAL_TOKEN:dev-token-pagos}
+  boletas-url: ${BOLETAS_URL:}

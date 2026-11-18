@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Pagos · Backoffice</title>
+  <link rel="stylesheet" th:href="@{/css/backoffice.css}"/>
+</head>
+<body>
+  <header>
+    <strong>GoWayki Pagos</strong>
+    <nav>
+      <a th:href="@{/backoffice/pagos}">Pagos</a>
+      <a th:href="@{/backoffice/reporte}">Reporte</a>
+      <form th:action="@{/backoffice/logout}" method="post" style="display:inline"><button type="submit">Salir</button></form>
+    </nav>
+  </header>
+  <main>
+    <h1>Listado de pagos</h1>
+    <p>Modo pasarela: <strong th:text="${modo}">SIMULADO</strong></p>
+    <table>
+      <thead><tr><th>ID</th><th>Estado</th><th>Monto</th><th>Orden</th><th>Comprobante</th><th>Sync Django</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${pagos}">
+          <td th:text="${p.id}"></td>
+          <td th:text="${p.estado}"></td>
+          <td th:text="${p.monto + ' ' + p.moneda}"></td>
+          <td th:text="${#strings.substring(p.ordenCodigo.toString(),0,8)} + '…'"></td>
+          <td th:text="${p.comprobante != null ? p.comprobante.codigo : '—'}"></td>
+          <td th:text="${p.confirmadoEnDjango ? 'sí' : 'pendiente'}"></td>
+          <td><a th:href="@{/backoffice/pagos/{id}(id=${p.id})}">Ver</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>
