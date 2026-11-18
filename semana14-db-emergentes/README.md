@@ -5,7 +5,7 @@ La VM de Azure (`172-214-154-175.sslip.io`) **ya tiene MySQL 8.0** y phpMyAdmin,
 El ESP32 no se conecta directo a la base de datos: le habla a Node-RED por **MQTTS** con los mismos usuarios del grupo, y Node-RED es el único que consulta MySQL.
 
 ```text
-ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RED ──127.0.0.1:3306──► MySQL 8 (iot_planta)
+ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RED ──127.0.0.1:3306──► MySQL 8 (iot_planta_<nombre>)
         ▲                                                   │                              ▲
         └────────── respuesta planta/<usuario>/…/resp ◄─────┘          Navegador ──HTTPS──► phpMyAdmin
 ```
@@ -22,25 +22,36 @@ ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RE
 | `node-red-node-mysql` | Instalado solo en `~/.node-red-sharon` |
 | Apache | Inactivo (no choca con NGINX) |
 
+**El trabajo es individual:** cada integrante tiene su base, su usuario MySQL, su phpMyAdmin y su Node-RED. Todo cuelga del mismo MySQL de la VM, pero nadie ve los datos de otro.
+
+| Integrante | Base de datos | Usuario MySQL | phpMyAdmin | Node-RED (PM2) | Flujo a importar | Tópicos del ESP32 |
+|---|---|---|---|---|---|---|
+| Sebastian | `iot_planta_sebastian` | `nodered_sebastian` | `https://db-sebastian.172-214-154-175.sslip.io/` | `nodered` (`~/.node-red`) | `flows-integrantes/flows-sebastian.json` | `planta/sebastian/...` |
+| Nicolás | `iot_planta_nicolas` | `nodered_nicolas` | `https://db-nicolas.172-214-154-175.sslip.io/` | `nodered-nico` (`~/.node-red-nico`) | `flows-integrantes/flows-nicolas.json` | `planta/nicolas/...` |
+| Leonardo | `iot_planta_leonardo` | `nodered_leonardo` | `https://db-leonardo.172-214-154-175.sslip.io/` | `nodered-leonardo` | `flows-integrantes/flows-leonardo.json` | `planta/leonardo/...` |
+| Avril | `iot_planta_avril` | `nodered_avril` | `https://db-avril.172-214-154-175.sslip.io/` | `nodered-avril` | `flows-integrantes/flows-avril.json` | `planta/avril/...` |
+| Sharon | `iot_planta_sharon` | `nodered_sharon` (ya existe, se mantiene su clave) | `https://db-sharon.172-214-154-175.sslip.io/` (ya existe) | `nodered-sharon` | `flows-integrantes/flows-sharon.json` | `planta/sharon/...` |
+
 | Archivo | Para qué |
 |---|---|
-| `deploy/02-crear-base-y-usuario.sh` | Reto 1: crea `iot_planta`, sus tablas y un usuario dedicado (funciona en MySQL 8 y en MariaDB) |
+| `deploy/crear-espacio-integrante.sh` | **Reto 1 completo de un integrante:** su base y usuario, su phpMyAdmin con HTTPS y el nodo MySQL en su Node-RED |
+| `deploy/02-crear-base-y-usuario.sh` | Solo la base y el usuario (lo usa el script anterior) |
 | `sql/iot_planta.sql` | Tablas `registros`, `usuarios` y `accesos`, y credenciales de prueba |
-| `flows-semana14.json` | Flujos de Node-RED de los Retos 2 y 3, listos para importar |
-| `generar-flujos.py` | Genera `flows-semana14.json` (ahí está el código de cada nodo function) |
-| `firmware/reto2_crud_esp32/` | ESP32 con los 4 pulsadores CRUD |
-| `firmware/reto3_acceso_esp32/` | ESP32 con LED verde, LED rojo y servo (barrera) |
+| `flows-integrantes/flows-<nombre>.json` | Flujos de Node-RED de los Retos 2 y 3 de cada integrante, listos para importar |
+| `generar-flujos.py` | Genera los flujos de `flows-integrantes/` (ahí está el código de cada nodo function) |
+| `firmware/reto2_crud_esp32/` | ESP32 con los 4 pulsadores CRUD (físico o Wokwi) |
+| `firmware/reto3_acceso_esp32/` | ESP32 con LED verde, LED rojo y servo, la barrera (físico o Wokwi) |
 | `deploy/01-instalar-mariadb.sh` | **No hace falta en esta VM.** Solo para un servidor sin motor de base de datos |
-| `deploy/03-instalar-phpmyadmin.sh`, `deploy/nginx-phpmyadmin.conf` | **Opcional:** publicar phpMyAdmin también en `/phpmyadmin/` del dominio principal |
+| `deploy/03-instalar-phpmyadmin.sh`, `deploy/nginx-phpmyadmin.conf` | **Opcional:** phpMyAdmin también en `/phpmyadmin/` del dominio principal |
 
 ---
 
-## Reto 1: MySQL y phpMyAdmin en la VM
+## Reto 1: MySQL y phpMyAdmin (cada integrante)
 
 En la VM, dentro de la carpeta del repositorio (`~/iot-dashboard`), en esta rama:
 
 ```bash
-cd ~/iot-dashboard && git fetch origin semana14-DB-EMERGENTES && git checkout semana14-DB-EMERGENTES
+cd ~/iot-dashboard && git fetch origin semana14-DB-EMERGENTES && git checkout semana14-DB-EMERGENTES && git pull
 ```
 
 **1. Motor de base de datos:** ya está instalado y activo. Para la evidencia:
@@ -57,56 +68,70 @@ sudo mysql_secure_installation
 
 | Pregunta (MySQL 8) | Respuesta |
 |---|---|
-| VALIDATE PASSWORD component? | `y` y nivel `1` (MEDIUM). Las claves deberán tener 8 caracteres o más, con mayúscula, minúscula, número y símbolo |
+| VALIDATE PASSWORD component? | `y` y nivel `1` (MEDIUM). Escribe el **número**, no la palabra. Las claves deberán tener 8 caracteres o más, con mayúscula, minúscula, número y símbolo |
 | Change the password for root? | No la pide, porque `root` entra por `auth_socket` (solo con `sudo`). Es lo más seguro |
 | Remove anonymous users? | `y` |
 | Disallow root login remotely? | `y` |
 | Remove test database and access to it? | `y` |
 | Reload privilege tables now? | `y` |
 
-**3. Crear la base `iot_planta` y un usuario dedicado.** Cada integrante usa su propio usuario: `nodered_<nombre>`. El script pide la clave por teclado; con la validación MEDIUM debe ser del tipo `Planta#2026`.
+**3. Crear tu espacio:** base, usuario, phpMyAdmin y nodo de Node-RED. Cambia `sebastian` por tu nombre:
 
 ```bash
-sudo DB_USER=nodered_sebastian bash semana14-db-emergentes/deploy/02-crear-base-y-usuario.sh
+sudo bash semana14-db-emergentes/deploy/crear-espacio-integrante.sh sebastian
 ```
 
-- El usuario tiene permisos solo sobre `iot_planta.*`, igual que `nodered_sharon` sobre `iot_lab`. No ve `PETCLINIC_DB`.
-- La base `iot_planta` es compartida: si otro integrante ya la creó, el script no borra nada y solo crea tu usuario.
-- El puerto 3306 **no** se abre en Azure, porque Node-RED está en la misma VM.
+1. Pide la clave de tu usuario MySQL dos veces. Debe tener mayúscula, minúscula, número y símbolo, por ejemplo `Planta#2026`. Si le falta algo, el script te dice qué.
+2. Crea `iot_planta_<nombre>` y `nodered_<nombre>`, con permisos **solo** sobre tu base: no ve las de los demás ni `PETCLINIC_DB`.
+3. Publica tu phpMyAdmin en `https://db-<nombre>.172-214-154-175.sslip.io/`, con su certificado de Let's Encrypt.
+   - Se instala una sola vez en `/usr/share/phpmyadmin`, sin Apache. El sitio de Sharon, `/var/www/db-sharon`, no se toca.
+4. Instala `node-red-node-mysql` en **tu** Node-RED y lo reinicia.
+5. Si algo se corta a mitad, vuelve a ejecutarlo: retoma donde quedó y no borra datos.
 
-**4. phpMyAdmin:** ya está instalado. Es un cliente web, así que entras con **tu** usuario de MySQL:
+El puerto 3306 **no** se abre en Azure, porque Node-RED y phpMyAdmin están en la misma VM.
 
-- Abre `https://db-sharon.172-214-154-175.sslip.io/`.
-- Inicia sesión con `nodered_sebastian` y su clave.
-- Deberías ver la base `iot_planta` con sus tablas `registros`, `usuarios` y `accesos`.
-
-**Observable:** el inicio de sesión en phpMyAdmin desde el navegador, con la base `iot_planta` y sus tablas a la vista.
-
-> Si prefieren una URL que no sea la de Sharon, `sudo bash semana14-db-emergentes/deploy/03-instalar-phpmyadmin.sh` lo publica también en `https://172-214-154-175.sslip.io/phpmyadmin/`. Usa PHP 8.3-FPM, que ya está, y agrega un `include` al sitio `iot` después de guardar un respaldo.
+**Observable:** abre tu `https://db-<nombre>.172-214-154-175.sslip.io/` e inicia sesión con `nodered_<nombre>` y su clave. Se debe ver tu base `iot_planta_<nombre>` con sus tablas `registros`, `usuarios` y `accesos`.
 
 ---
 
-## Node-RED: instalar el nodo MySQL e importar los flujos
+## Node-RED: importar tu flujo
 
-Cada uno lo hace en **su** instancia de Node-RED. Para la principal (`nodered`, editor en `/admin/`):
+1. Abre el editor de **tu** Node-RED. La principal (Sebastian) está en `https://172-214-154-175.sslip.io/admin/`.
+2. ☰ **Import** → `semana14-db-emergentes/flows-integrantes/flows-<nombre>.json` → **Import**. Se crean dos pestañas: **S14 Reto 2 - CRUD (Nombre)** y **S14 Reto 3 - Acceso (Nombre)**.
+   - Si avisa que *Bróker MQTTS (nombre)* ya existe, **no lo reemplaces**. Es el de la semana 11 y ya tiene tu usuario y clave MQTT.
+3. Doble clic en un nodo naranja de MySQL → lápiz de **MySQL iot_planta_&lt;nombre&gt;**:
+   - Host `127.0.0.1`, puerto `3306`, base `iot_planta_<nombre>`.
+   - Usuario `nodered_<nombre>` y su clave → **Update**.
+4. Si el bróker es nuevo, pon tu usuario y clave MQTT en su pestaña **Security**.
+5. **Deploy**. Los nodos MySQL deben quedar en verde.
 
-```bash
-cd ~/.node-red && npm install node-red-node-mysql && pm2 restart nodered
+Cada pestaña trae nodos **inject** que simulan el ESP32. Con ellos puedes probar todo desde el panel **Debug** antes del circuito o de Wokwi, y ver los cambios en tu phpMyAdmin.
+
+Cada flujo escucha **solo** los tópicos de su integrante (`planta/<nombre>/...`). Así, aunque las 5 instancias corran a la vez, el ESP32 de cada uno solo escribe en su propia base.
+
+### Cómo se conectan los 3 retos
+
+```text
+Reto 1: MySQL → iot_planta_<nombre> + usuario nodered_<nombre> + phpMyAdmin db-<nombre>
+              ▲                                              ▲
+              │ Node-RED entra con ese usuario               │ phpMyAdmin muestra los cambios en vivo
+Node-RED de <nombre> (un nodo de conexión "MySQL iot_planta_<nombre>")
+   ├── Reto 2: botones del ESP32 → INSERT / SELECT / UPDATE / DELETE en registros
+   └── Reto 3: usuario y clave del ESP32 → SELECT en usuarios + registro en accesos
 ```
 
-Para la instancia de un integrante, cambia la carpeta y el nombre en PM2 (por ejemplo `~/.node-red-avril` y `nodered-avril`). La de Sharon ya lo tiene.
+### ESP32 en Wokwi
 
-1. Abre el editor (`https://172-214-154-175.sslip.io/admin/` para la principal) → ☰ **Import** → `flows-semana14.json` → **Import**. Se crean dos pestañas: **S14 Reto 2** y **S14 Reto 3**.
-   - Si Node-RED avisa que el nodo *Bróker de la clase (MQTTS)* ya existe, elige no reemplazarlo. Es el mismo de la semana 11 y ya tiene su usuario y clave.
-2. Doble clic en cualquier nodo naranja de MySQL → lápiz de **MySQL iot_planta**.
-   - Host `127.0.0.1`, puerto `3306`, base de datos `iot_planta`.
-   - Tu usuario `nodered_<nombre>` y su clave → **Update**.
-3. Si el bróker es nuevo, ponle el usuario y la clave MQTT en la pestaña **Security**.
-4. **Deploy**. Los nodos MySQL deben quedar en verde (*connected* / *OK*).
+El mismo firmware funciona en Wokwi. Solo cambia `secrets.h`:
 
-Cada pestaña trae nodos **inject** que simulan el ESP32 (dispositivo `prueba`). Con ellos puedes probar todo desde el panel **Debug** antes de armar el circuito.
+```c
+#define WIFI_SSID   "Wokwi-GUEST"
+#define WIFI_PASS   ""
+#define MQTT_USER   "avril"        // tu usuario MQTT: define los tópicos planta/avril/...
+#define MQTT_PASS   "tu clave MQTT"
+```
 
-Los tópicos llevan el usuario MQTT del ESP32 (`planta/sharon/...`, `planta/avril/...`, etc.), así que cada uno recibe solo sus respuestas. **Ojo:** si dos instancias de Node-RED importan el flujo, las dos responden a todos los ESP32 y cada pedido se ejecuta dos veces. Cada integrante debe usar su propio usuario MQTT en el ESP32, o el grupo importa el flujo en una sola instancia.
+En Wokwi, agrega las librerías **PubSubClient** y, para el Reto 3, **ESP32Servo** desde *Library Manager*. Usa un ESP32 DevKit con los mismos pines del circuito.
 
 ---
 
@@ -126,7 +151,7 @@ Los tópicos llevan el usuario MQTT del ESP32 (`planta/sharon/...`, `planta/avri
 | `planta/<usuario>/crud/cmd` | ESP32 → Node-RED | `{"op":"CREATE","operador":"sharon","incidencia":"Fuga de aceite","area":"Línea 1","valor":42}` |
 | `planta/<usuario>/crud/resp` | Node-RED → ESP32 | Texto con el resultado, por ejemplo `[CREATE] OK: registro #7 insertado (Fuga de aceite)` |
 
-Firmware: `firmware/reto2_crud_esp32/`. Ajusta `MQTT_USER` en `secrets.h` con tu usuario. Necesita la librería **PubSubClient**. En el Monitor Serie (115200 baudios) también puedes escribir `C`, `R`, `U` o `D`.
+Firmware: `firmware/reto2_crud_esp32/`. Ajusta `MQTT_USER` en `secrets.h` con tu usuario; es el que decide a qué Node-RED y a qué base llega. Necesita la librería **PubSubClient**. En el Monitor Serie (115200 baudios) también puedes escribir `C`, `R`, `U` o `D`.
 
 Ejemplo de lo que imprime el READ:
 
@@ -138,7 +163,7 @@ Ejemplo de lo que imprime el READ:
 ==========================================
 ```
 
-**Observable:** presiona cada botón y refresca la tabla `registros` de `iot_planta` en phpMyAdmin (pestaña **Examinar**). Verás la fila nueva, el cambio de estado y la fila borrada.
+**Observable:** presiona cada botón y refresca la tabla `registros` de tu `iot_planta_<nombre>` en phpMyAdmin (pestaña **Examinar**). Verás la fila nueva, el cambio de estado y la fila borrada.
 
 ---
 
@@ -152,7 +177,7 @@ Ejemplo de lo que imprime el READ:
 | LED Rojo | GPIO 14 → resistencia de 220 Ω → LED → GND |
 | Servomotor | señal (naranja) → GPIO 13 · rojo → VIN (5 V) · marrón → GND |
 
-**Credenciales de prueba** (tabla `usuarios`; la clave se guarda como hash `SHA2(clave, 256)`, nunca en texto plano):
+**Credenciales de prueba** (tabla `usuarios` de tu base; la clave se guarda como hash `SHA2(clave, 256)`, nunca en texto plano):
 
 | Usuario | Clave | Resultado esperado |
 |---|---|---|
@@ -204,11 +229,11 @@ Si `mosquitto_pub` reclama por el certificado, agrega `--capath /etc/ssl/certs`.
 
 | Síntoma | Causa y solución |
 |---|---|
-| Nodo MySQL en rojo, `ER_ACCESS_DENIED_ERROR` | Usuario o clave mal puestos en *MySQL iot_planta*. Vuelve a escribirlos y haz **Deploy** |
+| Nodo MySQL en rojo, `ER_ACCESS_DENIED_ERROR` | Usuario o clave mal puestos en *MySQL iot_planta_<nombre>*. Vuelve a escribirlos y haz **Deploy** |
 | Nodo MySQL en rojo, `ECONNREFUSED` | MySQL está apagado: `sudo systemctl status mysql` |
 | phpMyAdmin da 502 | PHP-FPM está detenido: `sudo systemctl restart php8.3-fpm` |
 | `Your password does not satisfy the current policy` | La validación de claves de MySQL está en MEDIUM: usa mayúscula, minúscula, número y símbolo |
 | Node-RED o la VM van muy lentos | La VM tiene 887 MB de RAM y usa swap. Detén las instancias de Node-RED que no se usen: `pm2 stop nodered-<nombre>` |
-| El ESP32 no recibe la respuesta | `MQTT_USER` de `secrets.h` debe ser el mismo usuario con el que conecta, porque define el tópico |
+| El ESP32 no recibe la respuesta | `MQTT_USER` de `secrets.h` debe ser tu usuario (`planta/<nombre>/...`) y tu flujo debe estar desplegado en **tu** Node-RED |
 | El Reto 3 no reacciona al Enter | En el Monitor Serie elige **Nueva línea** (no "Sin ajuste de línea") |
 | El servo tiembla o reinicia el ESP32 | Alimenta el servo con 5 V (VIN o una fuente externa) y une las tierras (GND común) |
