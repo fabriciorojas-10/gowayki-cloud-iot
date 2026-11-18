@@ -7,6 +7,9 @@ Agente GoWayki para la Raspberry Pi del paradero.
   las entradas/sensores; aplica el estado de los pines de salida y los comandos del panel
   (reload, reboot, unpair).
 - Abre la pantalla del paradero en Chromium en modo kiosco.
+- Paradero smart: lee los sensores PIR varias veces por segundo y maneja el brillo de los LEDs
+  (presencia → brillo alto; vacío → ahorro). Lo hace aquí mismo, así sigue funcionando sin internet;
+  el panel solo cambia la configuración (modo, brillos, tiempo de espera).
 
 Solo usa la biblioteca estándar de Python; el GPIO real usa gpiozero (+ lgpio en Bookworm) y,
 si está instalado, adafruit_dht para el DHT22. Con MOCK_GPIO=1 (o sin GPIO) simula los pines.
@@ -18,12 +21,13 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = 'gowayki-pi 1.1.0'
+VERSION = 'gowayki-pi 1.2.0'
 
 
 # ----------------------------------------------------------------------------- configuración
@@ -50,6 +54,10 @@ MOCK_GPIO = os.environ.get('MOCK_GPIO', '0') == '1'
 SESSION_FILE = Path(os.environ.get('SESSION_FILE', '/var/lib/gowayki/session.json'))
 PAIR_CODE_FILE = Path(os.environ.get('PAIR_CODE_FILE', '/etc/gowayki/pair.code'))
 KIOSK_USER = os.environ.get('KIOSK_USER', '')
+# Última configuración recibida (pines + automatización): se aplica al arrancar aunque no haya internet
+CONFIG_CACHE = SESSION_FILE.parent / 'config.json'
+# Cada cuánto se leen los PIR (segundos)
+LECTURA_PIR = float(os.environ.get('LECTURA_PIR', '0.2'))
 
 
 def log(msg):
@@ -180,6 +188,11 @@ def es_boton(nombre):
     return any(p in n for p in ('botón', 'boton', 'button', 'sos', 'pulsador'))
 
 
+def es_pir(nombre):
+    n = nombre.lower()
+    return 'pir' in n or 'sr501' in n or 'movimiento' in n or 'presencia' in n
+
+
 def es_dht(nombre):
     return 'dht' in nombre.lower()
 
@@ -192,9 +205,9 @@ class GPIOSimulado:
     def __init__(self):
         self.pines = {}
 
-    def configurar(self, bcm, modo, nombre):
-        self.pines[bcm] = {'modo': modo, 'nombre': nombre, 'valor': 'OFF'}
-        log(f'[GPIO simulado] GPIO{bcm} configurado como {modo} ({nombre})')
+    def configurar(self, bcm, modo, nombre, pwm=False):
+        self.pines[bcm] = {'modo': modo, 'nombre': nombre, 'valor': 'OFF', 'brillo': 0}
+        log(f'[GPIO simulado] GPIO{bcm} configurado como {modo}{" (PWM)" if pwm else ""} ({nombre})')
 
     def escribir(self, bcm, encendido):
         p = self.pines[bcm]
@@ -203,10 +216,20 @@ class GPIOSimulado:
             p['valor'] = nuevo
             log(f'[GPIO simulado] GPIO{bcm} ({p["nombre"]}) -> {nuevo}')
 
+    def brillo(self, bcm, pct):
+        p = self.pines[bcm]
+        if p['brillo'] != pct:
+            p['brillo'] = pct
+            log(f'[GPIO simulado] GPIO{bcm} ({p["nombre"]}) -> brillo {pct} %')
+
     def leer(self, bcm):
         p = self.pines[bcm]
         if p['modo'] == 'sensor':
             return '22.0C 40%' if es_dht(p['nombre']) else 'simulado'
+        if p['modo'] == 'entrada' and es_pir(p['nombre']):
+            # Gente que llega cada minuto: el PIR 1 la ve 12 s y el PIR 2 (asientos) 6 s más tarde
+            t = time.time() % 60
+            return '1' if ((t < 12) if bcm % 4 == 1 else (18 <= t < 24)) else '0'
         return '0'
 
     def liberar(self, bcm):
@@ -228,9 +251,12 @@ class GPIOReal:
         self.dht = {}
         self.ultima_dht = {}
 
-    def configurar(self, bcm, modo, nombre):
+    def configurar(self, bcm, modo, nombre, pwm=False):
         self.liberar(bcm)
-        if modo == 'salida':
+        if modo == 'salida' and pwm:
+            # LED con brillo regulable (PWM por software: sirve en cualquier GPIO)
+            self.dispositivos[bcm] = self.gz.PWMLED(bcm, active_high=True, initial_value=0, frequency=200)
+        elif modo == 'salida':
             self.dispositivos[bcm] = self.gz.OutputDevice(bcm, active_high=True, initial_value=False)
         elif modo == 'entrada':
             # Botón con pull-up interno (cerrado = presionado); PIR y otros con su propia salida
@@ -242,7 +268,18 @@ class GPIOReal:
                 self.dht[bcm] = adafruit_dht.DHT22(getattr(board, f'D{bcm}'), use_pulseio=False)
             except Exception as e:  # noqa: BLE001
                 log(f'DHT22 en GPIO{bcm} sin driver ({e}); instala adafruit-circuitpython-dht')
-        log(f'GPIO{bcm} configurado como {modo} ({nombre})')
+        log(f'GPIO{bcm} configurado como {modo}{" con PWM" if pwm else ""} ({nombre})')
+
+    def brillo(self, bcm, pct):
+        d = self.dispositivos.get(bcm)
+        if d is None:
+            return
+        valor = max(0, min(100, pct)) / 100
+        if hasattr(d, 'frequency'):  # PWMLED
+            if abs(d.value - valor) > 0.001:
+                d.value = valor
+        elif bool(d.value) != (valor > 0):  # salida sin PWM: encendido / apagado
+            d.on() if valor > 0 else d.off()
 
     def escribir(self, bcm, encendido):
         d = self.dispositivos.get(bcm)
@@ -301,9 +338,15 @@ class Pines:
 
     def __init__(self, gpio):
         self.gpio = gpio
-        self.config = {}  # bcm -> (modo, nombre)
+        self.config = {}  # bcm -> (modo, nombre, pwm)
+        self.lock = threading.RLock()  # el hilo de la automatización usa los mismos pines
 
-    def aplicar(self, lista):
+    def aplicar(self, lista, automaticos=()):
+        """automaticos: GPIO de los LEDs que maneja la automatización (van con PWM y sin estado manual)."""
+        with self.lock:
+            self._aplicar(lista, set(automaticos))
+
+    def _aplicar(self, lista, automaticos):
         deseado = {int(p['gpio_bcm']): p for p in lista or []}
         for bcm in list(self.config):
             if bcm not in deseado:
@@ -311,7 +354,7 @@ class Pines:
                 del self.config[bcm]
                 log(f'GPIO{bcm} liberado (ya no está en el panel)')
         for bcm, p in deseado.items():
-            clave = (p.get('modo'), p.get('nombre', ''))
+            clave = (p.get('modo'), p.get('nombre', ''), p.get('modo') == 'salida' and bcm in automaticos)
             if self.config.get(bcm) != clave:
                 try:
                     self.gpio.configurar(bcm, *clave)
@@ -319,15 +362,19 @@ class Pines:
                 except Exception as e:  # noqa: BLE001
                     log(f'No se pudo configurar GPIO{bcm}: {e}')
                     continue
-            if p.get('modo') == 'salida':
+            if p.get('modo') == 'salida' and bcm not in automaticos:
                 try:
                     self.gpio.escribir(bcm, str(p.get('estado', '')).upper() == 'ON')
                 except Exception as e:  # noqa: BLE001
                     log(f'No se pudo escribir GPIO{bcm}: {e}')
 
     def lecturas(self):
+        with self.lock:
+            return self._lecturas()
+
+    def _lecturas(self):
         datos = {}
-        for bcm, (modo, _) in self.config.items():
+        for bcm, (modo, *_) in self.config.items():
             if modo in ('entrada', 'sensor'):
                 try:
                     datos[str(bcm)] = str(self.gpio.leer(bcm))[:20]
@@ -336,8 +383,109 @@ class Pines:
         return datos
 
     def cerrar(self):
-        self.gpio.cerrar()
-        self.config.clear()
+        with self.lock:
+            self.gpio.cerrar()
+            self.config.clear()
+
+
+# ----------------------------------------------------------------------------- paradero smart
+
+class Automatizacion(threading.Thread):
+    """Presencia → luces, ejecutada en la Raspberry (no depende del servidor ni de internet).
+
+    modos: manual (no hace nada) · auto (PIR → brillo_activo; sin nadie por espera_seg → brillo_ahorro)
+           · encendido (siempre brillo_activo) · ahorro (siempre brillo_ahorro) · apagado (0 %)
+    """
+
+    def __init__(self, pines, al_cambiar):
+        super().__init__(daemon=True, name='automatizacion')
+        self.pines = pines
+        self.al_cambiar = al_cambiar  # avisa al agente para mandar un latido enseguida
+        self.cfg = {'modo': 'manual'}
+        self.ultimo_movimiento = None
+        self.hay_gente = False
+        self.brillo_actual = None
+        self.pir_estado = {}
+        self.corriendo = True
+
+    def configurar(self, cfg):
+        cfg = dict(cfg or {'modo': 'manual'})
+        if cfg != self.cfg:
+            log(f'Automatización: modo {cfg.get("modo")} · PIR {cfg.get("pir")} · LEDs {cfg.get("leds")} · '
+                f'{cfg.get("brillo_activo")} % / ahorro {cfg.get("brillo_ahorro")} % · espera {cfg.get("espera_seg")} s')
+            self.cfg = cfg
+            self.brillo_actual = None  # vuelve a aplicar el brillo con la nueva configuración
+
+    def leds(self):
+        return [] if self.cfg.get('modo', 'manual') == 'manual' else [int(b) for b in self.cfg.get('leds') or []]
+
+    def paso(self):
+        cfg = self.cfg
+        modo = cfg.get('modo', 'manual')
+        if modo == 'manual':
+            self.hay_gente, self.pir_estado, self.brillo_actual = False, {}, None
+            return
+        ahora = time.time()
+        with self.pines.lock:
+            for bcm in cfg.get('pir') or []:
+                if self.pines.config.get(int(bcm), (None,))[0] == 'entrada':
+                    self.pir_estado[int(bcm)] = self.pines.gpio.leer(int(bcm)) == '1'
+        if any(self.pir_estado.values()):
+            self.ultimo_movimiento = ahora
+        espera = int(cfg.get('espera_seg') or 30)
+        gente = bool(self.ultimo_movimiento and ahora - self.ultimo_movimiento < espera)
+        activo, ahorro = int(cfg.get('brillo_activo', 100)), int(cfg.get('brillo_ahorro', 15))
+        objetivo = {'auto': activo if gente else ahorro, 'encendido': activo, 'ahorro': ahorro}.get(modo, 0)
+        if gente != self.hay_gente:
+            self.hay_gente = gente
+            if modo == 'auto':
+                log(f'Presencia detectada: LEDs al {activo} %' if gente else f'Paradero vacío {espera} s: LEDs en ahorro ({ahorro} %)')
+            self.al_cambiar()
+        # Se aplica en cada vuelta (no cambia nada si ya está igual): así un LED recién reconfigurado
+        # con PWM toma el brillo enseguida y no queda apagado
+        with self.pines.lock:
+            for bcm in self.leds():
+                if self.pines.config.get(bcm, (None,))[0] == 'salida':
+                    self.pines.gpio.brillo(bcm, objetivo)
+        if objetivo != self.brillo_actual:
+            self.brillo_actual = objetivo
+            self.al_cambiar()
+
+    def estado(self):
+        """Lo que ve el panel: va en el latido (info.presencia)."""
+        modo = self.cfg.get('modo', 'manual')
+        if modo == 'manual':
+            return {'modo': 'manual'}
+        hace = round(time.time() - self.ultimo_movimiento) if self.ultimo_movimiento else None
+        return {'modo': modo, 'hay_gente': self.hay_gente, 'brillo': self.brillo_actual,
+                'pir': {str(b): v for b, v in self.pir_estado.items()}, 'ultimo_movimiento_s': hace}
+
+    def run(self):
+        while self.corriendo:
+            try:
+                self.paso()
+            except Exception as e:  # noqa: BLE001  — un fallo de lectura no detiene las luces
+                log(f'Automatización: {e!r}')
+                time.sleep(2)
+            time.sleep(LECTURA_PIR)
+
+
+def guardar_config(resp):
+    datos = {'pines': resp.get('pines') or [], 'automatizacion': resp.get('automatizacion') or {}}
+    try:
+        if CONFIG_CACHE.exists() and json.loads(CONFIG_CACHE.read_text()) == datos:
+            return
+        CONFIG_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG_CACHE.write_text(json.dumps(datos))
+    except (OSError, ValueError) as e:
+        log(f'No se pudo guardar la configuración local: {e}')
+
+
+def cargar_config():
+    try:
+        return json.loads(CONFIG_CACHE.read_text())
+    except (OSError, ValueError):
+        return None
 
 
 # ----------------------------------------------------------------------------- Chromium kiosco
@@ -423,6 +571,8 @@ class Kiosco:
 class Agente:
     def __init__(self):
         self.pines = Pines(crear_gpio())
+        self.despertar = threading.Event()
+        self.auto = Automatizacion(self.pines, self.despertar.set)
         self.kiosco = Kiosco()
         self.espera_red = 0
         self.ultimo_aviso_codigo = 0
@@ -458,7 +608,8 @@ class Agente:
             'temperatura_cpu': temperatura_cpu(),
             'pines': self.pines.lecturas(),
             'info': {'ip': ip_local(), 'modelo': leer('/proc/device-tree/model', socket.gethostname()),
-                     'uptime_s': uptime_s(), 'gpio_real': self.pines.gpio.real, 'hostname': socket.gethostname(), **wifi()},
+                     'uptime_s': uptime_s(), 'gpio_real': self.pines.gpio.real, 'hostname': socket.gethostname(),
+                     'presencia': self.auto.estado(), **wifi()},
         }
         estado, resp = http('POST', '/api/kiosco/latido/', datos, token=sesion['token'])
         if estado == 401:
@@ -468,7 +619,8 @@ class Agente:
         if estado != 200:
             raise ErrorRed(f'latido respondió {estado}')
 
-        self.pines.aplicar(resp.get('pines'))
+        self.aplicar_config(resp)
+        guardar_config(resp)
         url = resp.get('url_pantalla')
         if url != sesion.get('url_pantalla') or self.kiosco.url is None:  # primera vez o cambió de paradero
             sesion['url_pantalla'] = url
@@ -484,8 +636,17 @@ class Agente:
             elif comando == 'reboot':
                 self.reiniciar()
 
+    def aplicar_config(self, datos):
+        self.auto.configurar(datos.get('automatizacion'))
+        self.pines.aplicar(datos.get('pines'), automaticos=self.auto.leds())
+
     def desvincular(self):
         borrar_sesion()
+        self.auto.configurar({'modo': 'manual'})
+        try:
+            CONFIG_CACHE.unlink()
+        except OSError:
+            pass
         self.kiosco.cerrar()
         self.kiosco.url = None
         self.pines.cerrar()
@@ -502,6 +663,11 @@ class Agente:
 
     def ejecutar(self):
         log(f'{VERSION} · servidor {API} · latido cada {INTERVALO} s')
+        guardada = cargar_config() if cargar_sesion() else None
+        if guardada:
+            log('Aplico la última configuración guardada (las luces funcionan aunque no haya internet)')
+            self.aplicar_config(guardada)
+        self.auto.start()
         while self.corriendo:
             try:
                 sesion = cargar_sesion() or self.vincular()
@@ -510,7 +676,11 @@ class Agente:
                 if self.espera_red:
                     log('✔ Conexión con el servidor restablecida')
                 self.espera_red = 0
-                time.sleep(INTERVALO if sesion else 10)
+                # Espera hasta el próximo latido; si cambia la presencia, el latido sale antes
+                self.despertar.wait(INTERVALO if sesion else 10)
+                if self.despertar.is_set():
+                    self.despertar.clear()
+                    time.sleep(0.5)
             except ErrorRed as e:
                 self.espera_red = min(60, max(5, self.espera_red * 2))
                 log(f'Sin conexión con el servidor ({e}); reintento en {self.espera_red} s')
@@ -522,6 +692,7 @@ class Agente:
     def detener(self, *_):
         log('Deteniendo el agente')
         self.corriendo = False
+        self.auto.corriendo = False
         self.kiosco.cerrar()
         self.pines.cerrar()
         sys.exit(0)

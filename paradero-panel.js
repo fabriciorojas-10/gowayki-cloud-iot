@@ -76,6 +76,14 @@ module.exports = function paraderoPanel({ app, requireAuth }) {
     ruta((req) => django(`/api/pines/${Number(req.params.id)}/cambiar/`, { method: 'POST', body: { estado: req.body.estado } })));
   app.post('/api/pd/dispositivos/:id/comando', requireAuth,
     ruta((req) => django(`/api/dispositivos/${Number(req.params.id)}/comando/`, { method: 'POST', body: { comando: req.body.comando } })));
+  // Paradero smart: presencia (PIR) → LEDs. La Raspberry la ejecuta y la recibe en su próximo latido
+  app.post('/api/pd/dispositivos/:id/automatizacion', requireAuth, ruta((req) => {
+    const permitidos = ['modo', 'pir', 'leds', 'brillo_activo', 'brillo_ahorro', 'espera_seg'];
+    const body = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => permitidos.includes(k)));
+    return django(`/api/dispositivos/${Number(req.params.id)}/automatizacion/`, { method: 'POST', body });
+  }));
+  app.post('/api/pd/dispositivos/:id/plantilla-paradero-smart', requireAuth,
+    ruta((req) => django(`/api/dispositivos/${Number(req.params.id)}/plantilla-paradero-smart/`, { method: 'POST' })));
   app.post('/api/pd/dispositivos/:id/codigo', requireAuth,
     ruta((req) => django(`/api/dispositivos/${Number(req.params.id)}/codigo/`, { method: 'POST' })));
 };

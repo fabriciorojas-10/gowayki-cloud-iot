@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, authentication_classes, permission_classes, throttle_classes
@@ -8,7 +9,17 @@ from rest_framework.throttling import ScopedRateThrottle
 from cuentas.permisos import EsAdmin
 
 from .models import Dispositivo, PinGPIO
-from .serializers import DispositivoSerializer, LatidoSerializer, PIN_FISICO_A_BCM, PinGPIOSerializer, VincularSerializer
+from .serializers import AutomatizacionSerializer, DispositivoSerializer, LatidoSerializer, PIN_FISICO_A_BCM, PinGPIOSerializer, VincularSerializer
+
+
+# Cableado del paradero smart: 2 sensores PIR HC-SR501 y 3 LED de 220 Ω, cada uno en su GPIO
+PARADERO_SMART = [
+    (17, 11, 'PIR 1 (HC-SR501)', PinGPIO.Modo.ENTRADA, 'Detecta personas en el paradero · VCC 5 V (pin 2), GND (pin 6)'),
+    (27, 13, 'PIR 2 (HC-SR501)', PinGPIO.Modo.ENTRADA, 'Detecta personas sentadas · VCC 5 V (pin 2), GND (pin 6)'),
+    (22, 15, 'LED 1', PinGPIO.Modo.SALIDA, 'Iluminación del paradero · 220 Ω en serie'),
+    (23, 16, 'LED 2', PinGPIO.Modo.SALIDA, 'Iluminación del paradero · 220 Ω en serie'),
+    (24, 18, 'LED 3', PinGPIO.Modo.SALIDA, 'Iluminación del paradero · 220 Ω en serie'),
+]
 
 
 class DispositivoViewSet(viewsets.ModelViewSet):
@@ -39,6 +50,32 @@ class DispositivoViewSet(viewsets.ModelViewSet):
         d.comando_pendiente = comando
         d.save(update_fields=['comando_pendiente'])
         return Response({'ok': True, 'comando': comando})
+
+    @action(detail=True, methods=['get', 'post'])
+    def automatizacion(self, request, pk=None):
+        """GET/POST /api/dispositivos/{id}/automatizacion/ — presencia (PIR) → LEDs, la ejecuta la Raspberry."""
+        d = self.get_object()
+        if request.method == 'GET':
+            return Response(d.config_automatizacion())
+        ser = AutomatizacionSerializer(data={**d.config_automatizacion(), **request.data}, context={'dispositivo': d})
+        ser.is_valid(raise_exception=True)
+        d.automatizacion = ser.validated_data
+        d.save(update_fields=['automatizacion'])
+        return Response(d.config_automatizacion())
+
+    @action(detail=True, methods=['post'], url_path='plantilla-paradero-smart')
+    def plantilla_paradero_smart(self, request, pk=None):
+        """POST — reemplaza los pines por el cableado del paradero smart (2 PIR HC-SR501 + 3 LED) y activa el modo automático."""
+        d = self.get_object()
+        if d.tipo != Dispositivo.Tipo.RASPBERRY:
+            return Response({'detail': 'La plantilla es para Raspberry Pi.'}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            d.pines.all().delete()
+            for bcm, fisico, nombre, modo, desc in PARADERO_SMART:
+                PinGPIO.objects.create(dispositivo=d, gpio_bcm=bcm, pin_fisico=fisico, nombre=nombre, modo=modo, descripcion=desc)
+            d.automatizacion = {**Dispositivo.AUTOMATIZACION_DEFECTO, 'modo': 'auto', 'pir': [17, 27], 'leds': [22, 23, 24]}
+            d.save(update_fields=['automatizacion'])
+        return Response(DispositivoSerializer(d).data)
 
     @action(detail=False, url_path='mapa-pines')
     def mapa_pines(self, request):
@@ -131,4 +168,5 @@ def latido(request):
             estado=valor[:20], actualizado=timezone.now())
 
     pines = list(d.pines.values('gpio_bcm', 'pin_fisico', 'nombre', 'modo', 'estado'))
-    return Response({'comando': comando or None, 'url_pantalla': _url_pantalla(d), 'pines': pines})
+    return Response({'comando': comando or None, 'url_pantalla': _url_pantalla(d), 'pines': pines,
+                     'automatizacion': d.config_automatizacion()})

@@ -20,7 +20,7 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `backend-django/` | **Paradero Digital**: API REST (Django + DRF + JWT) de rutas, paraderos, anuncios, campañas, órdenes y Raspberry Pi |
 | `backend-spring/` | **Paradero Digital**: microservicios Spring Boot (pagos hexagonal+MVC :8081, boletas :8082, agente :8083). Informe Beeck en `backend-spring/docs/` |
 | `frontend-react/` | **Paradero Digital**: portal de empresas, panel GoWayki, espacio por integrante y pantalla del paradero (React + Vite) |
-| `pi-agent/` | Agente de la Raspberry Pi (vinculación, latidos, GPIO y Chromium en modo kiosco) |
+| `pi-agent/` | Agente de la Raspberry Pi: vinculación, latidos, GPIO, paradero smart (PIR → LED) y Chromium en modo kiosco. Instalación y cableado en `pi-agent/README.md` |
 | `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |
 
 ---
@@ -407,7 +407,7 @@ Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association
 | Pestaña | Qué tiene |
 |---|---|
 | **ESP32** | Potenciómetro, MQ-2, los 5 LEDs con brillo y escenas, alarma de gas, Digital Twin y parámetros del servidor |
-| **Raspberry Pi** | Estado de cada Raspberry (en línea, último latido, IP, temperatura de CPU, agente), conector de 40 pines dibujado con los pines en uso, libres, de alimentación y reservados; encender/apagar salidas, agregar o quitar pines, sugerencias de qué conectar, recargar/reiniciar y código de vinculación |
+| **Raspberry Pi** | **Paradero smart**: 2 PIR HC-SR501 y 3 LED en vivo, modo automático (gente → luz, vacío → ahorro), encendido, ahorro, apagado o manual, brillos y tiempo de espera; estado de cada Raspberry (en línea, último latido, red Wi-Fi, IP, temperatura de CPU, agente), conector de 40 pines dibujado con los pines en uso, libres, de alimentación y reservados; encender/apagar salidas, agregar o quitar pines, sugerencias de qué conectar, recargar/reiniciar y código de vinculación |
 | **Paradero** | Paraderos con pantalla (abre el del integrante con sesión), vista previa de lo que se ve en la pantalla, cola de anuncios (pagados y predeterminados), rutas que pasan, pantallas en línea |
 | **Consola MQTT** | Suscribirse, publicar y ver el tráfico |
 

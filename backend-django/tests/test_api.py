@@ -325,6 +325,46 @@ class DispositivosTests(BaseAPITest):
         r = self.client.post('/api/kiosco/latido/', {}, format='json', HTTP_AUTHORIZATION=f'Bearer {token}')
         self.assertIsNone(r.data['comando'])  # el comando se entrega una sola vez
 
+    def test_plantilla_paradero_smart_y_automatizacion(self):
+        pi = Dispositivo.objects.create(nombre='Pi', tipo='raspberry', paradero=self.p1)
+        PinGPIO.objects.create(dispositivo=pi, gpio_bcm=4, pin_fisico=7, nombre='Viejo', modo='entrada')
+        self.login(self.admin)
+        # Por defecto: modo manual (la Raspberry se comporta como antes)
+        self.assertEqual(self.client.get(f'/api/dispositivos/{pi.id}/automatizacion/').data['modo'], 'manual')
+
+        # La plantilla reemplaza los pines por 2 PIR + 3 LED y activa el modo automático
+        r = self.client.post(f'/api/dispositivos/{pi.id}/plantilla-paradero-smart/')
+        self.assertEqual(r.status_code, 200)
+        pines = {p['gpio_bcm']: (p['pin_fisico'], p['modo']) for p in r.data['pines']}
+        self.assertEqual(pines, {17: (11, 'entrada'), 27: (13, 'entrada'), 22: (15, 'salida'),
+                                 23: (16, 'salida'), 24: (18, 'salida')})
+        self.assertEqual(r.data['automatizacion']['modo'], 'auto')
+        self.assertEqual(r.data['automatizacion']['leds'], [22, 23, 24])
+
+        url = f'/api/dispositivos/{pi.id}/automatizacion/'
+        r = self.client.post(url, {'modo': 'ahorro', 'brillo_ahorro': 20, 'espera_seg': 45}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual((r.data['modo'], r.data['brillo_ahorro'], r.data['espera_seg'], r.data['pir']), ('ahorro', 20, 45, [17, 27]))
+        # Validaciones: un PIR que no es entrada, LED que no es salida, ahorro mayor que presencia, modo inventado
+        self.assertEqual(self.client.post(url, {'pir': [22]}, format='json').status_code, 400)
+        self.assertEqual(self.client.post(url, {'leds': [17]}, format='json').status_code, 400)
+        self.assertEqual(self.client.post(url, {'brillo_activo': 30, 'brillo_ahorro': 60}, format='json').status_code, 400)
+        self.assertEqual(self.client.post(url, {'modo': 'fiesta'}, format='json').status_code, 400)
+        self.assertEqual(self.client.post(url, {'modo': 'auto', 'pir': []}, format='json').status_code, 400)
+
+        # La Raspberry recibe la configuración en cada latido
+        token = pi.vincular()
+        self.client.force_authenticate(None)
+        r = self.client.post('/api/kiosco/latido/', {'info': {'presencia': {'hay_gente': True, 'brillo': 100}}},
+                             format='json', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(r.data['automatizacion']['modo'], 'ahorro')
+        pi.refresh_from_db()
+        self.assertTrue(pi.info['presencia']['hay_gente'])
+
+        # Solo el administrador (o el panel) cambia la automatización
+        self.login(self.sharon)
+        self.assertEqual(self.client.post(url, {'modo': 'apagado'}, format='json').status_code, 403)
+
     def test_pin_fisico_debe_coincidir_con_el_gpio(self):
         pi = Dispositivo.objects.create(nombre='Pi', tipo='raspberry')
         self.login(self.admin)

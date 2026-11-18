@@ -45,7 +45,9 @@ python3 -m venv --system-site-packages "$DESTINO/venv"
 
 echo "== Servicio systemd"
 systemctl daemon-reload
-systemctl enable --now gowayki-pi.service
+systemctl enable gowayki-pi.service
+# restart (no solo start): al volver a correr el instalador para actualizar, toma el código nuevo
+systemctl restart gowayki-pi.service
 
 cat <<FIN
 

@@ -35,8 +35,36 @@ class PinGPIOSerializer(serializers.ModelSerializer):
         return data
 
 
+class AutomatizacionSerializer(serializers.Serializer):
+    """Valida la automatización por presencia de una Raspberry (los GPIO deben ser pines suyos)."""
+
+    modo = serializers.ChoiceField(choices=Dispositivo.MODOS_AUTOMATIZACION)
+    pir = serializers.ListField(child=serializers.IntegerField(min_value=0, max_value=27), max_length=8)
+    leds = serializers.ListField(child=serializers.IntegerField(min_value=0, max_value=27), max_length=8)
+    brillo_activo = serializers.IntegerField(min_value=1, max_value=100)
+    brillo_ahorro = serializers.IntegerField(min_value=0, max_value=100)
+    espera_seg = serializers.IntegerField(min_value=5, max_value=1800)
+
+    def validate(self, data):
+        d = self.context['dispositivo']
+        modos = {p.gpio_bcm: p.modo for p in d.pines.all()}
+        for campo, modo, que in (('pir', PinGPIO.Modo.ENTRADA, 'entrada'), ('leds', PinGPIO.Modo.SALIDA, 'salida')):
+            data[campo] = sorted(set(data[campo]))
+            malos = [f'GPIO{b}' for b in data[campo] if modos.get(b) != modo]
+            if malos:
+                raise serializers.ValidationError({campo: f'{", ".join(malos)} no es un pin de {que} de esta Raspberry.'})
+        if data['modo'] == 'auto' and not data['pir']:
+            raise serializers.ValidationError({'pir': 'El modo automático necesita al menos un sensor PIR.'})
+        if data['modo'] != 'manual' and not data['leds']:
+            raise serializers.ValidationError({'leds': 'Elige qué LEDs controla la automatización.'})
+        if data['brillo_ahorro'] > data['brillo_activo']:
+            raise serializers.ValidationError({'brillo_ahorro': 'El brillo de ahorro no puede ser mayor que el de presencia.'})
+        return data
+
+
 class DispositivoSerializer(serializers.ModelSerializer):
     en_linea = serializers.BooleanField(read_only=True)
+    automatizacion = serializers.SerializerMethodField()
     vinculado = serializers.BooleanField(read_only=True)
     paradero_nombre = serializers.CharField(source='paradero.nombre', read_only=True, default=None)
     pines = PinGPIOSerializer(many=True, read_only=True)
@@ -45,9 +73,12 @@ class DispositivoSerializer(serializers.ModelSerializer):
         model = Dispositivo
         fields = ['id', 'nombre', 'tipo', 'paradero', 'paradero_nombre', 'en_linea', 'vinculado',
                   'codigo_vinculacion', 'codigo_expira', 'comando_pendiente', 'ultimo_latido', 'ip',
-                  'version_agente', 'temperatura_cpu', 'info', 'pines', 'creado']
+                  'version_agente', 'temperatura_cpu', 'info', 'automatizacion', 'pines', 'creado']
         read_only_fields = ['codigo_vinculacion', 'codigo_expira', 'comando_pendiente', 'ultimo_latido', 'ip',
                             'version_agente', 'temperatura_cpu', 'info', 'creado']
+
+    def get_automatizacion(self, obj):
+        return obj.config_automatizacion()
 
 
 class VincularSerializer(serializers.Serializer):

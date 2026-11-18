@@ -35,9 +35,20 @@ class Dispositivo(models.Model):
     version_agente = models.CharField(max_length=40, blank=True)
     temperatura_cpu = models.FloatField(null=True, blank=True)
     info = models.JSONField(default=dict, blank=True)
+    # Automatización por presencia que ejecuta la propia Raspberry (sigue funcionando sin internet)
+    automatizacion = models.JSONField(default=dict, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 
     ONLINE_SEGUNDOS = 120
+
+    # modo: manual (cada pin desde el panel) · auto (PIR → LEDs) · encendido · ahorro · apagado
+    MODOS_AUTOMATIZACION = ('manual', 'auto', 'encendido', 'ahorro', 'apagado')
+    AUTOMATIZACION_DEFECTO = {'modo': 'manual', 'pir': [], 'leds': [], 'brillo_activo': 100,
+                              'brillo_ahorro': 15, 'espera_seg': 30}
+
+    def config_automatizacion(self):
+        """Configuración completa (con valores por defecto) que recibe la Raspberry en cada latido."""
+        return {**self.AUTOMATIZACION_DEFECTO, **(self.automatizacion or {})}
 
     class Meta:
         ordering = ['nombre']

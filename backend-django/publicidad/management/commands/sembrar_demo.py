@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from cuentas.models import PerfilEmpresa, Usuario
 from dispositivos.models import Dispositivo, PinGPIO
+from dispositivos.views import PARADERO_SMART
 from publicidad.models import Anuncio, Campania, Plan
 from transporte.models import Paradero
 from ventas.models import Orden
@@ -159,18 +160,14 @@ class Command(BaseCommand):
                           'media_url': f'/static/anuncios/{archivo}.svg', 'enlace': enlace, 'duracion_seg': 10,
                           'estado': Anuncio.Estado.APROBADO, 'predeterminado': True})
 
-        # Raspberry Pi del paradero de Sharon con los pines del proyecto
+        # Raspberry Pi del paradero de Sharon: paradero smart (2 PIR + 3 LED, presencia automática)
         pi, _ = Dispositivo.objects.update_or_create(
             nombre='Raspberry Pi · Goyeneche', defaults={'tipo': Dispositivo.Tipo.RASPBERRY, 'paradero': paraderos[4]})
-        for bcm, fisico, nombre, modo, desc in [
-            (4, 7, 'Sensor PIR (presencia)', PinGPIO.Modo.ENTRADA, 'Despierta la pantalla al detectar a alguien'),
-            (17, 11, 'LED de estado', PinGPIO.Modo.SALIDA, 'Encendido = paradero en línea'),
-            (27, 13, 'Buzzer', PinGPIO.Modo.SALIDA, 'Aviso sonoro de bus por llegar'),
-            (22, 15, 'Botón SOS / accesibilidad', PinGPIO.Modo.ENTRADA, 'Pide ayuda o activa lectura en voz alta'),
-            (23, 16, 'DHT22 (temperatura/humedad)', PinGPIO.Modo.SENSOR, 'Clima que se muestra en pantalla'),
-        ]:
-            PinGPIO.objects.update_or_create(dispositivo=pi, gpio_bcm=bcm, defaults={
-                'pin_fisico': fisico, 'nombre': nombre, 'modo': modo, 'descripcion': desc})
+        if not pi.pines.exists():  # no pisa los pines que el grupo ya configuró desde el panel
+            for bcm, fisico, nombre, modo, desc in PARADERO_SMART:
+                PinGPIO.objects.create(dispositivo=pi, gpio_bcm=bcm, pin_fisico=fisico, nombre=nombre, modo=modo, descripcion=desc)
+            pi.automatizacion = {**Dispositivo.AUTOMATIZACION_DEFECTO, 'modo': 'auto', 'pir': [17, 27], 'leds': [22, 23, 24]}
+            pi.save(update_fields=['automatizacion'])
 
         # Empresa de ejemplo con una campaña pagada y activa
         empresa = self.usuario('cafemisti', rol=Usuario.Rol.EMPRESA, first_name='Lucía', last_name='Paredes',

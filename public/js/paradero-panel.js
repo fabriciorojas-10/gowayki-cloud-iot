@@ -20,6 +20,8 @@
   let piSel = null;        // id de la Raspberry elegida
   let paraderoSel = null;  // id del paradero elegido
   let refresco = null;
+  let smartSucio = false;  // el usuario está editando los ajustes: el refresco no los pisa
+  let smartPi = null;      // Raspberry cuyos ajustes están cargados en el formulario
   let carrusel = null;
 
   async function api(method, url, body) {
@@ -75,6 +77,34 @@
     el('tab-raspberry').innerHTML = `
       <div class="pd-aviso" id="rpi-aviso" hidden></div>
       <div class="pd-selector" id="rpi-selector"></div>
+      <div class="card pd-smart" id="rpi-smart">
+        <div class="card-header"><h2>Paradero smart · presencia y luces</h2><span class="pin-badge" id="smart-badge">—</span></div>
+        <div class="pd-smart-grid">
+          <div class="pd-smart-vivo" id="smart-vivo"></div>
+          <div class="pd-smart-control">
+            <p class="pd-subtitulo">Modo</p>
+            <div class="pd-modos" id="smart-modos">
+              <button type="button" data-modo="auto"><b>Automático</b><small>Gente → luz · sin gente → ahorro</small></button>
+              <button type="button" data-modo="encendido"><b>Encendido</b><small>Siempre al brillo con gente</small></button>
+              <button type="button" data-modo="ahorro"><b>Ahorro</b><small>Siempre al brillo de ahorro</small></button>
+              <button type="button" data-modo="apagado"><b>Apagado</b><small>Los 3 LED en 0 %</small></button>
+              <button type="button" data-modo="manual"><b>Manual</b><small>Cada LED con su botón ON/OFF</small></button>
+            </div>
+            <form id="smart-form" class="pd-smart-form">
+              <label>Brillo con gente <output name="o_activo"></output><input type="range" name="brillo_activo" min="1" max="100" step="1"></label>
+              <label>Brillo en ahorro <output name="o_ahorro"></output><input type="range" name="brillo_ahorro" min="0" max="100" step="1"></label>
+              <label>Pasar a ahorro tras <output name="o_espera"></output><input type="range" name="espera_seg" min="5" max="300" step="5"></label>
+              <div class="pd-smart-pines"><span>Sensores PIR</span><div id="smart-pir"></div></div>
+              <div class="pd-smart-pines"><span>LEDs que controla</span><div id="smart-leds"></div></div>
+              <div class="pd-smart-acciones">
+                <button class="pd-btn principal" type="submit" id="smart-guardar">Guardar ajustes</button>
+                <button class="pd-btn" type="button" id="smart-plantilla">Cargar cableado del paradero smart</button>
+              </div>
+            </form>
+            <p class="pd-nota" id="smart-nota"></p>
+          </div>
+        </div>
+      </div>
       <div class="grid-12 pd-grid">
         <div class="card col-4" id="rpi-estado"></div>
         <div class="card col-4 pd-header-card">
@@ -146,6 +176,11 @@
         </div>
       </div>`;
     el('rpi-form').addEventListener('submit', agregarPin);
+    const f = el('smart-form');
+    f.addEventListener('input', () => { smartSucio = true; mostrarValores(); });
+    f.addEventListener('submit', guardarSmart);
+    el('smart-plantilla').onclick = cargarPlantilla;
+    el('smart-modos').querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => cambiarModo(b.dataset.modo));
     el('rpi-form').pin_fisico.addEventListener('input', (e) => {
       const n = Number(e.target.value);
       const bcm = estado?.mapa.find((m) => m.pin_fisico === n);
@@ -218,6 +253,8 @@
     });
     el('rpi-header').querySelectorAll('.pd-pin.libre').forEach((b) => b.onclick = () => prellenar({ pin_fisico: Number(b.dataset.fisico), gpio_bcm: bcm[b.dataset.fisico] }));
 
+    pintarSmart(pi);
+
     // Lista de pines en uso
     el('rpi-lista').innerHTML = `
       <div class="card-header"><h2>Pines en uso</h2><span class="pin-badge">${pi.pines.length}</span></div>
@@ -225,7 +262,9 @@
         <div class="pd-pin-item">
           <i class="pd-dot ${p.modo}"></i>
           <div class="pd-pin-info"><b>${esc(p.nombre)}</b><small>GPIO${p.gpio_bcm} · pin ${p.pin_fisico} · ${MODOS[p.modo]}${p.descripcion ? ' · ' + esc(p.descripcion) : ''}</small></div>
-          ${p.modo === 'salida'
+          ${p.modo === 'salida' && ledAutomatico(pi, p.gpio_bcm)
+            ? `<span class="pd-lectura auto" title="Lo maneja el modo ${esc(pi.automatizacion.modo)}">AUTO${brilloAuto(pi) != null ? ' · ' + brilloAuto(pi) + ' %' : ''}</span>`
+            : p.modo === 'salida'
             ? `<button class="pd-toggle ${p.estado === 'ON' ? 'on' : ''}" data-pin="${p.id}" data-estado="${p.estado === 'ON' ? 'OFF' : 'ON'}">${p.estado === 'ON' ? 'ON' : 'OFF'}</button>`
             : `<span class="pd-lectura">${esc(p.estado || '—')}</span>`}
           <button class="pd-quitar" data-quitar="${p.id}" title="Quitar pin">×</button>
@@ -242,6 +281,111 @@
     el('rpi-sugeridos').querySelectorAll('[data-sug]').forEach((b) => b.onclick = () => prellenar(libres[Number(b.dataset.sug)]));
   }
 
+  // ------------------------------------------------------------------ Paradero smart
+  const NOMBRE_MODO = { auto: 'AUTOMÁTICO', encendido: 'ENCENDIDO', ahorro: 'AHORRO', apagado: 'APAGADO', manual: 'MANUAL' };
+  const ledAutomatico = (pi, bcm) => pi.automatizacion && pi.automatizacion.modo !== 'manual' && (pi.automatizacion.leds || []).includes(bcm);
+  const presencia = (pi) => (pi.info && pi.info.presencia) || {};
+  const brilloAuto = (pi) => (presencia(pi).modo === pi.automatizacion.modo ? presencia(pi).brillo : null);
+  const nombrePin = (pi, bcm) => (pi.pines.find((p) => p.gpio_bcm === bcm) || {}).nombre || `GPIO${bcm}`;
+
+  function segundosDesde(pi) {
+    // ultimo_movimiento_s es el valor al momento del latido: se le suma lo que pasó desde entonces
+    const s = presencia(pi).ultimo_movimiento_s;
+    if (s == null) return null;
+    return s + Math.max(0, Math.round((Date.now() - new Date(pi.ultimo_latido).getTime()) / 1000));
+  }
+
+  function pintarSmart(pi) {
+    const cfg = pi.automatizacion || { modo: 'manual', pir: [], leds: [] };
+    const pres = presencia(pi);
+    const aplicado = pres.modo === cfg.modo || (cfg.modo === 'manual' && !pres.modo) || (cfg.modo === 'manual' && pres.modo === 'manual');
+    const entradas = pi.pines.filter((p) => p.modo === 'entrada');
+    const salidas = pi.pines.filter((p) => p.modo === 'salida');
+
+    // Estado en vivo
+    let titulo, clase, detalle;
+    if (!pi.en_linea) { titulo = 'Raspberry sin conexión'; clase = 'off'; detalle = 'Las luces siguen funcionando con la última configuración que recibió.'; }
+    else if (cfg.modo === 'manual') { titulo = 'Modo manual'; clase = 'manual'; detalle = 'Cada LED se prende y apaga desde "Pines en uso".'; }
+    else if (!aplicado) { titulo = 'Aplicando el modo ' + NOMBRE_MODO[cfg.modo].toLowerCase() + '…'; clase = 'espera'; detalle = 'La Raspberry lo recibe en su próximo latido.'; }
+    else if (cfg.modo === 'auto') {
+      const s = segundosDesde(pi);
+      titulo = pres.hay_gente ? 'Hay gente en el paradero' : 'Paradero vacío · ahorro';
+      clase = pres.hay_gente ? 'gente' : 'vacio';
+      detalle = s == null ? 'Sin movimiento desde que arrancó el agente.' : `Último movimiento hace ${s < 90 ? s + ' s' : Math.round(s / 60) + ' min'}.`;
+    } else { titulo = 'Luces en ' + NOMBRE_MODO[cfg.modo].toLowerCase(); clase = cfg.modo === 'apagado' ? 'off' : 'manual'; detalle = 'Los sensores siguen midiendo, pero no cambian las luces.'; }
+
+    const pirs = (cfg.pir.length ? cfg.pir : entradas.map((p) => p.gpio_bcm)).map((b) => {
+      const pin = pi.pines.find((p) => p.gpio_bcm === b);
+      const activo = pres.pir && b in pres.pir ? pres.pir[b] : pin && pin.estado === '1';
+      return `<div class="pd-pir ${pi.en_linea && activo ? 'activo' : ''}"><i></i><b>${esc(nombrePin(pi, b))}</b><small>GPIO${b} · ${pi.en_linea && activo ? 'movimiento' : 'quieto'}</small></div>`;
+    }).join('') || '<div class="pd-vacio">Sin sensores PIR registrados.</div>';
+
+    const leds = (cfg.leds.length ? cfg.leds : salidas.map((p) => p.gpio_bcm)).map((b) => {
+      const pin = pi.pines.find((p) => p.gpio_bcm === b);
+      const brillo = !pi.en_linea ? 0 : ledAutomatico(pi, b) ? (brilloAuto(pi) ?? 0) : (pin && pin.estado === 'ON' ? 100 : 0);
+      return `<div class="pd-led" style="--b:${brillo / 100}"><span class="pd-led-bulbo"></span><b>${esc(nombrePin(pi, b))}</b><small>${brillo} %</small></div>`;
+    }).join('') || '<div class="pd-vacio">Sin LEDs registrados.</div>';
+
+    el('smart-vivo').innerHTML = `
+      <div class="pd-presencia ${clase}"><span class="pd-presencia-ico"></span><div><b>${esc(titulo)}</b><small>${esc(detalle)}</small></div></div>
+      <p class="pd-subtitulo">Sensores PIR HC-SR501</p><div class="pd-pirs">${pirs}</div>
+      <p class="pd-subtitulo">LEDs</p><div class="pd-leds">${leds}</div>`;
+    el('smart-badge').textContent = NOMBRE_MODO[cfg.modo] || '—';
+    el('smart-modos').querySelectorAll('[data-modo]').forEach((b) => b.classList.toggle('activo', b.dataset.modo === cfg.modo));
+
+    // Ajustes: solo se rellenan al cambiar de Raspberry o si nadie los está editando
+    if (smartPi !== pi.id || !smartSucio) {
+      const f = el('smart-form');
+      f.brillo_activo.value = cfg.brillo_activo; f.brillo_ahorro.value = cfg.brillo_ahorro; f.espera_seg.value = cfg.espera_seg;
+      const casillas = (lista, marcados, campo) => lista.map((p) =>
+        `<label class="pd-casilla"><input type="checkbox" name="${campo}" value="${p.gpio_bcm}" ${marcados.includes(p.gpio_bcm) ? 'checked' : ''}>${esc(p.nombre)} <small>GPIO${p.gpio_bcm}</small></label>`).join('')
+        || '<small class="pd-nota">Ninguno: carga el cableado del paradero smart o agrega los pines.</small>';
+      el('smart-pir').innerHTML = casillas(entradas, cfg.pir, 'pir');
+      el('smart-leds').innerHTML = casillas(salidas, cfg.leds, 'leds');
+      smartPi = pi.id; smartSucio = false;
+      mostrarValores();
+    }
+    const listo = entradas.length && salidas.length;
+    el('smart-plantilla').classList.toggle('principal', !listo);
+    el('smart-guardar').classList.toggle('principal', !!listo);
+    el('smart-nota').textContent = `La Raspberry decide sola con los PIR (sigue funcionando aunque se corte internet). Los cambios llegan en su próximo latido, cada pocos segundos.`;
+  }
+
+  function mostrarValores() {
+    const f = el('smart-form');
+    f.o_activo.value = f.brillo_activo.value + ' %';
+    f.o_ahorro.value = f.brillo_ahorro.value + ' %';
+    f.o_espera.value = f.espera_seg.value + ' s';
+  }
+
+  function leerSmart() {
+    const f = el('smart-form');
+    const marcados = (campo) => [...f.querySelectorAll(`input[name="${campo}"]:checked`)].map((c) => Number(c.value));
+    return { brillo_activo: Number(f.brillo_activo.value), brillo_ahorro: Number(f.brillo_ahorro.value), espera_seg: Number(f.espera_seg.value),
+      pir: marcados('pir'), leds: marcados('leds') };
+  }
+
+  async function guardarAutomatizacion(datos, okTexto) {
+    const ok = await accion(() => api('POST', `/api/pd/dispositivos/${piSel}/automatizacion`, datos), okTexto, true);
+    if (ok) smartSucio = false;
+  }
+  function guardarSmart(e) {
+    e.preventDefault();
+    guardarAutomatizacion(leerSmart(), '✔ Ajustes guardados: la Raspberry los aplica en su próximo latido.');
+  }
+  function cambiarModo(modo) {
+    // Si hay ajustes sin guardar, se envían junto con el modo
+    const datos = smartSucio ? { ...leerSmart(), modo } : { modo };
+    guardarAutomatizacion(datos, `✔ Modo ${NOMBRE_MODO[modo].toLowerCase()} enviado a la Raspberry.`);
+  }
+  function cargarPlantilla() {
+    const pi = piActual();
+    if (pi.pines.length && !confirm('Se reemplazan los pines de esta Raspberry por el cableado del paradero smart:\n'
+      + 'PIR 1 → GPIO17 (pin 11) · PIR 2 → GPIO27 (pin 13)\nLED 1 → GPIO22 (pin 15) · LED 2 → GPIO23 (pin 16) · LED 3 → GPIO24 (pin 18)\n\n¿Continuar?')) return;
+    smartSucio = false; smartPi = null;
+    accion(() => api('POST', `/api/pd/dispositivos/${piSel}/plantilla-paradero-smart`), '✔ Cableado del paradero smart cargado y modo automático activado.');
+  }
+
   function prellenar(datos) {
     const f = el('rpi-form');
     for (const [k, v] of Object.entries(datos)) if (f[k]) f[k].value = v;
@@ -249,10 +393,11 @@
     el('rpi-form-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  async function accion(fn, okTexto) {
+  async function accion(fn, okTexto, guardaSmart = false) {
     try {
       await fn();
       aviso('rpi', okTexto, 'ok');
+      if (guardaSmart) smartSucio = false;
       await cargarEstado();
       pintarRaspberry();
       return true;
@@ -385,7 +530,7 @@
         refresco = setInterval(async () => {
           if (el('tab-raspberry').hidden) return;
           try { await cargarEstado(); pintarRaspberry(); } catch { /* reintenta en el próximo ciclo */ }
-        }, 5000);
+        }, 3000);
       } else {
         await pintarParadero();
       }
