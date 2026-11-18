@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reto 1 — Crea la base de un integrante (tablas y datos de prueba) y su usuario MySQL dedicado,
-# que usan su Node-RED y su phpMyAdmin. Funciona en MySQL 8 y en MariaDB.
+# que usan su Node-RED y su phpMyAdmin. MySQL 8.
 # Uso:  sudo DB_NAME=iot_planta_sebastian DB_USER=nodered_sebastian bash deploy/02-crear-base-y-usuario.sh
 #       (normalmente lo llama crear-espacio-integrante.sh)
 # La clave se pide por teclado; no queda guardada en ningún archivo.

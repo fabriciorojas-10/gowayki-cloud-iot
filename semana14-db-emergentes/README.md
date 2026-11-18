@@ -1,6 +1,6 @@
 # Semana 14: Bases de datos con MySQL, phpMyAdmin y Node-RED
 
-La VM de Azure (`172-214-154-175.sslip.io`) **ya tiene MySQL 8.0** y phpMyAdmin, así que no se instala MariaDB. MariaDB es un derivado de MySQL: los comandos, `mysql_secure_installation`, phpMyAdmin y el nodo `node-red-node-mysql` funcionan igual con los dos. Instalar MariaDB obligaría a quitar MySQL y pondría en riesgo las bases que ya existen (`PETCLINIC_DB`, `iot_lab`), porque los dos motores usan el puerto 3306. Además, la VM tiene poca RAM (887 MB).
+Todo corre en el **MySQL 8.0** que ya tiene la VM de Azure (`172-214-154-175.sslip.io`), con phpMyAdmin y Node-RED. La consigna menciona MariaDB, pero MariaDB es un derivado de MySQL: los comandos, `mysql_secure_installation`, phpMyAdmin y el nodo `node-red-node-mysql` funcionan igual. Instalarlo obligaría a quitar MySQL, y con él las bases que ya existen.
 
 El ESP32 no se conecta directo a la base de datos: le habla a Node-RED por **MQTTS** con los mismos usuarios del grupo, y Node-RED es el único que consulta MySQL.
 
@@ -15,7 +15,7 @@ ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RE
 | Qué | Estado |
 |---|---|
 | MySQL 8.0.46 | Activo, solo en `127.0.0.1:3306`, con `root` por `auth_socket` (sin contraseña, solo con `sudo mysql`) |
-| Bases | `PETCLINIC_DB` (Jenkins, **no tocar**) e `iot_lab` (de Sharon: tablas `usuarios`, `accesos` y `eventos`) |
+| Bases | `PETCLINIC_DB` (Jenkins, **no tocar**), `iot_lab` (Sharon: su Node-RED la usa), `piero_gomez` (no es del grupo, **no tocar**) e `iot_planta_<nombre>` (semana 14) |
 | Usuarios MySQL | `admin` (todos los permisos) y `nodered_sharon` (solo `iot_lab`) |
 | phpMyAdmin | `https://db-sharon.172-214-154-175.sslip.io/` (NGINX + PHP 8.3-FPM, en `/var/www/db-sharon`) |
 | Node-RED | `nodered` (principal, editor en `https://172-214-154-175.sslip.io/admin/`) y una instancia por integrante: `nodered-sharon` :1881, `nodered-nico` :1882, `nodered-leonardo` :1885, `nodered-avril` :1886 |
@@ -41,8 +41,6 @@ ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RE
 | `generar-flujos.py` | Genera los flujos de `flows-integrantes/` (ahí está el código de cada nodo function) |
 | `firmware/reto2_crud_esp32/` | ESP32 con los 4 pulsadores CRUD (físico o Wokwi) |
 | `firmware/reto3_acceso_esp32/` | ESP32 con LED verde, LED rojo y servo, la barrera (físico o Wokwi) |
-| `deploy/01-instalar-mariadb.sh` | **No hace falta en esta VM.** Solo para un servidor sin motor de base de datos |
-| `deploy/03-instalar-phpmyadmin.sh`, `deploy/nginx-phpmyadmin.conf` | **Opcional:** phpMyAdmin también en `/phpmyadmin/` del dominio principal |
 
 ---
 
