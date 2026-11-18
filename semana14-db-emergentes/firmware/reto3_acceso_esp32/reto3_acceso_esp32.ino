@@ -1,5 +1,5 @@
 /*
- * Semana 14 — Reto 3: Control de acceso con credenciales validadas en MariaDB
+ * Semana 14 — Reto 3: Control de acceso con credenciales validadas en MySQL
  *
  *   LED Verde   GPIO 27  (con resistencia de 220 Ω a GND)
  *   LED Rojo    GPIO 14  (con resistencia de 220 Ω a GND)
@@ -7,7 +7,7 @@
  *
  * 1. El Monitor Serie pide Usuario y Contraseña (115200 baudios, fin de línea "Nueva línea").
  * 2. Al pulsar Enter se publica  planta/<MQTT_USER>/acceso/req  {"usuario":"...","clave":"..."}
- * 3. Node-RED consulta la tabla usuarios de MariaDB y responde en  planta/<MQTT_USER>/acceso/resp
+ * 3. Node-RED consulta la tabla usuarios de MySQL y responde en  planta/<MQTT_USER>/acceso/resp
  *      "PERMITIDO;<nombre>" -> LED verde + servo a 90° (puerta abierta)
  *      "DENEGADO;<motivo>"  -> LED rojo  + servo a 0°  (puerta cerrada)
  *
@@ -114,7 +114,7 @@ void enviarCredenciales(const String& clave) {
   String json = "{\"usuario\":\"" + jsonTexto(usuario) + "\",\"clave\":\"" + jsonTexto(clave) + "\"}";
   hayRespuesta = false;
   if (mqtt.publish(tReq.c_str(), json.c_str())) {
-    Serial.println("Consultando a MariaDB...");
+    Serial.println("Consultando a MySQL...");
     estado = ESPERANDO;
     tEstado = millis();
   } else {
@@ -142,7 +142,7 @@ bool leerLinea() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println("\nSemana 14 - Reto 3: Control de acceso con MariaDB");
+  Serial.println("\nSemana 14 - Reto 3: Control de acceso con MySQL");
 
   pinMode(PIN_VERDE, OUTPUT);
   pinMode(PIN_ROJO, OUTPUT);
@@ -199,7 +199,7 @@ void loop() {
         estado = MOSTRANDO;
         tEstado = millis();
       } else if (millis() - tEstado >= ESPERA_RESPUESTA_MS) {
-        denegar("el servidor no respondió (¿Node-RED o MariaDB caídos?)");
+        denegar("el servidor no respondió (¿Node-RED o MySQL caídos?)");
         estado = MOSTRANDO;
         tEstado = millis();
       }

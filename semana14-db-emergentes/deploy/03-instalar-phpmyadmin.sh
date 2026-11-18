@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Reto 1 — Paso 3: instala phpMyAdmin con PHP-FPM y lo publica en NGINX en
 #   https://<dominio>/phpmyadmin/   (dentro del mismo server HTTPS del panel)
+# En la VM del grupo ya hay phpMyAdmin (sitio db-sharon). Usar este script solo si se quiere también en /phpmyadmin/.
 # Uso:  sudo bash deploy/03-instalar-phpmyadmin.sh
 #       sudo NGINX_SITE=/etc/nginx/sites-available/otro bash deploy/03-instalar-phpmyadmin.sh
 # No instala Apache (chocaría con NGINX en el puerto 80).
@@ -8,7 +9,7 @@ set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Ejecutar con sudo."; exit 1; }
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-NGINX_SITE="${NGINX_SITE:-/etc/nginx/sites-available/gowayki}"
+NGINX_SITE="${NGINX_SITE:-/etc/nginx/sites-available/iot}"
 [ -f "$NGINX_SITE" ] || { echo "No existe $NGINX_SITE (indica el sitio con NGINX_SITE=...)."; exit 1; }
 
 # Respuestas del instalador: sin reconfigurar Apache/lighttpd y sin base de control (dbconfig)

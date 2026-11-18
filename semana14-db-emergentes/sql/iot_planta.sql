@@ -1,4 +1,4 @@
--- Semana 14 — Base de datos iot_planta (Retos 1, 2 y 3)
+-- Semana 14 — Base de datos iot_planta (Retos 1, 2 y 3). Compatible con MySQL 8 y MariaDB 10.x
 -- Se carga con:  sudo mysql < sql/iot_planta.sql
 -- Se puede volver a ejecutar: no borra los datos que ya existan.
 

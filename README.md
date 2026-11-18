@@ -17,7 +17,7 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `deploy/` | Configuración de referencia de NGINX y Mosquitto, y scripts de instalación |
 | `deploy/nodered/` | Plantilla y script que actualizan el dashboard `/ui/` de Node-RED |
 | `.env.example` | Variables de entorno del servidor |
-| `semana14-db-emergentes/` | Semana 14: MariaDB + phpMyAdmin en la VM, CRUD con 4 botones del ESP32 y control de acceso validado en la base de datos (Node-RED) |
+| `semana14-db-emergentes/` | Semana 14: MySQL 8 + phpMyAdmin en la VM, CRUD con 4 botones del ESP32 y control de acceso validado en la base de datos (Node-RED) |
 
 ---
 

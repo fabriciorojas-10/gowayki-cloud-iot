@@ -2,9 +2,9 @@
   {
     "id": "tab_s14_reto2",
     "type": "tab",
-    "label": "S14 Reto 2 - CRUD ESP32 + MariaDB",
+    "label": "S14 Reto 2 - CRUD ESP32 + MySQL",
     "disabled": false,
-    "info": "4 pulsadores del ESP32 -> MQTT -> Node-RED -> MariaDB (iot_planta.registros)."
+    "info": "4 pulsadores del ESP32 -> MQTT -> Node-RED -> MySQL (iot_planta.registros)."
   },
   {
     "id": "tab_s14_reto3",
@@ -44,7 +44,7 @@
   {
     "id": "db_iot_planta",
     "type": "MySQLdatabase",
-    "name": "MariaDB iot_planta",
+    "name": "MySQL iot_planta",
     "host": "127.0.0.1",
     "port": "3306",
     "db": "iot_planta",
@@ -369,7 +369,7 @@
     "type": "function",
     "z": "tab_s14_reto2",
     "name": "Avisar error",
-    "func": "node.status({ fill: 'red', shape: 'ring', text: msg.error.message });\nreturn { topic: msg.respuesta, payload: `[${msg.op}] ERROR en MariaDB: ${msg.error.message}` };\n",
+    "func": "node.status({ fill: 'red', shape: 'ring', text: msg.error.message });\nreturn { topic: msg.respuesta, payload: `[${msg.op}] ERROR en MySQL: ${msg.error.message}` };\n",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
@@ -391,7 +391,7 @@
     "type": "comment",
     "z": "tab_s14_reto3",
     "name": "Reto 3 — ESP32 publica en planta/<dispositivo>/acceso/req y recibe PERMITIDO;… o DENEGADO;… en …/acceso/resp",
-    "info": "La clave se compara como SHA2(clave,256) dentro de MariaDB. Cada intento queda en la tabla accesos.",
+    "info": "La clave se compara como SHA2(clave,256) dentro de MySQL. Cada intento queda en la tabla accesos.",
     "x": 440,
     "y": 40,
     "wires": []

@@ -1,5 +1,5 @@
 /*
- * Semana 14 — Reto 2: CRUD desde una botonera ESP32 hacia MariaDB (vía MQTT + Node-RED)
+ * Semana 14 — Reto 2: CRUD desde una botonera ESP32 hacia MySQL (vía MQTT + Node-RED)
  *
  *   Botón 1  GPIO 32 -> CREATE  inserta una incidencia nueva
  *   Botón 2  GPIO 33 -> READ    pide los últimos registros y los imprime en el Monitor Serie
@@ -9,7 +9,7 @@
  * Cada pulsador va entre el GPIO y GND (se usa la resistencia pull-up interna: no hace falta resistencia).
  *
  * Publica   planta/<MQTT_USER>/crud/cmd   {"op":"CREATE",...}
- * Escucha   planta/<MQTT_USER>/crud/resp  texto que arma Node-RED con el resultado de MariaDB
+ * Escucha   planta/<MQTT_USER>/crud/resp  texto que arma Node-RED con el resultado de MySQL
  *
  * También se pueden escribir los comandos en el Monitor Serie: C, R, U, D (115200 baudios, "Nueva línea").
  * Librería: PubSubClient (Nick O'Leary).
@@ -43,7 +43,7 @@ String tCmd, tResp;
 int contador = 0;
 
 void callback(char* topic, byte* payload, unsigned int len) {
-  Serial.println("\n========== Respuesta de MariaDB ==========");
+  Serial.println("\n========== Respuesta de MySQL ============");
   Serial.write(payload, len);
   Serial.println("\n==========================================");
 }
@@ -94,7 +94,7 @@ void enviar(const char* op) {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println("\nSemana 14 - Reto 2: CRUD ESP32 -> Node-RED -> MariaDB");
+  Serial.println("\nSemana 14 - Reto 2: CRUD ESP32 -> Node-RED -> MySQL");
   for (int i = 0; i < NUM_BOTONES; i++) pinMode(botones[i].pin, INPUT_PULLUP);
   randomSeed(esp_random());
 

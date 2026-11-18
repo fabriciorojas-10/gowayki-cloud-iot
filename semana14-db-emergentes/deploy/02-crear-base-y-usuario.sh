@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reto 1 — Paso 2: crea la base iot_planta (tablas y datos de prueba) y el usuario dedicado
+# Reto 1 — Paso 2: crea la base iot_planta (tablas y datos de prueba) en MySQL 8 o MariaDB, y el usuario dedicado
 # que usan Node-RED y phpMyAdmin.
 # Uso:  sudo bash deploy/02-crear-base-y-usuario.sh            (usuario: nodered)
 #       sudo DB_USER=otro bash deploy/02-crear-base-y-usuario.sh
@@ -26,4 +26,4 @@ SQL
 
 echo
 echo "Listo. Comprobación con el usuario '$DB_USER':"
-MYSQL_PWD="$CLAVE" mysql -u "$DB_USER" iot_planta -e "SHOW TABLES; SELECT usuario, nombre, activo FROM usuarios;"
+MYSQL_PWD="$CLAVE" mysql --default-character-set=utf8mb4 -u "$DB_USER" iot_planta -e "SHOW TABLES; SELECT usuario, nombre, activo FROM usuarios;"

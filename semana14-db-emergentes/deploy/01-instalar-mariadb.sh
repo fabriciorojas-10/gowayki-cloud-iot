@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Reto 1 — Paso 1: instala MariaDB Server en la VM y lo deja arrancando con el sistema.
+# NO hace falta en la VM del grupo: ya tiene MySQL 8.0. Solo sirve para un servidor sin motor de base de datos.
 # Uso:  sudo bash deploy/01-instalar-mariadb.sh
 # Después ejecutar a mano:  sudo mysql_secure_installation   (ver README)
 set -euo pipefail

@@ -57,8 +57,8 @@ def comment(id, z, name, info, x, y):
 
 
 # ---------------------------------------------------------------- configuración compartida
-add(id=T2, type="tab", label="S14 Reto 2 - CRUD ESP32 + MariaDB", disabled=False,
-    info="4 pulsadores del ESP32 -> MQTT -> Node-RED -> MariaDB (iot_planta.registros).")
+add(id=T2, type="tab", label="S14 Reto 2 - CRUD ESP32 + MySQL", disabled=False,
+    info="4 pulsadores del ESP32 -> MQTT -> Node-RED -> MySQL (iot_planta.registros).")
 add(id=T3, type="tab", label="S14 Reto 3 - Control de acceso", disabled=False,
     info="Usuario y clave desde el Monitor Serie del ESP32, validados contra iot_planta.usuarios.")
 add(id=BROKER, type="mqtt-broker", name="Bróker de la clase (MQTTS)", broker="172-214-154-175.sslip.io",
@@ -66,7 +66,7 @@ add(id=BROKER, type="mqtt-broker", name="Bróker de la clase (MQTTS)", broker="1
     cleansession=True, autoUnsubscribe=True, birthTopic="", birthQos="0", birthPayload="", birthMsg={},
     closeTopic="", closeQos="0", closePayload="", closeMsg={}, willTopic="", willQos="0",
     willPayload="", willMsg={}, userProps="", sessionExpiry="")
-add(id=DB, type="MySQLdatabase", name="MariaDB iot_planta", host="127.0.0.1", port="3306",
+add(id=DB, type="MySQLdatabase", name="MySQL iot_planta", host="127.0.0.1", port="3306",
     db="iot_planta", tz="", charset="UTF8MB4_UNICODE_CI")
 
 # ---------------------------------------------------------------- Reto 2: CRUD
@@ -186,12 +186,12 @@ add(id="r2_catch", type="catch", z=T2, name="Errores SQL", scope=["r2_sql", "r2_
     uncaught=False, x=380, y=340, wires=[["r2_err"]])
 fn("r2_err", T2, "Avisar error", r"""
 node.status({ fill: 'red', shape: 'ring', text: msg.error.message });
-return { topic: msg.respuesta, payload: `[${msg.op}] ERROR en MariaDB: ${msg.error.message}` };
+return { topic: msg.respuesta, payload: `[${msg.op}] ERROR en MySQL: ${msg.error.message}` };
 """, 620, 340, [["r2_out", "r2_dbg"]])
 
 # ---------------------------------------------------------------- Reto 3: control de acceso
 comment("c3", T3, "Reto 3 — ESP32 publica en planta/<dispositivo>/acceso/req y recibe PERMITIDO;… o DENEGADO;… en …/acceso/resp",
-        "La clave se compara como SHA2(clave,256) dentro de MariaDB. Cada intento queda en la tabla accesos.", 440, 40)
+        "La clave se compara como SHA2(clave,256) dentro de MySQL. Cada intento queda en la tabla accesos.", 440, 40)
 
 mqtt_in("r3_in", T3, "Barrera ESP32", "planta/+/acceso/req", 140, 120, [["r3_prep"]])
 for i, (name, u, c) in enumerate([("Correcto admin", "admin", "Admin2026"),
