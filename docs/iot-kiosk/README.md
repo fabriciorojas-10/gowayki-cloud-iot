@@ -3,6 +3,8 @@
 Rama: `feat/sharon-iot-kiosk-apk` (Sharon).  
 Sirve para el quiosco de tablet/celular: pairing con código de 6 dígitos, anuncios y rutas GTFS.
 
+**Sebastián:** lee primero [`PARA_SEBASTIAN.md`](./PARA_SEBASTIAN.md) — resumen de qué hay, qué ya está vivo y qué no tocar.
+
 ## Qué hay en esta rama (además de `feat/paradero-digital`)
 
 | Ruta | Qué es |
