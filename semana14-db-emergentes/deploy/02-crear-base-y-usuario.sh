@@ -10,8 +10,22 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DB_USER="${DB_USER:-nodered}"
 
-read -rsp "Clave para el usuario MariaDB '$DB_USER': " CLAVE; echo
-[ ${#CLAVE} -ge 8 ] || { echo "La clave debe tener al menos 8 caracteres."; exit 1; }
+echo "La clave no se ve al escribirla. Debe tener 8 o más caracteres, con MAYÚSCULA, minúscula,"
+echo "número y símbolo (política MEDIUM de MySQL). Ejemplo del formato: Planta#2026"
+read -rsp "Clave para el usuario MySQL '$DB_USER': " CLAVE; echo
+FALTA=()
+[ ${#CLAVE} -ge 8 ]           || FALTA+=("8 caracteres o más")
+[[ "$CLAVE" =~ [A-Z] ]]       || FALTA+=("una MAYÚSCULA")
+[[ "$CLAVE" =~ [a-z] ]]       || FALTA+=("una minúscula")
+[[ "$CLAVE" =~ [0-9] ]]       || FALTA+=("un número")
+[[ "$CLAVE" =~ [^A-Za-z0-9] ]] || FALTA+=("un símbolo (# ! @ . - _ ...)")
+[ "$CLAVE" != "$DB_USER" ]    || FALTA+=("que no sea igual al nombre de usuario")
+if [ ${#FALTA[@]} -gt 0 ]; then
+  echo "A la clave le falta: $(IFS=','; echo "${FALTA[*]}" | sed 's/,/, /g'). No se cambió nada."
+  exit 1
+fi
+read -rsp "Repite la clave: " CLAVE2; echo
+[ "$CLAVE" = "$CLAVE2" ] || { echo "Las claves no coinciden. No se cambió nada."; exit 1; }
 CLAVE_SQL="${CLAVE//\\/\\\\}"; CLAVE_SQL="${CLAVE_SQL//\'/\\\'}"
 
 mysql < "$DIR/sql/iot_planta.sql"
