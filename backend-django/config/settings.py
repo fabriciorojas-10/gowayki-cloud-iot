@@ -150,7 +150,10 @@ CORS_ALLOWED_ORIGIN_REGEXES = env_list('CORS_ALLOWED_ORIGIN_REGEXES', r'^https:/
 PAGOS_INTERNAL_TOKEN = os.environ.get('PAGOS_INTERNAL_TOKEN') or ('dev-token-pagos' if DESARROLLO else '')
 PAGOS_SERVICE_URL = os.environ.get('PAGOS_SERVICE_URL', 'http://127.0.0.1:8081')
 # Token del panel IoT (Express) para consultar dispositivos y pines desde el servidor
+# El mismo token lo usa gowayki-iot (FastAPI) como DJANGO_PANEL_TOKEN para leer playlists
 PANEL_IOT_TOKEN = os.environ.get('PANEL_IOT_TOKEN', '')
+# FastAPI del kiosco tablet (interno). Vacío = no avisa a las tablets al aprobar.
+IOT_PANEL_URL = os.environ.get('IOT_PANEL_URL', 'http://127.0.0.1:8002').rstrip('/')
 # URL pública (para armar enlaces de QR y del kiosco)
 PUBLIC_URL = os.environ.get('PUBLIC_URL', 'https://paradero.172-214-154-175.sslip.io').rstrip('/')
 # Fuente de los datos GTFS de Arequipa (Trufi Association, ODbL)

@@ -47,6 +47,17 @@ SSH VM: usuario **`bastian`**, llave del equipo (`Wayki_key.pem`).
 
 ---
 
+## 2b. Publicidad Django → tablet (vinculado 2026-11-18)
+
+Flujo: empresa paga → admin aprueba → Django llama `POST http://127.0.0.1:8002/api/internal/playlist-refresh` → SSE a la tablet.
+
+1. En `/iot/admin` (o API) cada kiosco debe tener **`django_paradero_id`** = id del Paradero en Django (ej. Goyeneche = `2313`).
+2. FastAPI lee `GET /api/paraderos/<id>/playlist/` con `X-Panel-Token` (= `PANEL_IOT_TOKEN`).
+3. Env en `/etc/gowayki/iot.env`: `DJANGO_URL=http://127.0.0.1:8000` y `DJANGO_PANEL_TOKEN=<mismo PANEL_IOT_TOKEN>`.
+4. Env Django: `IOT_PANEL_URL=http://127.0.0.1:8002`.
+
+Sin `django_paradero_id`, la tablet sigue usando solo la playlist local del admin `/iot`.
+
 ## 3. Qué es cada cosa (para no mezclar)
 
 ```

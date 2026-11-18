@@ -63,6 +63,15 @@ class AnuncioViewSet(viewsets.ModelViewSet):
         # Las campañas ya pagadas de este anuncio se activan al aprobarlo
         for c in anuncio.campanias.filter(estado=Campania.Estado.PAGADA):
             c.activar()
+        # Anuncios directos / sin campaña nueva: igual empujar playlist a tablets /iot
+        from .iot_sync import avisar_playlist
+        ids = list(anuncio.paraderos.values_list('id', flat=True))
+        if not ids:
+            ids = list(
+                Campania.objects.filter(anuncio=anuncio, estado=Campania.Estado.ACTIVA)
+                .values_list('paraderos__id', flat=True)
+            )
+        avisar_playlist([i for i in ids if i] or None)
         return Response(self.get_serializer(self.get_queryset().get(pk=anuncio.pk)).data)
 
     @action(detail=True, methods=['post'], permission_classes=[EsAdmin])
