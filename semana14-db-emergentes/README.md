@@ -36,6 +36,7 @@ ESP32 (botonera / barrera) ──MQTTS 8883──► Mosquitto ──► Node-RE
 |---|---|
 | `deploy/crear-espacio-integrante.sh` | **Reto 1 completo de un integrante:** su base y usuario, su phpMyAdmin con HTTPS y el nodo MySQL en su Node-RED |
 | `deploy/02-crear-base-y-usuario.sh` | Solo la base y el usuario (lo usa el script anterior) |
+| `deploy/cambiar-clave-editor.sh` | Cambia la clave de **un** usuario del editor de Node-RED si no la recuerdas (con respaldo) |
 | `deploy/instalar-flujo-nodered.sh` (+ `.js`) | Retos 2 y 3: importa, configura y prueba tu flujo en tu Node-RED, sin abrir el editor |
 | `sql/iot_planta.sql` | Tablas `registros`, `usuarios` y `accesos`, y credenciales de prueba |
 | `flows-integrantes/flows-<nombre>.json` | Flujos de Node-RED de los Retos 2 y 3 de cada integrante, listos para importar |
