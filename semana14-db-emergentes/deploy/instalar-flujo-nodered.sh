@@ -49,7 +49,12 @@ echo "  ✔ MySQL OK"
 export DB_PASS
 
 if curl -s "$NR_URL/auth/login" | grep -q '"credentials"'; then
-  read -rp  "Usuario del editor de Node-RED [$U]: " NR_USER; NR_USER="${NR_USER:-$U}"
+  # Propone el primer usuario de adminAuth que empiece con el nombre (p. ej. sebastian_admin, nico)
+  CORTO="${NR_DIR#.node-red}"; CORTO="${CORTO#-}"; CORTO="${CORTO:-$U}"
+  SUGERIDO="$(grep -oP 'username:\s*"\K[^"]+' "$NR_HOME/settings.js" 2>/dev/null | grep -E "^($U|$CORTO)" | head -1 || true)"
+  SUGERIDO="${SUGERIDO:-$U}"
+  echo "Usuarios del editor en este Node-RED: $(grep -oP 'username:\s*"\K[^"]+' "$NR_HOME/settings.js" 2>/dev/null | paste -sd ' ' || echo '?')"
+  read -rp  "Usuario del editor de Node-RED [$SUGERIDO]: " NR_USER; NR_USER="${NR_USER:-$SUGERIDO}"
   read -rsp "Clave del editor de Node-RED: " NR_PASS; echo
   export NR_USER NR_PASS
 fi
