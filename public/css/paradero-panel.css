@@ -197,3 +197,7 @@
 
 html.light .pd-pir, html.light .pd-led, html.light .pd-modos button:not(.activo), html.light .pd-casilla { background: #fff; color: #18181b; }
 html.light .pd-presencia { background: rgba(0, 0, 0, 0.02); }
+
+.pd-errores-gpio { margin-bottom: 12px; line-height: 1.5; }
+.pd-errores-gpio small { display: block; margin-top: 6px; font-weight: 500; opacity: 0.9; }
+.pd-errores-gpio code { font-family: var(--font-mono, monospace); }

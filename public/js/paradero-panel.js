@@ -326,7 +326,12 @@
       return `<div class="pd-led" style="--b:${brillo / 100}"><span class="pd-led-bulbo"></span><b>${esc(nombrePin(pi, b))}</b><small>${brillo} %</small></div>`;
     }).join('') || '<div class="pd-vacio">Sin LEDs registrados.</div>';
 
-    el('smart-vivo').innerHTML = `
+    // Pines que la Raspberry no pudo usar (por ejemplo, tomados por gpio-monitor u otro programa)
+    const errores = Object.entries((pi.info && pi.info.errores_gpio) || {});
+    const avisoErrores = pi.en_linea && errores.length ? `<div class="pd-aviso error pd-errores-gpio">
+        ${errores.map(([b, m]) => `<b>GPIO${esc(b)} (${esc(nombrePin(pi, Number(b)))})</b>: ${esc(m)}`).join('<br>')}
+        <small>Otro programa de la Raspberry está usando ese pin (por ejemplo <code>gpio-monitor</code>). Detenlo o instala el agente con <code>GOWAYKI_REEMPLAZAR=1</code>.</small></div>` : '';
+    el('smart-vivo').innerHTML = `${avisoErrores}
       <div class="pd-presencia ${clase}"><span class="pd-presencia-ico"></span><div><b>${esc(titulo)}</b><small>${esc(detalle)}</small></div></div>
       <p class="pd-subtitulo">Sensores PIR HC-SR501</p><div class="pd-pirs">${pirs}</div>
       <p class="pd-subtitulo">LEDs</p><div class="pd-leds">${leds}</div>`;

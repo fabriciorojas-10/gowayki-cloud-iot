@@ -27,7 +27,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = 'gowayki-pi 1.2.0'
+VERSION = 'gowayki-pi 1.3.0'
 
 
 # ----------------------------------------------------------------------------- configuración
@@ -339,6 +339,7 @@ class Pines:
     def __init__(self, gpio):
         self.gpio = gpio
         self.config = {}  # bcm -> (modo, nombre, pwm)
+        self._errores = {}  # bcm -> motivo por el que no se pudo usar (se informa al panel)
         self.lock = threading.RLock()  # el hilo de la automatización usa los mismos pines
 
     def aplicar(self, lista, automaticos=()):
@@ -353,20 +354,30 @@ class Pines:
                 self.gpio.liberar(bcm)
                 del self.config[bcm]
                 log(f'GPIO{bcm} liberado (ya no está en el panel)')
+        for bcm in list(self._errores):
+            if bcm not in deseado:
+                del self._errores[bcm]
         for bcm, p in deseado.items():
             clave = (p.get('modo'), p.get('nombre', ''), p.get('modo') == 'salida' and bcm in automaticos)
             if self.config.get(bcm) != clave:
                 try:
                     self.gpio.configurar(bcm, *clave)
+                    self._errores.pop(bcm, None)
                     self.config[bcm] = clave
                 except Exception as e:  # noqa: BLE001
                     log(f'No se pudo configurar GPIO{bcm}: {e}')
+                    self._errores[bcm] = str(e)[:120] or type(e).__name__
                     continue
             if p.get('modo') == 'salida' and bcm not in automaticos:
                 try:
                     self.gpio.escribir(bcm, str(p.get('estado', '')).upper() == 'ON')
                 except Exception as e:  # noqa: BLE001
                     log(f'No se pudo escribir GPIO{bcm}: {e}')
+
+    def errores(self):
+        """{'17': 'GPIO busy'}: pines que no se pudieron usar en la última configuración."""
+        with self.lock:
+            return {str(b): m for b, m in self._errores.items()}
 
     def lecturas(self):
         with self.lock:
@@ -397,8 +408,9 @@ class Automatizacion(threading.Thread):
            · encendido (siempre brillo_activo) · ahorro (siempre brillo_ahorro) · apagado (0 %)
     """
 
-    def __init__(self, pines, al_cambiar):
+    def __init__(self, pines, al_cambiar, reloj=time.time):
         super().__init__(daemon=True, name='automatizacion')
+        self.reloj = reloj  # time.time en la Raspberry; las pruebas usan un reloj que avanzan a mano
         self.pines = pines
         self.al_cambiar = al_cambiar  # avisa al agente para mandar un latido enseguida
         self.cfg = {'modo': 'manual'}
@@ -425,7 +437,7 @@ class Automatizacion(threading.Thread):
         if modo == 'manual':
             self.hay_gente, self.pir_estado, self.brillo_actual = False, {}, None
             return
-        ahora = time.time()
+        ahora = self.reloj()
         with self.pines.lock:
             for bcm in cfg.get('pir') or []:
                 if self.pines.config.get(int(bcm), (None,))[0] == 'entrada':
@@ -436,11 +448,11 @@ class Automatizacion(threading.Thread):
         gente = bool(self.ultimo_movimiento and ahora - self.ultimo_movimiento < espera)
         activo, ahorro = int(cfg.get('brillo_activo', 100)), int(cfg.get('brillo_ahorro', 15))
         objetivo = {'auto': activo if gente else ahorro, 'encendido': activo, 'ahorro': ahorro}.get(modo, 0)
-        if gente != self.hay_gente:
+        cambio = gente != self.hay_gente
+        if cambio:
             self.hay_gente = gente
             if modo == 'auto':
                 log(f'Presencia detectada: LEDs al {activo} %' if gente else f'Paradero vacío {espera} s: LEDs en ahorro ({ahorro} %)')
-            self.al_cambiar()
         # Se aplica en cada vuelta (no cambia nada si ya está igual): así un LED recién reconfigurado
         # con PWM toma el brillo enseguida y no queda apagado
         with self.pines.lock:
@@ -449,6 +461,8 @@ class Automatizacion(threading.Thread):
                     self.pines.gpio.brillo(bcm, objetivo)
         if objetivo != self.brillo_actual:
             self.brillo_actual = objetivo
+            cambio = True
+        if cambio:  # un solo latido inmediato aunque cambien presencia y brillo a la vez
             self.al_cambiar()
 
     def estado(self):
@@ -456,7 +470,7 @@ class Automatizacion(threading.Thread):
         modo = self.cfg.get('modo', 'manual')
         if modo == 'manual':
             return {'modo': 'manual'}
-        hace = round(time.time() - self.ultimo_movimiento) if self.ultimo_movimiento else None
+        hace = round(self.reloj() - self.ultimo_movimiento) if self.ultimo_movimiento else None
         return {'modo': modo, 'hay_gente': self.hay_gente, 'brillo': self.brillo_actual,
                 'pir': {str(b): v for b, v in self.pir_estado.items()}, 'ultimo_movimiento_s': hace}
 
@@ -569,8 +583,8 @@ class Kiosco:
 # ----------------------------------------------------------------------------- agente
 
 class Agente:
-    def __init__(self):
-        self.pines = Pines(crear_gpio())
+    def __init__(self, gpio=None):
+        self.pines = Pines(gpio or crear_gpio())
         self.despertar = threading.Event()
         self.auto = Automatizacion(self.pines, self.despertar.set)
         self.kiosco = Kiosco()
@@ -609,7 +623,7 @@ class Agente:
             'pines': self.pines.lecturas(),
             'info': {'ip': ip_local(), 'modelo': leer('/proc/device-tree/model', socket.gethostname()),
                      'uptime_s': uptime_s(), 'gpio_real': self.pines.gpio.real, 'hostname': socket.gethostname(),
-                     'presencia': self.auto.estado(), **wifi()},
+                     'presencia': self.auto.estado(), 'errores_gpio': self.pines.errores(), **wifi()},
         }
         estado, resp = http('POST', '/api/kiosco/latido/', datos, token=sesion['token'])
         if estado == 401:
@@ -640,6 +654,15 @@ class Agente:
         self.auto.configurar(datos.get('automatizacion'))
         self.pines.aplicar(datos.get('pines'), automaticos=self.auto.leds())
 
+    def cargar_config_guardada(self):
+        """Al arrancar: si está vinculada, aplica la última configuración (las luces funcionan sin internet)."""
+        guardada = cargar_config() if cargar_sesion() else None
+        if not guardada:
+            return False
+        log('Aplico la última configuración guardada (las luces funcionan aunque no haya internet)')
+        self.aplicar_config(guardada)
+        return True
+
     def desvincular(self):
         borrar_sesion()
         self.auto.configurar({'modo': 'manual'})
@@ -663,10 +686,7 @@ class Agente:
 
     def ejecutar(self):
         log(f'{VERSION} · servidor {API} · latido cada {INTERVALO} s')
-        guardada = cargar_config() if cargar_sesion() else None
-        if guardada:
-            log('Aplico la última configuración guardada (las luces funcionan aunque no haya internet)')
-            self.aplicar_config(guardada)
+        self.cargar_config_guardada()
         self.auto.start()
         while self.corriendo:
             try:

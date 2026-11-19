@@ -15,6 +15,7 @@ Programa que convierte una Raspberry Pi en un **paradero digital**:
 | `gowayki_pi.py` | El agente. Solo usa la biblioteca estándar, más gpiozero/lgpio para los pines. |
 | `install.sh` | Instalador para Raspberry Pi OS Bookworm: apt, venv, servicio systemd. |
 | `probar_cableado.py` | Prueba de los 3 LED y los 2 PIR sin internet ni panel (antes de instalar el agente). |
+| `tests/` | Pruebas automáticas del agente y del instalador (`python3 -m unittest discover -s pi-agent/tests`). |
 | `gowayki-pi.service` | Servicio systemd (`Restart=always`). Corre como root. |
 | `agent.env.example` | Plantilla de `/etc/gowayki/agent.env`. |
 | `requirements.txt` | Driver opcional del DHT22 (`adafruit-circuitpython-dht`). |
@@ -122,6 +123,36 @@ cd ~/pi-agent && sudo bash install.sh
 ```
 
 La sesión, el código de vinculación y la configuración no se borran al actualizar.
+
+### Si la Raspberry ya tiene el agente de /iot o gpio-monitor
+
+La Raspberry del grupo puede tener instalado el agente del panel `/iot` (repo `JenniferTS/gowayki-iot`, archivo
+`main.py`) y el servicio `gpio-monitor`, que maneja los LED y los PIR. Usan los mismos pines y el mismo nombre de
+servicio (`gowayki-pi`) que este agente, así que **no pueden funcionar a la vez**.
+
+Por eso el instalador revisa primero y, si encuentra alguno, **no cambia nada** y se detiene con un aviso.
+Cuando el equipo decida usar este agente:
+
+```sh
+sudo GOWAYKI_REEMPLAZAR=1 bash install.sh
+```
+
+Detiene y desactiva `gpio-monitor`, guarda el agente anterior, su `agent.env` y su sesión en
+`/opt/gowayki-pi.respaldo-<fecha>` e instala este. Al terminar muestra los comandos para volver atrás.
+
+Si algún pin queda tomado por otro programa, el panel lo muestra en la tarjeta Paradero smart
+(por ejemplo "GPIO17 (PIR 1): GPIO busy").
+
+## Pruebas automáticas
+
+Las reglas del paradero smart, el latido y el instalador tienen pruebas que corren en cualquier PC, sin Raspberry
+ni red (pines simulados, reloj simulado y `install.sh` dentro de una carpeta temporal):
+
+```sh
+python3 -m unittest discover -s pi-agent/tests -v
+```
+
+Antes de cambiar el agente, agrega o ajusta primero la prueba del comportamiento que quieres (TDD) y luego el código.
 
 ## Variables de `/etc/gowayki/agent.env`
 
