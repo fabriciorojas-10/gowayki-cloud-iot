@@ -443,6 +443,22 @@ pm2 restart server
 
 ---
 
+## ✅ Pruebas automáticas
+
+GitHub corre todas las pruebas en cada push y en cada pull request (`.github/workflows/pruebas.yml`).
+El resultado aparece en la pestaña **Actions** y como ✓ o ✗ junto a cada commit.
+
+| Parte | Comando (desde la raíz del repo) | Qué prueba |
+|---|---|---|
+| Raspberry | `python3 -m unittest discover -s pi-agent/tests` | Reglas PIR → LED, latidos, arranque sin internet e instalador (sin Raspberry ni red) |
+| Django | `cd backend-django && python manage.py test` | API del paradero: compras, pagos, anuncios, dispositivos, automatización |
+| Spring Boot | `cd backend-spring && mvn verify` | Servicio de pagos |
+| Panel IoT | `npm test` | Rutas de las pestañas Raspberry Pi y Paradero contra un Django falso |
+| Portal React | `cd frontend-react && npm test` | Colores y textos de las rutas, errores de la API, gráficos y métricas |
+
+Forma de trabajo (TDD): antes de cambiar algo, escribe la prueba del comportamiento que quieres, comprueba que
+falla, y recién entonces cambia el código hasta que pase. Un cambio sin prueba no se da por terminado.
+
 ## 🔐 Seguridad
 
 - MQTT solo por TLS (8883) hacia afuera, sin acceso anónimo.
