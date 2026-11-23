@@ -22,6 +22,7 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `frontend-react/` | **Paradero Digital**: portal de empresas, panel GoWayki, espacio por integrante y pantalla del paradero (React + Vite) |
 | `pi-agent/` | Agente de la Raspberry Pi: vinculación, latidos, GPIO, paradero smart (PIR → LED) y Chromium en modo kiosco. Instalación y cableado en `pi-agent/README.md` |
 | `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |
+| `semana14-db-emergentes/` | Semana 14: MySQL 8 + phpMyAdmin en la VM, CRUD con 4 botones del ESP32 y control de acceso validado en la base de datos (Node-RED) |
 
 ---
 
