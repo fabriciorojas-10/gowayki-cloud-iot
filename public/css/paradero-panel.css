@@ -201,3 +201,29 @@ html.light .pd-presencia { background: rgba(0, 0, 0, 0.02); }
 .pd-errores-gpio { margin-bottom: 12px; line-height: 1.5; }
 .pd-errores-gpio small { display: block; margin-top: 6px; font-weight: 500; opacity: 0.9; }
 .pd-errores-gpio code { font-family: var(--font-mono, monospace); }
+
+/* ------------------------------------------------------------------ Tablets del paradero (/iot) */
+.pd-tablets { display: grid; gap: 10px; margin-bottom: 14px; }
+.pd-tablet {
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 14px;
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.02); transition: border-color .2s;
+}
+.pd-tablet.aqui { border-color: rgba(255, 107, 0, 0.45); background: rgba(255, 107, 0, 0.05); }
+.pd-tablet-led { width: 10px; height: 10px; border-radius: 50%; background: #475569; }
+.pd-tablet-led.on { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+.pd-tablet-info { min-width: 0; display: grid; gap: 3px; }
+.pd-tablet-info b { font-weight: 700; }
+.pd-tablet-info small { color: var(--text-muted); font-size: 0.78rem; }
+.pd-tablet-falta { color: #fbbf24; }
+.pd-tablet-bateria { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.pd-bateria { display: inline-block; width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px; position: relative; }
+.pd-bateria::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; background: currentColor; border-radius: 0 1px 1px 0; }
+.pd-bateria i { display: block; height: 100%; border-radius: 1px; background: var(--accent-green); }
+.pd-bateria.media i { background: #f59e0b; }
+.pd-bateria.baja i { background: var(--accent-red); }
+.pd-tablet-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .pd-tablet { grid-template-columns: auto 1fr; }
+  .pd-tablet-bateria, .pd-tablet-acciones { grid-column: 2; justify-content: flex-start; }
+}

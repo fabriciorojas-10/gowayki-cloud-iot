@@ -137,3 +137,46 @@ test('cambiar un pin solo envía el estado', async (t) => {
   assert.equal(dj.pedidos[0].ruta, '/api/pines/7/cambiar/');
   assert.deepEqual(dj.pedidos[0].cuerpo, { estado: 'ON' });
 });
+
+test('si Django corta una conexión reutilizada, una consulta (GET) se reintenta una vez', async (t) => {
+  // Gunicorn cierra las conexiones inactivas a los 2 s; Node puede reutilizar una ya cerrada
+  let cortadas = 0;
+  const servidor = http.createServer((req, res) => {
+    if (cortadas < 1) { cortadas++; req.socket.destroy(); return; }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(req.url.includes('mapa-pines') ? [] : { results: [] }));
+  });
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const p = await panel({ djangoUrl: `http://127.0.0.1:${servidor.address().port}` });
+  t.after(() => { servidor.close(); p.servidor.close(); });
+
+  const r = await p.pedir('GET', '/api/pd/estado');
+  assert.equal(r.estado, 200, JSON.stringify(r.datos));
+});
+
+test('una orden (POST) cortada no se reintenta: podría ejecutarse dos veces', async (t) => {
+  let llegadas = 0;
+  const servidor = http.createServer((req) => { llegadas++; req.socket.destroy(); });
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const p = await panel({ djangoUrl: `http://127.0.0.1:${servidor.address().port}` });
+  t.after(() => { servidor.close(); p.servidor.close(); });
+
+  const r = await p.pedir('POST', '/api/pd/pines/7/cambiar', { estado: 'ON' });
+  assert.equal(r.estado, 503);
+  assert.equal(llegadas, 1);
+});
+
+test('si una consulta falla por token y otra por red, se muestra el error del token', async (t) => {
+  // Antes ganaba el primer error en llegar y el panel decía "no responde" aunque el problema era el token
+  const servidor = http.createServer((req, res) => {
+    if (req.url.includes('mapa-pines')) { req.socket.destroy(); return; }
+    setTimeout(() => { res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ detail: 'Token del panel inválido.' })); }, 50);
+  });
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const p = await panel({ djangoUrl: `http://127.0.0.1:${servidor.address().port}` });
+  t.after(() => { servidor.close(); p.servidor.close(); });
+
+  const r = await p.pedir('GET', '/api/pd/estado');
+  assert.equal(r.estado, 401);
+  assert.match(r.datos.error, /Token del panel inválido/);
+});

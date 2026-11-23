@@ -411,12 +411,15 @@ Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association
 |---|---|
 | **ESP32** | Potenciómetro, MQ-2, los 5 LEDs con brillo y escenas, alarma de gas, Digital Twin y parámetros del servidor |
 | **Raspberry Pi** | **Paradero smart**: 2 PIR HC-SR501 y 3 LED en vivo, modo automático (gente → luz, vacío → ahorro), encendido, ahorro, apagado o manual, brillos y tiempo de espera; estado de cada Raspberry (en línea, último latido, red Wi-Fi, IP, temperatura de CPU, agente), conector de 40 pines dibujado con los pines en uso, libres, de alimentación y reservados; encender/apagar salidas, agregar o quitar pines, sugerencias de qué conectar, recargar/reiniciar y código de vinculación |
-| **Paradero** | Paraderos con pantalla (abre el del integrante con sesión), vista previa de lo que se ve en la pantalla, cola de anuncios (pagados y predeterminados), rutas que pasan, pantallas en línea |
+| **Paradero** | Paraderos con pantalla (abre el del integrante con sesión), vista previa de lo que se ve en la pantalla, cola de anuncios (pagados y predeterminados), rutas que pasan, pantallas en línea. **Tablets del paradero** (servicio `/iot`): en línea o no, batería, versión de la app, botón Recargar y "Mostrar este paradero" (le asigna el paradero y su parada GTFS, así muestra sus rutas y sus campañas pagadas) |
 | **Consola MQTT** | Suscribirse, publicar y ver el tráfico |
 
 Las pestañas Raspberry Pi y Paradero leen el backend **Django del Paradero Digital** (`backend-django/`) desde el servidor
 con el token de servicio `X-Panel-Token`; el navegador nunca habla con Django directamente. Variables en el `.env` del panel:
 `DJANGO_URL`, `PANEL_IOT_TOKEN` (el mismo valor que en el `.env` de Django) y `PARADERO_PUBLIC_URL`.
+Las tablets se leen del servicio `/iot` (gowayki-iot) con su token de admin, también desde el servidor:
+`IOT_URL`, `IOT_ADMIN_TOKEN` (el `ADMIN_TOKEN` de `/etc/gowayki/iot.env`) e `IOT_PUBLIC_URL`. Sin `IOT_ADMIN_TOKEN`
+la tarjeta de tablets lo avisa y el resto de la pestaña sigue funcionando.
 
 ---
 
@@ -454,7 +457,7 @@ El resultado aparece en la pestaña **Actions** y como ✓ o ✗ junto a cada co
 | Raspberry | `python3 -m unittest discover -s pi-agent/tests` | Reglas PIR → LED, latidos, arranque sin internet e instalador (sin Raspberry ni red) |
 | Django | `cd backend-django && python manage.py test` | API del paradero: compras, pagos, anuncios, dispositivos, automatización |
 | Spring Boot | `cd backend-spring && mvn verify` | Servicio de pagos |
-| Panel IoT | `npm test` | Rutas de las pestañas Raspberry Pi y Paradero contra un Django falso |
+| Panel IoT | `npm test` | Rutas de las pestañas Raspberry Pi y Paradero contra un Django y un `/iot` falsos (tablets, reintento ante conexiones cortadas) |
 | Portal React | `cd frontend-react && npm test` | Colores y textos de las rutas, errores de la API, gráficos y métricas |
 
 Forma de trabajo (TDD): antes de cambiar algo, escribe la prueba del comportamiento que quieres, comprueba que

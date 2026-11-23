@@ -2,37 +2,22 @@
 // El navegador nunca habla con Django directamente: este módulo consulta la API del
 // Paradero Digital desde el servidor con el token de servicio (X-Panel-Token).
 
+const { pedirJson, todasOPrimerError, errorDe } = require('./servicio-http');
+
 module.exports = function paraderoPanel({ app, requireAuth }) {
   const DJANGO_URL = (process.env.DJANGO_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
   const TOKEN = process.env.PANEL_IOT_TOKEN || '';
   const PUBLICO = (process.env.PARADERO_PUBLIC_URL || 'https://paradero.172-214-154-175.sslip.io').replace(/\/$/, '');
 
   async function django(path, { method = 'GET', body } = {}) {
-    if (!TOKEN) {
-      const err = new Error('Falta PANEL_IOT_TOKEN en el .env del panel.');
-      err.status = 503;
-      throw err;
-    }
-    let res;
-    try {
-      res = await fetch(DJANGO_URL + path, {
-        method,
-        headers: { 'X-Panel-Token': TOKEN, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(8000)
-      });
-    } catch {
-      const err = new Error('El backend del Paradero Digital (Django) no responde.');
-      err.status = 503;
-      throw err;
-    }
-    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+    if (!TOKEN) throw errorDe('Falta PANEL_IOT_TOKEN en el .env del panel.', 503);
+    const { res, data } = await pedirJson(DJANGO_URL + path, {
+      method, body, headers: { 'X-Panel-Token': TOKEN }, servicio: 'El backend del Paradero Digital (Django)'
+    });
     if (!res.ok) {
       // Los mensajes de validación de Django ya vienen en español: se muestran sin el nombre del campo
       const detalle = data.detail || Object.values(data).flat().join(' · ');
-      const err = new Error(detalle || `Django respondió ${res.status}`);
-      err.status = res.status;
-      throw err;
+      throw errorDe(detalle || `Django respondió ${res.status}`, res.status);
     }
     return data;
   }
@@ -49,11 +34,7 @@ module.exports = function paraderoPanel({ app, requireAuth }) {
   // Los ids de la URL van a Django: solo enteros positivos (así nunca se pide /api/pines/NaN/)
   const idDe = (req) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      const err = new Error('Identificador inválido.');
-      err.status = 400;
-      throw err;
-    }
+    if (!Number.isInteger(id) || id <= 0) throw errorDe('Identificador inválido.', 400);
     return id;
   };
 
@@ -63,7 +44,7 @@ module.exports = function paraderoPanel({ app, requireAuth }) {
   };
 
   app.get('/api/pd/estado', requireAuth, ruta(async () => {
-    const [raspberries, paraderos, mapa] = await Promise.all([
+    const [raspberries, paraderos, mapa] = await todasOPrimerError([
       todos('/api/dispositivos/?tipo=raspberry'),
       todos('/api/paraderos/?con_pantalla=true'),
       django('/api/dispositivos/mapa-pines/')
@@ -73,7 +54,7 @@ module.exports = function paraderoPanel({ app, requireAuth }) {
 
   app.get('/api/pd/paradero/:id', requireAuth, ruta(async (req) => {
     const id = idDe(req);
-    const [playlist, rutas, dispositivos] = await Promise.all([
+    const [playlist, rutas, dispositivos] = await todasOPrimerError([
       django(`/api/paraderos/${id}/playlist/`),
       django(`/api/paraderos/${id}/rutas/`),
       todos(`/api/dispositivos/?paradero=${id}`)
