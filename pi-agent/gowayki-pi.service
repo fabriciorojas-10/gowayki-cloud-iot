@@ -1,6 +1,9 @@
 [Unit]
 Description=Agente GoWayki del paradero (Raspberry Pi)
-After=network-online.target graphical.target
+# Solo espera a la red. NO poner graphical.target: con WantedBy=multi-user.target forma un ciclo
+# de arranque y systemd descarta el agente (queda "enabled" pero no arranca al prender la Pi).
+# La pantalla (Chromium) se abre después, cuando el servidor manda la URL del paradero.
+After=network-online.target
 Wants=network-online.target
 
 [Service]
