@@ -27,7 +27,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = 'gowayki-pi 1.3.0'
+VERSION = 'gowayki-pi 1.3.1'
 
 
 # ----------------------------------------------------------------------------- configuración
@@ -438,10 +438,14 @@ class Automatizacion(threading.Thread):
             self.hay_gente, self.pir_estado, self.brillo_actual = False, {}, None
             return
         ahora = self.reloj()
+        # Solo los PIR configurados AHORA: si uno se quita desde el panel (por ejemplo, porque quedó
+        # trabado en "movimiento"), su última lectura no puede seguir contando como gente
+        lecturas = {}
         with self.pines.lock:
             for bcm in cfg.get('pir') or []:
                 if self.pines.config.get(int(bcm), (None,))[0] == 'entrada':
-                    self.pir_estado[int(bcm)] = self.pines.gpio.leer(int(bcm)) == '1'
+                    lecturas[int(bcm)] = self.pines.gpio.leer(int(bcm)) == '1'
+        self.pir_estado = lecturas
         if any(self.pir_estado.values()):
             self.ultimo_movimiento = ahora
         espera = int(cfg.get('espera_seg') or 30)

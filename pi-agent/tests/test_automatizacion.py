@@ -112,6 +112,19 @@ class ModoAutomatico(Base):
         self.assertEqual(estado['ultimo_movimiento_s'], 0, 'el PIR 2 sigue viendo a alguien')
 
 
+    def test_un_pir_que_se_quita_de_la_configuracion_deja_de_contar(self):
+        # Pasó en la Raspberry real: el PIR 1 quedó trabado en "movimiento", se lo quitó desde el
+        # panel y los LED seguían al 100 % porque se recordaba su última lectura
+        self.aplicar(config(espera_seg=10))
+        self.mover(17)
+        self.auto.paso()
+        self.aplicar(config(pir=[27], espera_seg=10))  # el PIR 1 sigue en '1', pero ya no se usa
+        self.reloj.avanzar(11)
+        self.auto.paso()
+        self.assertEqual(self.brillo_leds(), [15, 15, 15])
+        self.assertEqual(self.auto.estado()['pir'], {'27': False}, 'el panel ya no muestra el PIR quitado')
+
+
 class ModosFijos(Base):
     def test_ignoran_los_sensores(self):
         for modo, esperado in (('encendido', 100), ('ahorro', 15), ('apagado', 0)):
