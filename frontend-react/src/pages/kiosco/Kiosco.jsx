@@ -7,6 +7,7 @@ import Micro from '../../components/rutas/Micro'
 import { acentoRuta, bordeRuta, calleCorta, colorRuta, rutaCorta, soles, textoSobre } from '../../utils/espacio'
 import './kiosco.css'
 import Icono from '../../components/ui/Icono'
+import { crearInactividad, modoPantalla } from '../../utils/pantalla'
 
 const RECARGA_MS = 60000
 const DESTACADA_MS = 9000
@@ -86,6 +87,9 @@ export default function Kiosco() {
   const horaSimulada = new URLSearchParams(window.location.search).get('hora') || undefined
   // La Raspberry vinculada abre la pantalla con ?k=<clave>: solo así cuentan las impresiones
   const clavePantalla = new URLSearchParams(window.location.search).get('k') || undefined
+  // ?pantalla=tablet: solo rutas; los anuncios salen a pantalla completa tras unos segundos sin tocarla
+  const [{ tablet, esperaSeg }] = useState(() => modoPantalla(window.location.search))
+  const [enAnuncios, setEnAnuncios] = useState(false)
   const [playlist, setPlaylist] = useState(null)
   const [tablero, setTablero] = useState(null)
   const [indice, setIndice] = useState(0)
@@ -95,6 +99,21 @@ export default function Kiosco() {
   const actual = anuncios.length ? anuncios[indice % anuncios.length] : null
   const videoRef = useRef(null)
   const ultimaImpresion = useRef(null)
+  // En la tablet el anuncio solo corre (y cuenta impresiones) mientras está en pantalla
+  const anuncioVisible = !tablet || enAnuncios
+
+  useEffect(() => {
+    if (!tablet) return undefined
+    const ina = crearInactividad(esperaSeg, setEnAnuncios)
+    const toque = () => ina.toque()
+    const eventos = ['pointerdown', 'touchstart', 'keydown', 'wheel']
+    eventos.forEach((e) => window.addEventListener(e, toque, { passive: true }))
+    ina.iniciar()
+    return () => {
+      ina.detener()
+      eventos.forEach((e) => window.removeEventListener(e, toque))
+    }
+  }, [tablet, esperaSeg])
 
   useEffect(() => {
     let vivo = true
@@ -129,7 +148,7 @@ export default function Kiosco() {
 
   // Cambia de anuncio al terminar su duración y registra la impresión
   useEffect(() => {
-    if (!actual) return undefined
+    if (!actual || !anuncioVisible) return undefined
     // Una impresión por cada vez que el anuncio sale en pantalla (evita duplicados si el efecto se repite)
     const clave = `${indice}-${actual.id}`
     if (ultimaImpresion.current !== clave) {
@@ -140,7 +159,7 @@ export default function Kiosco() {
     const t = setTimeout(() => setIndice((i) => i + 1), actual.duracion_seg * 1000)
     return () => clearTimeout(t)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actual?.id, id, indice])
+  }, [actual?.id, id, indice, anuncioVisible])
 
   if (!playlist) {
     return (
@@ -151,8 +170,32 @@ export default function Kiosco() {
     )
   }
 
+  const anuncio = actual ? (
+    <>
+      {actual.tipo === 'video'
+        ? <video key={`${actual.id}-${indice}`} ref={videoRef} src={actual.url} autoPlay muted playsInline onEnded={() => setIndice((i) => i + 1)} onError={() => setIndice((i) => i + 1)} />
+        : <img key={`${actual.id}-${indice}`} src={actual.url} alt={actual.titulo} onError={() => setIndice((i) => i + 1)} />}
+      {actual.qr_url && (
+        <div className="k-qr">
+          <QRCodeSVG value={actual.qr_url} size={256} marginSize={2} level="M" />
+          <span>Escanéame con tu celular</span>
+        </div>
+      )}
+      {actual.patrocinado && <span className="k-patrocinado">Publicidad</span>}
+      <div className="k-progreso">
+        {anuncios.map((a, i) => <i key={i} className={i === indice % anuncios.length ? 'activo' : ''} />)}
+      </div>
+    </>
+  ) : <div className="k-vacio">Bienvenido a GoWayki</div>
+
   return (
-    <div className="kiosco">
+    <div className={`kiosco${tablet ? ' k-modo-tablet' : ''}`}>
+      {tablet && enAnuncios && actual && (
+        <div className="k-pantalla-anuncio" role="button" aria-label="Toca para ver las rutas">
+          <section className="k-anuncio">{anuncio}</section>
+          <p className="k-volver">Toca la pantalla para ver las rutas</p>
+        </div>
+      )}
       <header className="k-cab">
         <div className="k-marca"><img src="/gowayki-logo-oscuro.png" alt="GoWayki" /><small>Paradero Digital</small></div>
         <h1>{playlist.paradero.nombre}</h1>
@@ -161,25 +204,7 @@ export default function Kiosco() {
 
       <main className="k-cuerpo">
         <div className="k-izquierda">
-          <section className="k-anuncio">
-            {actual ? (
-              <>
-                {actual.tipo === 'video'
-                  ? <video key={`${actual.id}-${indice}`} ref={videoRef} src={actual.url} autoPlay muted playsInline onEnded={() => setIndice((i) => i + 1)} onError={() => setIndice((i) => i + 1)} />
-                  : <img key={`${actual.id}-${indice}`} src={actual.url} alt={actual.titulo} onError={() => setIndice((i) => i + 1)} />}
-                {actual.qr_url && (
-                  <div className="k-qr">
-                    <QRCodeSVG value={actual.qr_url} size={256} marginSize={2} level="M" />
-                    <span>Escanéame con tu celular</span>
-                  </div>
-                )}
-                {actual.patrocinado && <span className="k-patrocinado">Publicidad</span>}
-                <div className="k-progreso">
-                  {anuncios.map((a, i) => <i key={i} className={i === indice % anuncios.length ? 'activo' : ''} />)}
-                </div>
-              </>
-            ) : <div className="k-vacio">Bienvenido a GoWayki</div>}
-          </section>
+          {!tablet && <section className="k-anuncio">{anuncio}</section>}
 
           <section className="k-tablero">
             <div className="k-tablero-cab">

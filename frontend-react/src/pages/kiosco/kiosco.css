@@ -132,3 +132,26 @@
   .k-qr { font-size: 1.6vw; }
   .k-pie { font-size: 1.8vw; }
 }
+
+/* Modo tablet (?pantalla=tablet): solo rutas; los anuncios salen a pantalla completa tras unos
+   segundos sin que nadie toque la pantalla, y un toque vuelve a las rutas */
+.k-modo-tablet .k-izquierda { grid-template-rows: auto; }
+.k-pantalla-anuncio {
+  position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  background: #000; animation: k-aparece 0.5s ease both;
+}
+.k-pantalla-anuncio .k-anuncio { position: relative; min-height: 0; height: 100%; border: 0; }
+.k-pantalla-anuncio .k-anuncio > img, .k-pantalla-anuncio .k-anuncio > video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.k-pantalla-anuncio .k-qr { position: absolute; right: 3vw; top: 3vh; bottom: auto; z-index: 2; }
+.k-pantalla-anuncio .k-progreso { z-index: 2; }
+.k-volver {
+  margin: 0; padding: 2vh 3vw; text-align: center; font-weight: 700; font-size: max(1.6vh, 14px);
+  color: rgba(255, 255, 255, 0.85); background: #0a0c12; border-top: 3px solid #FF6B00;
+}
+@keyframes k-aparece { from { opacity: 0; } to { opacity: 1; } }
+@media (orientation: portrait) {
+  .k-modo-tablet .k-izquierda { grid-template-rows: auto; }
+  .k-pantalla-anuncio .k-qr svg { width: 11vh; height: 11vh; }
+}
