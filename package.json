@@ -3,13 +3,16 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [],
   "author": "Fabricio Sebastian Rojas Agüero",
   "license": "ISC",
   "description": "GoWayki Cloud Hub: dashboard IoT con MQTT (Mosquitto) y Socket.IO",
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "codemirror": "^5.65.21",
     "ejs": "^7.0.2",
     "esptool-js": "^0.7.1",

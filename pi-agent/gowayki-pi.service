@@ -1,0 +1,20 @@
+[Unit]
+Description=Agente GoWayki del paradero (Raspberry Pi)
+After=network-online.target graphical.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Corre como root para usar el GPIO y poder reiniciar; Chromium se abre como el usuario del escritorio
+User=root
+WorkingDirectory=/opt/gowayki-pi
+EnvironmentFile=-/etc/gowayki/agent.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/gowayki-pi/venv/bin/python /opt/gowayki-pi/gowayki_pi.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

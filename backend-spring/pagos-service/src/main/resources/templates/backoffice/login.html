@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Backoffice Pagos · GoWayki</title>
+  <link rel="stylesheet" th:href="@{/css/backoffice.css}"/>
+</head>
+<body class="login">
+  <form method="post" th:action="@{/backoffice/login}" class="card">
+    <h1>GoWayki · Backoffice de pagos</h1>
+    <p>Ingresa el token interno (<code>PAGOS_INTERNAL_TOKEN</code>).</p>
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+    <label>Token<input type="password" name="token" required autofocus/></label>
+    <button type="submit">Entrar</button>
+  </form>
+</body>
+</html>

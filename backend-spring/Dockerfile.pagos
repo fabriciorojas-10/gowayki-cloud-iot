@@ -1,0 +1,5 @@
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY pagos-service/target/gowayki-pagos.jar app.jar
+EXPOSE 8081
+ENTRYPOINT ["java","-Xmx192m","-jar","/app/app.jar"]

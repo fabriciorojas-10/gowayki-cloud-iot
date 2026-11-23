@@ -1,0 +1,14 @@
+[Unit]
+Description=GoWayki Paradero Digital - Django (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=__USUARIO__
+WorkingDirectory=__REPO__/backend-django
+EnvironmentFile=__REPO__/backend-django/.env
+ExecStart=__REPO__/backend-django/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2 --timeout 60 --access-logfile -
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

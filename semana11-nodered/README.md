@@ -45,7 +45,7 @@ pm2 startup          # copiar y ejecutar la línea "sudo env PATH=..." que impri
 ```
 
 ```bash
-echo "tecsup2026" | bash deploy/activar-adminauth.sh
+bash deploy/activar-adminauth.sh     # pide la clave por teclado
 pm2 restart nodered
 pm2 status
 pm2 logs nodered --lines 20 --nostream
@@ -76,4 +76,8 @@ Cada pestaña tiene su propio bróker (conectado con el usuario MQTT del integra
 
 Para agregar el LED 5 a flujos que ya están importados en Node-RED (sin volver a importarlos): `node deploy/nodered/agregar-led5-flujos.js` desde la carpeta del proyecto. Guarda un respaldo antes y no toca los demás nodos.
 
-Pasos: entrar con su usuario → ☰ Import → su archivo → abrir su pestaña → doble clic en un nodo MQTT → lápiz del bróker → Security: su usuario y `tecsup2026` → Update → Done → **Deploy**. Hacer Deploy de a uno.
+Pasos: entrar con su usuario → ☰ Import → su archivo → abrir su pestaña → doble clic en un nodo MQTT → lápiz del bróker → Security: su usuario y su clave MQTT → Update → Done → **Deploy**. Hacer Deploy de a uno.
+
+## Claves y secretos
+
+Los valores no se guardan en este repositorio (el `secrets.h` del ESP32 se crea a partir de `secrets.example.h` y queda fuera de Git). Dónde está cada cosa y cómo cambiarla: ver la sección **Node-RED (semana 11)** del README principal. Los flujos de `flows-integrantes/` no traen credenciales: al importar hay que escribir el usuario y la clave MQTT en el nodo bróker, y Node-RED las guarda cifradas en `~/.node-red/flows_cred.json` (fuera de Git).

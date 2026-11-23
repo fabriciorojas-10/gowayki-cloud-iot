@@ -6,6 +6,7 @@ const session = require('express-session');
 const mqtt = require('mqtt');
 const { Server } = require('socket.io');
 const arduinoIde = require('./arduino-ide');
+const paraderoPanel = require('./paradero-panel');
 
 // Variables de entorno desde .env (Node 20.12+). Sin .env se usan los valores por defecto.
 if (typeof process.loadEnvFile === 'function') {
@@ -64,6 +65,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => { req.body = req.body || {}; next(); });
 app.use(express.static(path.join(__dirname, 'public')));
+// Tipografías (Inter y JetBrains Mono) servidas desde node_modules, sin depender de Google Fonts
+for (const f of ['inter', 'jetbrains-mono']) {
+  app.use(`/vendor/fuentes/${f}`, express.static(path.join(__dirname, 'node_modules', '@fontsource-variable', f, 'files'), { maxAge: '30d', immutable: true }));
+}
 
 const sessionMiddleware = session({
   secret: SESSION_SECRET,
@@ -445,6 +450,9 @@ io.on('connection', (socket) => {
 
 // ARDUINO-IDE dentro del panel (compilar y cargar firmware sin Arduino IDE)
 arduinoIde({ app, io, requireAuth, baseDir: __dirname, topics: T });
+
+// Pestañas Raspberry Pi y Paradero (datos del backend Django del Paradero Digital)
+paraderoPanel({ app, requireAuth });
 
 server.listen(PORT, () => {
   console.log(`[HTTP] Servidor listo en puerto ${PORT}`);

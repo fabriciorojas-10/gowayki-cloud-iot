@@ -16,7 +16,8 @@
  *
  * Conexión MQTTS (TLS) al puerto 8883, verificando el certificado del bróker.
  * Librería necesaria: PubSubClient (Nick O'Leary) desde el Gestor de Librerías.
- * secrets.h ya trae el Wi-Fi y el usuario MQTT del grupo.
+ * Copiar secrets.example.h como secrets.h y completar el Wi-Fi y el usuario MQTT
+ * (secrets.h no se sube al repositorio).
  */
 #include <WiFi.h>
 #include <WiFiClientSecure.h>

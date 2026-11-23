@@ -1,4 +1,5 @@
 // Datos de conexión del ESP32 del grupo (Wi-Fi y bróker MQTTS).
+// MQTT_USER también identifica al dispositivo en los tópicos planta/<MQTT_USER>/...
 #pragma once
 
 #define WIFI_SSID   "gowayki-wifi"
@@ -9,6 +10,3 @@
 #define MQTT_USER   "sharon"
 #define MQTT_PASS   "tecsup2026"
 
-// Nombre que aparece en "Alumno Registrado" del dashboard.
-// Al arrancar se puede cambiar escribiéndolo en el Monitor Serie.
-#define ALUMNO      "Sharon"

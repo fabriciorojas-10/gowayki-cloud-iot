@@ -1,0 +1,10 @@
+server:
+  port: ${PORT:8083}
+spring:
+  application:
+    name: gowayki-agente
+gowayki:
+  agente:
+    pagos-url: ${PAGOS_URL:http://127.0.0.1:8081}
+    internal-token: ${PAGOS_INTERNAL_TOKEN:}
+    intervalo-ms: ${AGENTE_INTERVALO_MS:15000}

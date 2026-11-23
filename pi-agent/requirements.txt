@@ -1,0 +1,4 @@
+# El agente solo usa la biblioteca estándar de Python.
+# GPIO: gpiozero + lgpio vienen de apt en Raspberry Pi OS Bookworm (python3-gpiozero, python3-lgpio).
+# Opcional, para leer el DHT22:
+adafruit-circuitpython-dht

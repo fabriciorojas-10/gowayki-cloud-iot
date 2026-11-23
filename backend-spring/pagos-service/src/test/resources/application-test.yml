@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:pagos-test;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+gowayki:
+  django-url: http://django.test
+  internal-token: tok-test
+  culqi-secret-key:
+  culqi-public-key:
+  culqi-url: https://api.culqi.com/v2/charges
+  cors-origins: http://localhost:5173
+  serie-boleta: B001
+  boletas-url:

@@ -1,0 +1,15 @@
+[Unit]
+Description=GoWayki Paradero Digital - gowayki-agente
+After=network.target postgresql.service
+
+[Service]
+User=__USUARIO__
+WorkingDirectory=__REPO__/backend-spring/agente-service
+EnvironmentFile=-/etc/gowayki/agente.env
+ExecStart=/usr/bin/java -Xmx128m -Xss512k -XX:+UseSerialGC -jar __REPO__/backend-spring/agente-service/target/gowayki-agente.jar
+MemoryMax=220M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

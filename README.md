@@ -17,6 +17,12 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `deploy/` | Configuración de referencia de NGINX y Mosquitto, y scripts de instalación |
 | `deploy/nodered/` | Plantilla y script que actualizan el dashboard `/ui/` de Node-RED |
 | `.env.example` | Variables de entorno del servidor |
+| `backend-django/` | **Paradero Digital**: API REST (Django + DRF + JWT) de rutas, paraderos, anuncios, campañas, órdenes y Raspberry Pi |
+| `backend-spring/` | **Paradero Digital**: microservicios Spring Boot (pagos hexagonal+MVC :8081, boletas :8082, agente :8083). Informe Beeck en `backend-spring/docs/` |
+| `frontend-react/` | **Paradero Digital**: portal de empresas, panel GoWayki, espacio por integrante y pantalla del paradero (React + Vite) |
+| `pi-agent/` | Agente de la Raspberry Pi: vinculación, latidos, GPIO, paradero smart (PIR → LED) y Chromium en modo kiosco. Instalación y cableado en `pi-agent/README.md` |
+| `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |
+| `semana14-db-emergentes/` | Semana 14: MySQL 8 + phpMyAdmin en la VM, CRUD con 4 botones del ESP32 y control de acceso validado en la base de datos (Node-RED) |
 
 ---
 
@@ -288,6 +294,49 @@ El firmware verifica el certificado del bróker con la raíz ISRG Root X1 (`root
 
 ---
 
+## 🔴 Node-RED (semana 11) — guía para agentes y para el equipo
+
+Todo está en `semana11-nodered/` (detalle y pasos en `semana11-nodered/README.md`). Resumen para quien (persona o agente) tenga que retomarlo:
+
+**Qué hay desplegado.** Node-RED corre en la misma VM que Mosquitto, bajo PM2 (`pm2 status` → `nodered`), en `http://172-214-154-175.sslip.io:1880`. El editor pide login (adminAuth) y habla con el bróker por MQTTS 8883.
+
+**Flujos.** Cada integrante tiene su pestaña y su propio archivo en `semana11-nodered/flows-integrantes/flows-<usuario>.json` (`sebastian`, `nicolas`, `leonardo`, `avril`, `sharon`). Todos controlan el mismo ESP32 y sus 5 LEDs. Cada flujo trae:
+
+| Pieza | Qué hace |
+|---|---|
+| Nodos `inject` + `mqtt out` | Botones ON/OFF de `casa/led`, `casa/led2`, `casa/led3`, `casa/led4` (retenidos) |
+| `mqtt in` + `debug` | Escuchan `casa/potenciometro` y `casa/+/estado` |
+| `http in` `/<usuario>/api/luces` | Devuelve el estado de los LEDs, el potenciómetro y `ONLINE/OFFLINE` del ESP32 en JSON |
+| `http in` `/<usuario>/api/luces/cambiar?led=1..4&estado=ON` | Publica la orden por MQTT |
+| `http in` `/<usuario>/luces` | Página web de control (`semana11-nodered/web/luces.html`) |
+| `http request` | Consume la propia API (Reto 3) |
+
+`flows-semana11.json` es la versión general (sin prefijo de usuario) de los Retos 2 y 3.
+
+**Para importar un flujo:** editor → ☰ Import → archivo del integrante → doble clic en un nodo MQTT → lápiz del bróker → pestaña *Security* → usuario y clave MQTT → *Update* → *Deploy* (de a uno).
+
+**Claves: dónde viven (los valores NO están en este README).**
+
+| Qué | Dónde está | Cómo se cambia |
+|---|---|---|
+| Login del editor de Node-RED (5 usuarios, misma clave) | `~/.node-red/settings.js` en la VM, bloque `adminAuth`, guardada con bcrypt | `bash semana11-nodered/deploy/activar-adminauth.sh` (pide la clave por teclado) y `pm2 restart nodered` |
+| Usuario y clave MQTT de cada integrante | `password_file` de Mosquitto en la VM | `mosquitto_passwd` (ver sección de instalación del bróker) |
+| Clave MQTT dentro de los flujos | **No está en los JSON**: se escribe en el nodo bróker al importar y Node-RED la guarda cifrada en `~/.node-red/flows_cred.json` (no se sube a Git) | Editar el nodo bróker → *Security* → *Deploy* |
+| Wi-Fi y usuario MQTT del ESP32 | `secrets.h` local de cada firmware, creado a partir de `secrets.example.h`; **no está en el repo** (`.gitignore`) | Editar la copia local y volver a cargar el firmware |
+| Panel IoT (dashboard) | `.env` de la VM (`SESSION_SECRET`, `MQTT_URL`, `PANEL_IOT_TOKEN`…); plantilla en `.env.example` | Editar `.env` y `pm2 restart` del panel |
+
+Las claves de la clase las tiene Sebastian; pídeselas por un canal privado. **Regla para agentes:** no escribir contraseñas ni tokens en el README, en commits ni en issues; si hace falta una, pedirla al dueño de la VM.
+
+**Comprobaciones rápidas** (con el usuario y clave MQTT propios):
+
+```bash
+curl http://172-214-154-175.sslip.io:1880/<usuario>/api/luces
+curl "http://172-214-154-175.sslip.io:1880/<usuario>/api/luces/cambiar?led=1&estado=ON"
+mosquitto_sub -h 172-214-154-175.sslip.io -p 8883 --cafile isrgrootx1.pem -t "casa/#" -v -u <usuario> -P "<clave>"
+```
+
+---
+
 ## 📊 Dashboard de Node-RED (`/ui/`)
 
 El dashboard `/ui/` de cada integrante (node-red-dashboard, detrás de NGINX con HTTPS y usuario/contraseña) tiene el mismo estilo del panel: 5 LEDs con brillo, escenas (pares, impares, ambiente 30 %, secuencia, perilla y fiesta), gráficos de 5 minutos, alarma de gas con umbral, interruptor de la alarma en el ESP32, red Wi-Fi, señal e IP. Las órdenes pasan por un nodo que solo deja salir tópicos y valores válidos hacia el ESP32. Para aplicar o actualizar ese diseño en los 5 integrantes:
@@ -305,6 +354,69 @@ node deploy/nodered/agregar-led5-flujos.js         # inyectores, mqtt out, API /
 ```
 
 Busca los nodos por nombre dentro de cada pestaña, guarda respaldo, no toca los demás nodos y se puede correr más de una vez.
+
+---
+
+## 🚏 Paradero Digital GoWayki (proyecto final)
+
+Publicidad y rutas en pantallas de paraderos de Arequipa. Las empresas contratan campañas y pagan con tarjeta;
+cada pantalla es una Raspberry Pi que abre `/paradero/<id>` en modo kiosco.
+
+La pantalla muestra, junto a los anuncios, los micros que pasan por ese paradero con la ilustración y
+los colores de cada empresa (C-2 Cono Norte, C-4 Unión AQP, C-10 MegaBus, Albotran…), el trazado real
+de la ruta en un mapa esquemático que funciona sin internet, las calles por las que sigue y la próxima
+pasada estimada según la frecuencia del GTFS. Detalles en `backend-django/README.md` (Tablero del paradero).
+
+```
+Navegador ──HTTPS──▶ NGINX ─┬─ /                → React (frontend-react/dist)
+                            ├─ /iot/            → FastAPI gowayki-iot :8002 (strip /iot)
+                            ├─ /api/pagos/      → Spring Boot :8081 ──▶ Culqi
+                            └─ /api /admin /r   → Django :8000 ──▶ PostgreSQL
+Raspberry Pi (pi-agent) ──latidos──▶ /api/kiosco/   ·   Panel IoT ──X-Panel-Token──▶ Django
+```
+
+| Dirección | Para quién |
+|---|---|
+| `https://paradero.172-214-154-175.sslip.io` | Portada, planes, registro y panel de empresas |
+| `https://paradero.172-214-154-175.sslip.io/admin-panel` | Panel GoWayki (ventas, aprobación de anuncios, pantallas) |
+| `https://paradero.172-214-154-175.sslip.io/iot/admin` | Panel IoT kiosco (FastAPI, repo público `JenniferTS/gowayki-iot`): pairing, anuncios demo, GPIO/remote |
+| `https://<integrante>.paradero.172-214-154-175.sslip.io` | Espacio de cada integrante con sus paraderos y anuncios |
+| `https://paradero.172-214-154-175.sslip.io/paradero/<id>` | Pantalla del paradero React (la abre la Raspberry / portal) |
+
+**Instalación en la VM** (rama `feat/paradero-digital`):
+
+```bash
+# En una carpeta aparte, para no tocar el panel IoT que corre desde ~/iot-dashboard (rama main)
+git clone -b feat/paradero-digital https://github.com/fabriciorojas-10/gowayki-cloud-iot.git ~/gowayki-paradero
+cd ~/gowayki-paradero && sudo bash deploy/paradero/instalar-paradero.sh
+# Para actualizar después:  cd ~/gowayki-paradero && git pull && sudo bash deploy/paradero/instalar-paradero.sh
+```
+
+Funciona en la VM **B1s de 1 GB** (gratis en Azure for Students): si detecta menos de 1,8 GB de RAM, el instalador
+crea 3 GB de swap, usa 1 proceso de Gunicorn y limita Java a 160 MB. La primera instalación tarda más (compila con swap).
+
+Pagos: sin llaves de Culqi funciona en **modo simulado** (tarjeta `4111 1111 1111 1111` aprobada,
+`4000 0000 0000 0002` rechazada). Para Culqi de prueba se ponen `CULQI_PUBLIC_KEY` y `CULQI_SECRET_KEY` en
+`/etc/gowayki/pagos.env` y `sudo systemctl restart gowayki-pagos`.
+
+Cuentas demo: `admin`, `cafemisti` (empresa) y los 5 integrantes. La clave la genera el instalador la primera vez y queda en
+`backend-django/.env` (`DEMO_PASSWORD`); para cambiar la de una cuenta: `python manage.py changepassword <usuario>`.
+Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association/trufi-arequipa) (ODbL), © colaboradores de OpenStreetMap.
+
+---
+
+## 🗂️ Pestañas del panel (paleta GoWayki)
+
+| Pestaña | Qué tiene |
+|---|---|
+| **ESP32** | Potenciómetro, MQ-2, los 5 LEDs con brillo y escenas, alarma de gas, Digital Twin y parámetros del servidor |
+| **Raspberry Pi** | **Paradero smart**: 2 PIR HC-SR501 y 3 LED en vivo, modo automático (gente → luz, vacío → ahorro), encendido, ahorro, apagado o manual, brillos y tiempo de espera; estado de cada Raspberry (en línea, último latido, red Wi-Fi, IP, temperatura de CPU, agente), conector de 40 pines dibujado con los pines en uso, libres, de alimentación y reservados; encender/apagar salidas, agregar o quitar pines, sugerencias de qué conectar, recargar/reiniciar y código de vinculación |
+| **Paradero** | Paraderos con pantalla (abre el del integrante con sesión), vista previa de lo que se ve en la pantalla, cola de anuncios (pagados y predeterminados), rutas que pasan, pantallas en línea |
+| **Consola MQTT** | Suscribirse, publicar y ver el tráfico |
+
+Las pestañas Raspberry Pi y Paradero leen el backend **Django del Paradero Digital** (`backend-django/`) desde el servidor
+con el token de servicio `X-Panel-Token`; el navegador nunca habla con Django directamente. Variables en el `.env` del panel:
+`DJANGO_URL`, `PANEL_IOT_TOKEN` (el mismo valor que en el `.env` de Django) y `PARADERO_PUBLIC_URL`.
 
 ---
 
@@ -331,6 +443,22 @@ pm2 restart server
 **Primera carga:** el ESP32 debe tener una vez el firmware con OTA; se graba con **Subir por USB** desde el mismo panel. Después se actualiza por Wi-Fi.
 
 ---
+
+## ✅ Pruebas automáticas
+
+GitHub corre todas las pruebas en cada push y en cada pull request (`.github/workflows/pruebas.yml`).
+El resultado aparece en la pestaña **Actions** y como ✓ o ✗ junto a cada commit.
+
+| Parte | Comando (desde la raíz del repo) | Qué prueba |
+|---|---|---|
+| Raspberry | `python3 -m unittest discover -s pi-agent/tests` | Reglas PIR → LED, latidos, arranque sin internet e instalador (sin Raspberry ni red) |
+| Django | `cd backend-django && python manage.py test` | API del paradero: compras, pagos, anuncios, dispositivos, automatización |
+| Spring Boot | `cd backend-spring && mvn verify` | Servicio de pagos |
+| Panel IoT | `npm test` | Rutas de las pestañas Raspberry Pi y Paradero contra un Django falso |
+| Portal React | `cd frontend-react && npm test` | Colores y textos de las rutas, errores de la API, gráficos y métricas |
+
+Forma de trabajo (TDD): antes de cambiar algo, escribe la prueba del comportamiento que quieres, comprueba que
+falla, y recién entonces cambia el código hasta que pase. Un cambio sin prueba no se da por terminado.
 
 ## 🔐 Seguridad
 
