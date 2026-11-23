@@ -444,7 +444,76 @@
         </div>
         <div class="card col-8" id="par-info"></div>
       </div>
+      <div class="card" id="par-tablets"></div>
       <div class="card" id="par-cola"></div>`;
+  }
+
+  // ------------------------------------------------------------------ Tablets (servicio /iot)
+  // Se cargan aparte: si /iot falla, el resto de la pestaña sigue funcionando
+  function bateria(t) {
+    if (t.bateria == null) return '';  // la tablet todavía no informó su batería
+    const nivel = t.bateria <= 20 ? 'baja' : t.bateria <= 50 ? 'media' : 'alta';
+    return `<span class="pd-bateria ${nivel}"><i style="width:${Math.max(4, Math.min(100, t.bateria))}%"></i></span>${t.bateria}%${t.cargando ? ' ⚡' : ''}`;
+  }
+
+  async function pintarTablets() {
+    const caja = el('par-tablets');
+    if (!caja) return;
+    let datos;
+    try {
+      datos = await api('GET', '/api/pd/tablets');
+    } catch (err) {
+      caja.innerHTML = `<div class="card-header"><h2>Tablets del paradero</h2></div>
+        <div class="pd-vacio">✖ ${esc(err.message)}</div>`;
+      return;
+    }
+    const par = estado.paraderos.find((p) => p.id === paraderoSel);
+    const nombreParadero = (id) => (estado.paraderos.find((p) => p.id === id) || {}).nombre;
+    // Primero las de este paradero, luego las sin asignar, luego las de otros paraderos
+    const orden = (t) => (t.paradero_id === paraderoSel ? 0 : t.paradero_id == null ? 1 : 2);
+    const tablets = [...datos.tablets].sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
+    const enLinea = tablets.filter((t) => t.en_linea).length;
+    caja.innerHTML = `
+      <div class="card-header"><h2>Tablets del paradero</h2><span class="pin-badge">${enLinea}/${tablets.length} en línea</span></div>
+      ${tablets.length ? `<div class="pd-tablets">${tablets.map((t) => `
+        <div class="pd-tablet ${t.paradero_id === paraderoSel ? 'aqui' : ''}">
+          <span class="pd-tablet-led ${t.en_linea ? 'on' : ''}" title="${t.en_linea ? 'En línea' : 'Apagada o sin red'}"></span>
+          <div class="pd-tablet-info">
+            <b>${esc(t.nombre)}</b>
+            <small>${t.paradero_id === paraderoSel ? 'En este paradero'
+              : t.paradero_id ? 'En ' + esc(nombreParadero(t.paradero_id) || 'paradero ' + t.paradero_id)
+              : '<span class="pd-tablet-falta">Sin paradero: muestra "Sin rutas asignadas"</span>'}
+              · ${t.en_linea ? 'en línea' : 'último latido ' + hace(t.ultimo_latido)}${t.version_app ? ' · app ' + esc(t.version_app) : ''}</small>
+          </div>
+          <div class="pd-tablet-bateria">${bateria(t)}</div>
+          <div class="pd-tablet-acciones">
+            ${t.paradero_id !== paraderoSel && par ? `<button class="pd-btn principal" data-asignar="${esc(t.id)}">Mostrar este paradero</button>` : ''}
+            <button class="pd-btn" data-recargar="${esc(t.id)}" title="${t.en_linea ? '' : 'Se recargará cuando vuelva a conectarse'}">Recargar</button>
+          </div>
+        </div>`).join('')}</div>`
+        : '<div class="pd-vacio">No hay tablets. Créalas y vincúlalas en el admin de tablets.</div>'}
+      <div class="pd-acciones"><a class="pd-btn" href="${esc(datos.admin_url)}" target="_blank" rel="noopener">Abrir admin de tablets</a></div>`;
+
+    caja.querySelectorAll('[data-recargar]').forEach((b) => b.onclick = () =>
+      accionTablet(b, () => api('POST', `/api/pd/tablets/${encodeURIComponent(b.dataset.recargar)}/recargar`),
+        '✔ Orden de recarga enviada: la tablet la toma en su próximo latido.'));
+    caja.querySelectorAll('[data-asignar]').forEach((b) => b.onclick = () => {
+      if (!confirm(`La tablet mostrará las rutas y los anuncios de "${par.nombre}". ¿Continuar?`)) return;
+      accionTablet(b, () => api('POST', `/api/pd/tablets/${encodeURIComponent(b.dataset.asignar)}/paradero`, { paradero_id: paraderoSel }),
+        `✔ Tablet asignada a ${par.nombre}. En unos segundos cambia su pantalla.`);
+    });
+  }
+
+  async function accionTablet(boton, fn, okTexto) {
+    boton.disabled = true;
+    try {
+      await fn();
+      aviso('par', okTexto, 'ok');
+      await pintarTablets();
+    } catch (err) {
+      aviso('par', '✖ ' + err.message);
+      boton.disabled = false;
+    }
   }
 
   async function pintarParadero() {
@@ -497,6 +566,7 @@
         </div>`).join('')}</div>`;
 
     iniciarCarrusel(datos.anuncios);
+    pintarTablets();
   }
 
   function iniciarCarrusel(anuncios) {
