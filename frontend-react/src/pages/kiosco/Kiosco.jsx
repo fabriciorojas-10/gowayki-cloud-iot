@@ -7,7 +7,7 @@ import Micro from '../../components/rutas/Micro'
 import { acentoRuta, bordeRuta, calleCorta, colorRuta, rutaCorta, soles, textoSobre } from '../../utils/espacio'
 import './kiosco.css'
 import Icono from '../../components/ui/Icono'
-import { crearInactividad, modoPantalla } from '../../utils/pantalla'
+import { crearInactividad, modoPantalla, paginaSiguiente, vistaRutas } from '../../utils/pantalla'
 
 const RECARGA_MS = 60000
 const DESTACADA_MS = 9000
@@ -90,6 +90,8 @@ export default function Kiosco() {
   // ?pantalla=tablet: solo rutas; los anuncios salen a pantalla completa tras unos segundos sin tocarla
   const [{ tablet, esperaSeg }] = useState(() => modoPantalla(window.location.search))
   const [enAnuncios, setEnAnuncios] = useState(false)
+  // Tablet: lo que eligió la persona con el dedo ({ rutaId, pagina }); vuelve al automático con los anuncios
+  const [manual, setManual] = useState(null)
   const [playlist, setPlaylist] = useState(null)
   const [tablero, setTablero] = useState(null)
   const [indice, setIndice] = useState(0)
@@ -139,12 +141,11 @@ export default function Kiosco() {
     const t = setInterval(() => setFoco((f) => f + 1), DESTACADA_MS)
     return () => clearInterval(t)
   }, [])
-  const enServicio = rutas.filter((r) => r.en_servicio)
-  const rotan = enServicio.length ? enServicio : rutas
-  const destacada = rotan.length ? rotan[foco % rotan.length] : null
-  const paginas = Math.max(1, Math.ceil(rutas.length / POR_PAGINA))
-  const pagina = Math.floor(foco / 2) % paginas
-  const visibles = rutas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
+  // En la tablet vertical caben 3 micros por fila; en el monitor, 6
+  const { destacada, pagina, paginas, visibles } = vistaRutas({ rutas, foco, porPagina: tablet ? 3 : POR_PAGINA, manual })
+  useEffect(() => { if (enAnuncios) setManual(null) }, [enAnuncios])
+  const elegirRuta = (r) => setManual({ rutaId: r.id, pagina })
+  const cambiarPagina = (paso) => setManual((m) => ({ rutaId: m?.rutaId ?? null, pagina: paginaSiguiente(pagina, paginas, paso) }))
 
   // Cambia de anuncio al terminar su duración y registra la impresión
   useEffect(() => {
@@ -209,13 +210,20 @@ export default function Kiosco() {
           <section className="k-tablero">
             <div className="k-tablero-cab">
               <h2>Micros que pasan por aquí</h2>
-              <span>{rutas.length} rutas{paginas > 1 ? ` · ${pagina + 1}/${paginas}` : ''}</span>
+              {tablet && paginas > 1 ? (
+                <div className="k-paginador">
+                  <button type="button" onClick={() => cambiarPagina(-1)} aria-label="Micros anteriores">‹</button>
+                  <span>{pagina + 1}/{paginas}</span>
+                  <button type="button" onClick={() => cambiarPagina(+1)} aria-label="Más micros">›</button>
+                </div>
+              ) : <span>{rutas.length} rutas{paginas > 1 ? ` · ${pagina + 1}/${paginas}` : ''}</span>}
             </div>
             {rutas.length ? (
               <div key={pagina} className="k-fila">
                 {visibles.map((r) => (
                   <article key={r.id} className={`k-tarjeta ${r === destacada ? 'activa' : ''} ${r.en_servicio ? '' : 'apagada'}`}
-                    style={{ '--c': colorRuta(r), '--a': acentoRuta(r) }}>
+                    style={{ '--c': colorRuta(r), '--a': acentoRuta(r) }}
+                    {...(tablet ? { role: 'button', tabIndex: 0, onClick: () => elegirRuta(r), 'aria-label': `Ver la ruta ${r.codigo || r.nombre}` } : {})}>
                     <Micro ruta={r} className="k-tarjeta-micro" />
                     <div className="k-tarjeta-pie">
                       <div className="k-tarjeta-fila"><Chip ruta={r} /><Pasada ruta={r} /></div>

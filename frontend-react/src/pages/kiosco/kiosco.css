@@ -154,7 +154,19 @@
 @keyframes k-aparece { from { opacity: 0; } to { opacity: 1; } }
 @media (orientation: portrait) {
   /* Tablet: la fila de micros con alto fijo para que el mapa de la ruta tenga su espacio */
-  .k-modo-tablet .k-izquierda { grid-template-rows: 22vh; }
+  .k-modo-tablet .k-izquierda { grid-template-rows: 25vh; }
   .k-modo-tablet .k-tarjeta-micro { min-height: 0; }
   .k-pantalla-anuncio .k-qr svg { width: 11vh; height: 11vh; }
 }
+
+/* Tablet interactiva: tocar un micro lo destaca; flechas para pasar de página */
+.k-modo-tablet .k-tarjeta { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.k-modo-tablet .k-tarjeta:active { transform: scale(0.97); }
+.k-paginador { display: flex; align-items: center; gap: 1.6vw; }
+.k-paginador span { font-size: max(1.5vh, 13px); color: #9ca3af; font-variant-numeric: tabular-nums; }
+.k-paginador button {
+  width: max(4.2vh, 44px); height: max(4.2vh, 44px); border-radius: 50%; border: 1px solid rgba(255, 107, 0, 0.5);
+  background: rgba(255, 107, 0, 0.12); color: #FF7F07; font-size: max(3vh, 26px); line-height: 1; font-weight: 800;
+  display: grid; place-items: center; cursor: pointer; padding: 0 0 0.3vh; -webkit-tap-highlight-color: transparent;
+}
+.k-paginador button:active { background: #FF6B00; color: #fff; transform: scale(0.94); }

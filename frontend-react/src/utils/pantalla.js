@@ -41,3 +41,25 @@ export function crearInactividad(esperaSeg, alCambiar) {
     },
   }
 }
+
+// Qué rutas se ven y cuál va destacada (con su mapa).
+// Automático: la destacada rota entre las que están en servicio y la página cambia cada 2 rotaciones.
+// manual = { rutaId?, pagina? } cuando alguien toca un micro o las flechas en la tablet.
+export function vistaRutas({ rutas, foco, porPagina, manual = null }) {
+  const lista = rutas || []
+  const paginas = Math.max(1, Math.ceil(lista.length / porPagina))
+  const enServicio = lista.filter((r) => r.en_servicio)
+  const rotan = enServicio.length ? enServicio : lista
+  let destacada = rotan.length ? rotan[foco % rotan.length] : null
+  let pagina = Math.floor(foco / 2) % paginas
+  if (manual) {
+    const elegida = manual.rutaId != null ? lista.find((r) => r.id === manual.rutaId) : null
+    if (elegida) destacada = elegida
+    if (Number.isInteger(manual.pagina) && (elegida || manual.rutaId == null)) pagina = ((manual.pagina % paginas) + paginas) % paginas
+  }
+  return { destacada, pagina, paginas, visibles: lista.slice(pagina * porPagina, (pagina + 1) * porPagina) }
+}
+
+export function paginaSiguiente(actual, paginas, paso) {
+  return (((actual + paso) % paginas) + paginas) % paginas
+}
