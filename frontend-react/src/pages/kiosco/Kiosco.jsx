@@ -193,7 +193,11 @@ export default function Kiosco() {
     <div className={`kiosco${tablet ? ' k-modo-tablet' : ''}`}>
       {tablet && enAnuncios && actual && (
         <div className="k-pantalla-anuncio" role="button" aria-label="Toca para ver las rutas">
-          <section className="k-anuncio">{anuncio}</section>
+          <section className="k-anuncio">
+            {/* Fondo difuminado del mismo anuncio: el anuncio se ve completo (sin recortes) sea cual sea su formato */}
+            {actual.tipo !== 'video' && <div key={`fondo-${actual.id}`} className="k-anuncio-fondo" style={{ backgroundImage: `url("${actual.url}")` }} />}
+            {anuncio}
+          </section>
           <p className="k-volver">Toca la pantalla para ver las rutas</p>
         </div>
       )}
