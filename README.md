@@ -382,6 +382,7 @@ Raspberry Pi (pi-agent) ──latidos──▶ /api/kiosco/   ·   Panel IoT ─
 | `https://paradero.172-214-154-175.sslip.io/iot/admin` | Panel IoT kiosco (FastAPI, repo público `JenniferTS/gowayki-iot`): pairing, anuncios demo, GPIO/remote |
 | `https://<integrante>.paradero.172-214-154-175.sslip.io` | Espacio de cada integrante con sus paraderos y anuncios |
 | `https://paradero.172-214-154-175.sslip.io/paradero/<id>` | Pantalla del paradero React (la abre la Raspberry / portal) |
+| `https://paradero.172-214-154-175.sslip.io/paradero/<id>?pantalla=tablet&espera=15` | **Modo tablet**: solo rutas; tras `espera` s (5–600) sin tocarla, los anuncios salen a pantalla completa y un toque vuelve a las rutas |
 
 **Instalación en la VM** (rama `feat/paradero-digital`):
 
@@ -401,6 +402,25 @@ Pagos: sin llaves de Culqi funciona en **modo simulado** (tarjeta `4111 1111 111
 
 Cuentas demo: `admin`, `cafemisti` (empresa) y los 5 integrantes. La clave la genera el instalador la primera vez y queda en
 `backend-django/.env` (`DEMO_PASSWORD`); para cambiar la de una cuenta: `python manage.py changepassword <usuario>`.
+**Tablet del paradero con esta pantalla.** La app de la tablet (de `/iot`) abre la dirección que le indica `/iot`, así que se
+cambia sin reinstalarla. En la VM, con el `ADMIN_TOKEN` de `/etc/gowayki/iot.env` en el encabezado `X-Admin-Token`:
+
+```bash
+curl -s -X POST http://127.0.0.1:8002/api/admin/devices/<id-de-la-tablet>/command -H "X-Admin-Token: $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"command": "reload", "display_url": "https://paradero.172-214-154-175.sslip.io/paradero/2313?pantalla=tablet&espera=15"}'
+```
+
+La tablet la toma en su siguiente latido (o al reabrir la app). Para volver a la pantalla de `/iot` se manda la misma orden con
+`.../iot/paradero/<id-de-la-tablet>`. El portal se publica copiando `frontend-react/dist` en `/opt/gowayki/frontend` (con respaldo):
+así no hace falta compilar en la VM de 1 GB.
+
+**Anuncios de demostración** (`deploy/anuncios-demo/`): 5 videos animados de 8 s en vertical, de negocios inventados, y
+`subir_anuncios_demo.py`, que los crea aprobados en el paradero 2313 sin duplicarlos
+(`python manage.py shell -c "exec(open('subir_anuncios_demo.py').read())"`, con el usuario y el entorno de `gowayki-django`).
+Se regeneran con `node deploy/anuncios-demo/generar-videos.js` (Playwright) y `ffmpeg`. Para quitarlos:
+`Anuncio.objects.filter(titulo__startswith='[Demo] ').delete()`.
+
 Datos de rutas: GTFS de [Trufi Association](https://github.com/trufi-association/trufi-arequipa) (ODbL), © colaboradores de OpenStreetMap.
 
 ---
