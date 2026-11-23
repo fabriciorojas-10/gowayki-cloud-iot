@@ -14,7 +14,8 @@ from pathlib import Path
 CARPETA = Path(__file__).resolve().parent.parent
 
 FALSOS = {
-    'apt-get': 'exit 0',
+    # apt-get: falla si se pide un paquete listado en $PAQUETES_FALTANTES (como pasaría en otra versión del sistema)
+    'apt-get': 'for p in $PAQUETES_FALTANTES; do for a in "$@"; do [ "$a" = "$p" ] && { echo "E: Unable to locate package $p"; exit 100; }; done; done; exit 0',
     'id': '[ "$1" = "-u" ] && echo 0 || command -p id "$@"',
     'chown': 'exit 0',
     # systemctl: anota cada llamada; "list-unit-files X" responde si existe $RAIZ/unidades/X
@@ -117,6 +118,17 @@ class Instalador(unittest.TestCase):
         for orden in ('stop gpio-monitor.service', 'disable gpio-monitor.service', 'restart gowayki-pi.service'):
             self.assertIn(orden, self.systemctl())
         self.assertIn('respaldo', salida.lower())
+
+    def test_un_paquete_opcional_que_no_existe_no_detiene_la_instalacion(self):
+        # Raspberry Pi OS nuevo (Trixie) puede no traer unclutter; lo esencial (gpiozero) sí
+        codigo, salida = self.instalar(PAQUETES_FALTANTES='unclutter')
+        self.assertEqual(codigo, 0, salida)
+        self.assertTrue((self.destino / 'gowayki_pi.py').exists())
+        self.assertIn('restart gowayki-pi.service', self.systemctl())
+
+    def test_sin_gpiozero_si_se_detiene(self):
+        codigo, _ = self.instalar(PAQUETES_FALTANTES='python3-gpiozero')
+        self.assertNotEqual(codigo, 0, 'sin gpiozero el agente no puede manejar los pines')
 
     def test_reinstalar_el_nuestro_no_pide_reemplazar(self):
         self.assertEqual(self.instalar()[0], 0)

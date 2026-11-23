@@ -75,7 +75,10 @@ fi
 
 echo "== Instalando dependencias (apt)"
 apt-get update -y
-apt-get install -y python3 python3-venv python3-pip python3-gpiozero python3-lgpio unclutter curl
+# Lo esencial: sin esto el agente no puede manejar los pines (si falta, el instalador se detiene)
+apt-get install -y python3 python3-venv python3-pip python3-gpiozero python3-lgpio curl
+# Opcional: oculta el cursor en la pantalla del paradero (puede no existir en algunas versiones del sistema)
+apt-get install -y unclutter || echo "Aviso: no se instaló unclutter (opcional, solo oculta el cursor)"
 apt-get install -y chromium-browser 2>/dev/null || apt-get install -y chromium || echo "Aviso: no se pudo instalar Chromium"
 
 echo "== Copiando el agente a $DESTINO"
