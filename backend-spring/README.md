@@ -48,6 +48,24 @@ PAGOS_INTERNAL_TOKEN=dev-token-pagos PAGOS_URL=http://127.0.0.1:8081 \
 - Boletas health: http://localhost:8082/api/boletas/health
 - Agente: http://localhost:8083/api/agente/estado
 
+## Probar con Postman
+
+En `postman/` está la colección **`GoWayki-Spring.postman_collection.json`**. Trae 12 requests con pruebas
+automáticas, en 4 carpetas: pagos públicos, pagos internos (`X-Internal-Token`), boletas y agente. Trae también
+el entorno **`GoWayki-local.postman_environment.json`**, para tu PC.
+
+1. En Postman, **Import**: arrastra los dos archivos.
+2. **Contra el servidor publicado:** no elijas ningún entorno. La colección ya apunta a
+   `https://paradero.172-214-154-175.sslip.io/api/pagos`. Desde fuera solo se publica `/api/pagos`;
+   boletas (8082) y agente (8083) son internos.
+3. **En tu PC:** levanta los 3 servicios (sección de arriba) y elige el entorno **GoWayki · local**.
+4. Para cobrar de verdad, pon en la variable `orden_codigo` el código de una orden creada en el portal
+   (admin de Django → Publicidad → Órdenes). Tokens del modo simulado: `sim_4111111111111111` (aprobada) y
+   `sim_4000000000000002` (rechazada).
+5. Para correr todas las pruebas de una vez: clic derecho en la colección → **Run collection**.
+
+`token_interno` es el `PAGOS_INTERNAL_TOKEN`. En local es `dev-token-pagos`; el de producción no se guarda en el repo.
+
 ## Paquetes clave (`pagos-service`)
 
 ```
