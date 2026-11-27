@@ -100,7 +100,10 @@ def imagen(celda, archivo, pie, pendiente=None):
     ruta = CAP / archivo
     if ruta.exists():
         p = parrafo(celda, WD_ALIGN_PARAGRAPH.CENTER, antes=6, despues=1)
-        p.add_run().add_picture(str(ruta), width=ANCHO_IMG)
+        from PIL import Image
+        w, h = Image.open(ruta).size
+        ancho = min(ANCHO_IMG, int(Cm(15) * w / h))  # capturas verticales (celular): máx. 15 cm de alto
+        p.add_run().add_picture(str(ruta), width=ancho)
     else:
         p = parrafo(celda, WD_ALIGN_PARAGRAPH.CENTER, antes=6, despues=1)
         sombrear(p, "FFF4CE")
@@ -191,7 +194,7 @@ imagen(c, "04-function-peticion-gemini.jpg",
 imagen(c, "05-endpoint-prompt.jpg",
        "Fig. 5. Endpoint GET /prompt (http in + template): muestra el texto exacto del prompt generado con la última lectura.")
 imagen(c, "13-gemini-respuesta-dashboard.jpg",
-       "Fig. 6. Recomendación devuelta por Gemini en el dashboard.",
+       "Fig. 6. Recomendación real de Gemini en el dashboard /ui/ (pestaña «Riego IA» del Agro-IA desplegado en la VM, modelo Gemini 3 Flash) para Tomate a 31 °C y 22 % de humedad de suelo: riesgo alto, ACTIVAR riego y ventilación.",
        pendiente="dashboard con la recomendación real de Gemini (requiere GEMINI_API_KEY)")
 imagen(c, "06-dashboard-gauges-botones.jpg",
        "Fig. 7. Dashboard /ui: gauges, histórico y botones de Ventilación (LED) y Riego (servo). Abajo, el estado que confirma el ESP32.")
@@ -213,6 +216,10 @@ comentarios(tablas[0], [
     "**/prompt:** http in + function + template (Mustache). Mustache escapa el HTML, así que el texto se muestra exactamente como se envió.",
     "**Control bidireccional:** los botones publican TOGGLE en agro/sebastian/led y agro/sebastian/servo. El ESP32 responde "
     "con su estado real en agro/sebastian/estado (retenido), y el dashboard muestra lo que confirmó la placa, no solo lo que se pidió.",
+    "**Capturas reales en la VM:** las capturas de Gemini (Fig. 6 y 14) y de Telegram son del Agro-IA que ya estaba desplegado en "
+    "el Node-RED de la VM (rutas /agro/ y /ui/, tópicos gowayki/agro/...). Hace lo mismo que este flujo y usa la misma API key. "
+    "Usa gemini-3-flash-preview porque gemini-2.5-flash ya no está disponible para claves nuevas. Por eso GEMINI_MODEL es "
+    "configurable en el flujo.",
     "**Simulación:** por no tener el circuito físico, el ESP32 se simuló en Wokwi con el mismo firmware (lab13-agro-iot-ia/wokwi/). "
     "Wokwi no llega al bróker MQTTS del curso, así que el simulador usa un bróker público de pruebas (public.cloud.shiftr.io) "
     "con los mismos tópicos. Para el ESP32 real solo cambia secrets.h.",
@@ -249,7 +256,7 @@ imagen(c, "14-telegram-recomendacion-gemini.jpg",
        "Fig. 9. Chat de Telegram recibiendo la recomendación agronómica de Gemini con la lectura del ESP32.",
        pendiente="captura del chat de Telegram con la recomendación de Gemini (requiere el token del bot)")
 imagen(c, "15-telegram-comandos-servo.jpg",
-       "Fig. 10. Comandos /abrir_servo y /cerrar_servo respondidos por el bot.",
+       "Fig. 10. Bot @GoWaykiAgrobot (Agro-IA de la VM): /start registra el chat y /abrir_servo responde «Abriendo la válvula de riego (servomotor a 90°)».",
        pendiente="captura del chat con /abrir_servo y /cerrar_servo")
 imagen(c, "08-function-comandos-telegram.jpg",
        "Fig. 11. Nodo function que interpreta los comandos del chat y publica la orden MQTT al servo del ESP32.")
@@ -284,7 +291,7 @@ limpiar(c)
 imagen(c, "10-pagina-web-agro.jpg",
        "Fig. 13. Página web personalizada /agro con la lectura actual del cultivo, el estado del ESP32 y los botones.")
 imagen(c, "16-web-recomendacion-ia.jpg",
-       "Fig. 14. Botón «Consultar Recomendación IA»: diagnóstico de Gemini mostrado en la página.",
+       "Fig. 14. Botón «Consultar Recomendación IA» en la página /agro/ del Agro-IA desplegado en la VM: Gemini 3 Flash devuelve el diagnóstico, los pasos y la decisión de riego y ventilación.",
        pendiente="página /agro después de pulsar «Consultar Recomendación IA» (requiere GEMINI_API_KEY)")
 imagen(c, "11-pagina-web-activar-servo.jpg",
        "Fig. 15. Botón «Activar Servomotor»: fetch POST /api/agro/servo → HTTP 202. La aguja y el estado muestran el servo ABIERTO (90°) que confirmó el ESP32.")
