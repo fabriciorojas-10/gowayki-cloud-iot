@@ -214,13 +214,31 @@
     "y": 200,
     "wires": [
       [
-        "s14nicolas_r2_sql"
+        "s14nicolas_r2_sql",
+        "s14nicolas_r2_dbg_sql"
       ],
       [
         "s14nicolas_r2_ultimo"
       ]
     ],
     "info": ""
+  },
+  {
+    "id": "s14nicolas_r2_dbg_sql",
+    "type": "debug",
+    "z": "tab_s14_reto2_nicolas",
+    "name": "SQL enviado a MySQL",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "topic",
+    "targetType": "msg",
+    "statusVal": "topic",
+    "statusType": "auto",
+    "x": 640,
+    "y": 100,
+    "wires": []
   },
   {
     "id": "s14nicolas_r2_sql",
@@ -266,7 +284,8 @@
     "y": 240,
     "wires": [
       [
-        "s14nicolas_r2_mod"
+        "s14nicolas_r2_mod",
+        "s14nicolas_r2_dbg_sql"
       ],
       [
         "s14nicolas_r2_resp"

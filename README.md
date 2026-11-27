@@ -24,6 +24,7 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |
 | `semana14-db-emergentes/` | Semana 14: MySQL 8 + phpMyAdmin en la VM, CRUD con 4 botones del ESP32 y control de acceso validado en la base de datos (Node-RED) |
 | `lab13-agro-iot-ia/` | Laboratorio 13: ESP32 (Monitor Serie → MQTT), Node-RED con Gemini IA (HTTP POST), endpoint `/prompt`, dashboard, bot de Telegram y página web `/agro`. Simulación en Wokwi e informe con capturas |
+| `lab14-mysql/` | Laboratorio 14: MariaDB + phpMyAdmin con subdominio y SSL, CRUD desde Node-RED y control de acceso del ESP32 validado en la base de datos (Wokwi). Informe con capturas |
 
 ---
 

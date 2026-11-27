@@ -132,7 +132,8 @@ def construir(u, nombre):
         node.warn(`Operación desconocida: "${p.op}"`);
         return null;
     }
-    """, 380, 200, [["r2_sql"], ["r2_ultimo"]], outputs=2)
+    """, 380, 200, [["r2_sql", "r2_dbg_sql"], ["r2_ultimo"]], outputs=2)
+    debug("r2_dbg_sql", T2, "SQL enviado a MySQL", 640, 100, prop="topic")
 
     mysql("r2_sql", T2, "INSERT / SELECT", 640, 160, [["r2_resp"]])
     mysql("r2_ultimo", T2, "Buscar último registro", 660, 240, [["r2_sobre"]])
@@ -161,7 +162,7 @@ def construir(u, nombre):
       msg.payload = [fila.id];
     }
     return [msg, null];
-    """, 920, 240, [["r2_mod"], ["r2_resp"]], outputs=2)
+    """, 920, 240, [["r2_mod", "r2_dbg_sql"], ["r2_resp"]], outputs=2)
 
     mysql("r2_mod", T2, "UPDATE / DELETE", 1170, 220, [["r2_resp"]])
 
