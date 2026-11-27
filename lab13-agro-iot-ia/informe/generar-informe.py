@@ -253,7 +253,7 @@ codigo(c, funcion("sendMessage"), "function: sendMessage")
 c = tablas[1].rows[1].cells[1]
 limpiar(c)
 imagen(c, "14-telegram-recomendacion-gemini.jpg",
-       "Fig. 9. Chat de Telegram recibiendo la recomendación agronómica de Gemini con la lectura del ESP32.",
+       "Fig. 9. Comando /consultar en @GoWaykiAgrobot: Gemini devuelve el diagnóstico de Tomate (31 °C, aire 58 %, suelo 22 %), riesgo alto, con recomendaciones de riego y ventilación.",
        pendiente="captura del chat de Telegram con la recomendación de Gemini (requiere el token del bot)")
 imagen(c, "15-telegram-comandos-servo.jpg",
        "Fig. 10. Bot @GoWaykiAgrobot (Agro-IA de la VM): /start registra el chat y /abrir_servo responde «Abriendo la válvula de riego (servomotor a 90°)».",
