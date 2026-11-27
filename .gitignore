@@ -7,3 +7,6 @@ data/
 # Claves del ESP32 (Wi-Fi y MQTT): cada uno usa su copia local a partir de secrets.example.h
 firmware/gowayki_esp32/secrets.h
 semana11-nodered/firmware/nodered_esp32/secrets.h
+
+# Lab 13
+lab13-agro-iot-ia/firmware/agro_esp32/secrets.h

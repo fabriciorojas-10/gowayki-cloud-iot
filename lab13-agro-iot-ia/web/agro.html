@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro-IoT · Lab 13</title>
+<style>
+  :root { --fondo:#eef3ec; --tarjeta:#ffffff; --texto:#1b261d; --suave:#5f6f62; --borde:#d6e0d3; --verde:#2e7d32; --verde2:#1b5e20;
+          --azul:#0277bd; --rojo:#c62828; --ambar:#b26a00; --sombra:0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05); }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#0e1410; --tarjeta:#162019; --texto:#e3ede4; --suave:#97a99a; --borde:#273629; --sombra:none; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background: linear-gradient(120deg, #1b5e20, #2e7d32 60%, #558b2f); color:#fff; padding: 22px 16px; }
+  header .in { max-width: 1000px; margin: 0 auto; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:1.35rem; }
+  header p { margin:2px 0 0; opacity:.85; font-size:.88rem; }
+  .pill { background: rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); padding:5px 10px; border-radius:999px; font-size:.82rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px 16px 40px; display:grid; gap:16px; }
+  .card { background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; padding:16px; box-shadow:var(--sombra); }
+  .card h2 { margin:0 0 12px; font-size:1rem; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:12px; }
+  .kpi { border:1px solid var(--borde); border-radius:12px; padding:12px; }
+  .kpi span { color:var(--suave); font-size:.8rem; }
+  .kpi b { display:block; font-size:1.6rem; font-variant-numeric: tabular-nums; margin-top:2px; }
+  .barra { height:6px; background:var(--borde); border-radius:4px; margin-top:8px; overflow:hidden; }
+  .barra i { display:block; height:100%; width:0; background:var(--verde); transition: width .4s; }
+  .fila { display:grid; grid-template-columns: 1.4fr 1fr; gap:16px; }
+  @media (max-width: 760px) { .fila { grid-template-columns: 1fr; } }
+  button { font: inherit; font-weight:600; border:0; border-radius:10px; padding:12px 16px; cursor:pointer; color:#fff; min-height:44px; }
+  button:disabled { opacity:.6; cursor: progress; }
+  .b-ia { background: var(--verde2); width:100%; }
+  .b-servo { background: var(--azul); }
+  .b-sec { background: transparent; color: var(--texto); border:1px solid var(--borde); }
+  .acciones { display:flex; gap:10px; flex-wrap:wrap; }
+  #reco { white-space: pre-wrap; line-height:1.5; margin-top:12px; min-height: 120px; padding:12px; border-radius:10px;
+          background: color-mix(in srgb, var(--verde) 7%, transparent); border:1px solid color-mix(in srgb, var(--verde) 25%, transparent); }
+  #reco.err { background: color-mix(in srgb, var(--rojo) 8%, transparent); border-color: color-mix(in srgb, var(--rojo) 35%, transparent); }
+  .meta { color:var(--suave); font-size:.8rem; margin-top:8px; }
+  .estado { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:12px 0; }
+  .estado div { border:1px solid var(--borde); border-radius:10px; padding:10px; }
+  .estado span { color:var(--suave); font-size:.78rem; display:block; }
+  .estado b { font-size:1.05rem; }
+  .servo { width: 92px; height: 92px; margin: 6px auto 0; position:relative; border-radius:50%; border:2px solid var(--borde); }
+  .servo i { position:absolute; left:50%; top:50%; width:40px; height:8px; margin-top:-4px; background:var(--azul); border-radius:4px;
+             transform-origin: 0 50%; transform: rotate(180deg); transition: transform .6s; }
+  #log { font: 12px/1.5 ui-monospace, Consolas, monospace; max-height: 160px; overflow:auto; color: var(--suave); margin:0; padding:0; list-style:none; }
+  #log li { border-bottom:1px dashed var(--borde); padding:3px 0; }
+  .ok { color: var(--verde); } .mal { color: var(--rojo); }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid #fff; border-right-color: transparent; border-radius:50%; animation: gira .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div>
+      <h1>🌱 Agro-IoT · Diagnóstico con Gemini IA</h1>
+      <p>Laboratorio 13 · Página servida por Node-RED (http in + template) · fetch a la API del flujo</p>
+    </div>
+    <span class="pill" id="esp">ESP32: —</span>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>Lectura actual del cultivo <span class="meta" id="hora"></span></h2>
+    <div class="kpis">
+      <div class="kpi"><span>Cultivo</span><b id="cultivo">—</b></div>
+      <div class="kpi"><span>Temperatura</span><b id="temp">—</b><div class="barra"><i id="btemp"></i></div></div>
+      <div class="kpi"><span>Humedad ambiental</span><b id="hamb">—</b><div class="barra"><i id="bhamb"></i></div></div>
+      <div class="kpi"><span>Humedad de suelo</span><b id="hsuelo">—</b><div class="barra"><i id="bhsuelo"></i></div></div>
+    </div>
+  </section>
+
+  <div class="fila">
+    <section class="card">
+      <h2>🤖 Recomendación agronómica</h2>
+      <button class="b-ia" id="btnIa">Consultar Recomendación IA</button>
+      <div id="reco">Pulsa el botón para pedir a Gemini un diagnóstico con la última lectura del ESP32.</div>
+      <div class="meta" id="recoMeta"></div>
+    </section>
+
+    <section class="card">
+      <h2>💧 Riego y ventilación</h2>
+      <div class="servo" title="Posición del servo"><i id="aguja"></i></div>
+      <div class="estado">
+        <div><span>Servo de riego</span><b id="servo">—</b></div>
+        <div><span>Ventilación (LED)</span><b id="led">—</b></div>
+      </div>
+      <div class="acciones">
+        <button class="b-servo" id="btnServo">Activar Servomotor</button>
+        <button class="b-sec" id="btnVent">Ventilación ON/OFF</button>
+      </div>
+      <ul id="log"></ul>
+    </section>
+  </div>
+</main>
+<script>
+const API = '{{BASE_API}}';
+const $ = (id) => document.getElementById(id);
+const anota = (texto, clase) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<span>${new Date().toLocaleTimeString('es-PE')}</span> · <span class="${clase || ''}"></span>`;
+  li.lastChild.textContent = texto;
+  $('log').prepend(li);
+};
+const pinta = (id, v, unidad, max) => {
+  $(id).textContent = v === null || v === undefined ? '—' : `${v} ${unidad}`;
+  const b = $('b' + id); if (b && typeof v === 'number') b.style.width = Math.max(0, Math.min(100, v / max * 100)) + '%';
+};
+let servoAbierto = false;
+
+function mostrarReco(r) {
+  if (!r) return;
+  $('reco').classList.remove('err');
+  $('reco').textContent = r.texto;
+  $('recoMeta').textContent = `${r.modelo || 'Gemini'} · ${r.hora}${r.ms ? ' · ' + r.ms + ' ms' : ''} · cultivo ${r.lectura ? r.lectura.cultivo : ''}`;
+}
+
+async function refrescar() {
+  try {
+    const r = await fetch(`${API}/estado`, { cache: 'no-store' });
+    const d = await r.json();
+    const l = d.lectura;
+    if (l) {
+      $('cultivo').textContent = l.cultivo;
+      pinta('temp', l.temp, '°C', 50); pinta('hamb', l.hum_amb, '%', 100); pinta('hsuelo', l.hum_suelo, '%', 100);
+      $('hora').textContent = '· ' + l.hora;
+    }
+    const a = d.actuadores || {};
+    $('esp').textContent = 'ESP32: ' + (a.esp32 || '—');
+    $('led').textContent = a.led || '—';
+    if (typeof a.servo === 'number') {
+      servoAbierto = a.servo >= 90;
+      $('servo').textContent = `${servoAbierto ? 'ABIERTO' : 'CERRADO'} (${a.servo}°)`;
+      $('aguja').style.transform = `rotate(${180 + a.servo}deg)`;
+      $('btnServo').textContent = servoAbierto ? 'Cerrar Servomotor' : 'Activar Servomotor';
+    }
+    if (d.recomendacion && !$('btnIa').disabled && !$('reco').dataset.vista) { mostrarReco(d.recomendacion); $('reco').dataset.vista = 1; }
+  } catch (e) { $('esp').textContent = 'Sin conexión con Node-RED'; }
+}
+
+$('btnIa').onclick = async () => {
+  const b = $('btnIa');
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>Consultando a Gemini…';
+  $('reco').textContent = 'Node-RED está enviando el prompt a Gemini (HTTP POST)…';
+  try {
+    const r = await fetch(`${API}/recomendacion`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    mostrarReco(d);
+    anota('Recomendación recibida de Gemini', 'ok');
+  } catch (e) {
+    $('reco').classList.add('err'); $('reco').textContent = '⚠ ' + e.message; $('recoMeta').textContent = '';
+    anota('Error IA: ' + e.message, 'mal');
+  } finally { b.disabled = false; b.textContent = 'Consultar Recomendación IA'; }
+};
+
+async function ordenar(ruta, accion, boton) {
+  boton.disabled = true;
+  try {
+    const r = await fetch(`${API}/${ruta}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    anota(`${d.topic} ← ${d.orden} (HTTP ${r.status})`, 'ok');
+    setTimeout(refrescar, 700);
+  } catch (e) { anota('Error: ' + e.message, 'mal'); }
+  finally { boton.disabled = false; }
+}
+$('btnServo').onclick = () => ordenar('servo', servoAbierto ? 'cerrar' : 'abrir', $('btnServo'));
+$('btnVent').onclick = () => ordenar('ventilacion', 'toggle', $('btnVent'));
+
+refrescar();
+setInterval(refrescar, 2000);
+</script>
+</body>
+</html>

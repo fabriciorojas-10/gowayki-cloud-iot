@@ -23,6 +23,7 @@ Plataforma IoT desplegada en la nube (VM Linux en Azure) que integra telemetría
 | `pi-agent/` | Agente de la Raspberry Pi: vinculación, latidos, GPIO, paradero smart (PIR → LED) y Chromium en modo kiosco. Instalación y cableado en `pi-agent/README.md` |
 | `deploy/paradero/` | NGINX, servicios systemd e instalador del Paradero Digital |
 | `semana14-db-emergentes/` | Semana 14: MySQL 8 + phpMyAdmin en la VM, CRUD con 4 botones del ESP32 y control de acceso validado en la base de datos (Node-RED) |
+| `lab13-agro-iot-ia/` | Laboratorio 13: ESP32 (Monitor Serie → MQTT), Node-RED con Gemini IA (HTTP POST), endpoint `/prompt`, dashboard, bot de Telegram y página web `/agro`. Simulación en Wokwi e informe con capturas |
 
 ---
 

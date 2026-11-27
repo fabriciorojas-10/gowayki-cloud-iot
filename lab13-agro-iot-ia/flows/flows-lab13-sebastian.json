@@ -1,0 +1,1416 @@
+[
+  {
+    "id": "tab_lab13_sebastian",
+    "type": "tab",
+    "label": "Lab 13 - Agro IoT + Gemini + Telegram (Sebastian)",
+    "disabled": false,
+    "info": "ESP32 (Monitor Serie) -> MQTT agro/sebastian/datos -> Gemini (HTTP POST) -> dashboard /ui, /prompt, /agro y Telegram.\nClaves en Propiedades de la pestaña (env): GEMINI_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID.",
+    "env": [
+      {
+        "name": "GEMINI_API_KEY",
+        "value": "",
+        "type": "cred"
+      },
+      {
+        "name": "GEMINI_MODEL",
+        "value": "gemini-2.5-flash",
+        "type": "str"
+      },
+      {
+        "name": "TELEGRAM_TOKEN",
+        "value": "",
+        "type": "cred"
+      },
+      {
+        "name": "TELEGRAM_CHAT_ID",
+        "value": "",
+        "type": "str"
+      }
+    ]
+  },
+  {
+    "id": "broker_sebastian",
+    "type": "mqtt-broker",
+    "name": "Bróker MQTTS (sebastian)",
+    "broker": "172-214-154-175.sslip.io",
+    "port": "8883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "l13_uitab_sebastian",
+    "type": "ui_tab",
+    "name": "Lab 13 Agro-IoT (Sebastian)",
+    "icon": "fa-leaf",
+    "order": 20,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "l13_gsens_sebastian",
+    "type": "ui_group",
+    "name": "Sensores del cultivo (ESP32)",
+    "tab": "l13_uitab_sebastian",
+    "order": 1,
+    "disp": true,
+    "width": "8",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "l13_gctrl_sebastian",
+    "type": "ui_group",
+    "name": "Control manual de actuadores",
+    "tab": "l13_uitab_sebastian",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "l13_gia_sebastian",
+    "type": "ui_group",
+    "name": "Recomendación Gemini IA",
+    "tab": "l13_uitab_sebastian",
+    "order": 3,
+    "disp": true,
+    "width": "8",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "l13_li_gemini",
+    "type": "link in",
+    "name": "Consultar Gemini",
+    "l": true,
+    "links": [
+      "l13_lo_val",
+      "l13_lo_tg_gem",
+      "l13_lo_web_gem"
+    ],
+    "x": 115,
+    "y": 400,
+    "wires": [
+      [
+        "l13_gemini"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_li_tg",
+    "type": "link in",
+    "name": "Enviar a Telegram",
+    "l": true,
+    "links": [
+      "l13_lo_tg"
+    ],
+    "x": 735,
+    "y": 960,
+    "wires": [
+      [
+        "l13_tg_send"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_li_web",
+    "type": "link in",
+    "name": "Respuesta a la web",
+    "l": true,
+    "links": [
+      "l13_lo_web2",
+      "l13_lo_web1"
+    ],
+    "x": 735,
+    "y": 1240,
+    "wires": [
+      [
+        "l13_resp_api"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_c1",
+    "type": "comment",
+    "name": "Actividad 1 · ESP32 → MQTT → validar → dashboard (gauges + histórico)",
+    "info": "El ESP32 pide los datos por el Monitor Serie y publica el JSON en agro/sebastian/datos.\nLos inject simulan el ESP32 para probar sin hardware.",
+    "x": 290,
+    "y": 40,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_mq_datos",
+    "type": "mqtt in",
+    "name": "agro/sebastian/datos",
+    "topic": "agro/sebastian/datos",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_sebastian",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "l13_validar",
+        "l13_dbg_datos"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_inj_tomate",
+    "type": "inject",
+    "name": "Simular ESP32: Tomate",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "{\"temp\": 31, \"hum_amb\": 58, \"hum_suelo\": 22, \"cultivo\": \"Tomate\"}",
+    "payloadType": "json",
+    "x": 150,
+    "y": 160,
+    "wires": [
+      [
+        "l13_validar"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_inj_palta",
+    "type": "inject",
+    "name": "Simular ESP32: Palta",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "{\"temp\": 19, \"hum_amb\": 88, \"hum_suelo\": 74, \"cultivo\": \"Palta\"}",
+    "payloadType": "json",
+    "x": 140,
+    "y": 200,
+    "wires": [
+      [
+        "l13_validar"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_dbg_datos",
+    "type": "debug",
+    "name": "JSON recibido del ESP32",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 410,
+    "y": 60,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_validar",
+    "type": "function",
+    "name": "Validar lectura",
+    "func": "// Recibe el JSON del ESP32 (MQTT o Serie): {\"temp\":28,\"hum_amb\":65,\"hum_suelo\":30,\"cultivo\":\"Tomate\"}\n// Valida rangos, guarda la última lectura en el contexto del flujo y reparte los valores al dashboard.\nlet d = msg.payload;\nif (typeof d === 'string') {\n    const i = d.indexOf('{');                 // camino Serie: línea \"JSON:{...}\"\n    try { d = JSON.parse(d.slice(i)); } catch (e) { d = null; }\n}\nif (!d || typeof d !== 'object') {\n    node.status({ fill: 'red', shape: 'ring', text: 'no es JSON' });\n    return null;\n}\nconst num = (v, min, max) => {\n    const n = Number(v);\n    return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null;\n};\nconst lectura = {\n    temp: num(d.temp, -10, 60),\n    hum_amb: num(d.hum_amb, 0, 100),\n    hum_suelo: num(d.hum_suelo, 0, 100),\n    cultivo: String(d.cultivo || '').trim().slice(0, 40),\n};\nif (lectura.temp === null || lectura.hum_amb === null || lectura.hum_suelo === null || !lectura.cultivo) {\n    node.status({ fill: 'red', shape: 'ring', text: 'lectura fuera de rango' });\n    node.warn('Lectura inválida: ' + JSON.stringify(d));\n    return null;\n}\nlectura.hora = new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' });\nflow.set('lectura', lectura);\nnode.status({ fill: 'green', shape: 'dot',\n    text: `${lectura.cultivo}: ${lectura.temp}°C, ${lectura.hum_amb}% amb, ${lectura.hum_suelo}% suelo` });\n\nreturn [\n    { topic: 'Temperatura °C', payload: lectura.temp },\n    { topic: 'Humedad ambiental %', payload: lectura.hum_amb },\n    { topic: 'Humedad de suelo %', payload: lectura.hum_suelo },\n    { payload: `${lectura.cultivo}  ·  ${lectura.hora}` },\n    { payload: lectura, lectura, origen: 'esp32' },\n];\n",
+    "outputs": 5,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 160,
+    "wires": [
+      [
+        "l13_g_temp",
+        "l13_chart"
+      ],
+      [
+        "l13_g_hamb",
+        "l13_chart"
+      ],
+      [
+        "l13_g_hsuelo",
+        "l13_chart"
+      ],
+      [
+        "l13_txt_cultivo"
+      ],
+      [
+        "l13_lo_val"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_g_temp",
+    "type": "ui_gauge",
+    "name": "Temperatura",
+    "group": "l13_gsens_sebastian",
+    "order": 1,
+    "width": "3",
+    "height": "3",
+    "gtype": "gage",
+    "title": "Temperatura",
+    "label": "°C",
+    "format": "{{value}}",
+    "min": 0,
+    "max": "50",
+    "colors": [
+      "#00b500",
+      "#e6e600",
+      "#ca3838"
+    ],
+    "seg1": "25",
+    "seg2": "32",
+    "diff": false,
+    "className": "",
+    "x": 650,
+    "y": 100,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_g_hamb",
+    "type": "ui_gauge",
+    "name": "Humedad ambiental",
+    "group": "l13_gsens_sebastian",
+    "order": 2,
+    "width": "3",
+    "height": "3",
+    "gtype": "donut",
+    "title": "Humedad ambiental",
+    "label": "%",
+    "format": "{{value}}",
+    "min": 0,
+    "max": "100",
+    "colors": [
+      "#ca3838",
+      "#e6e600",
+      "#1f77b4"
+    ],
+    "seg1": "40",
+    "seg2": "80",
+    "diff": false,
+    "className": "",
+    "x": 670,
+    "y": 140,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_g_hsuelo",
+    "type": "ui_gauge",
+    "name": "Humedad de suelo",
+    "group": "l13_gsens_sebastian",
+    "order": 3,
+    "width": "2",
+    "height": "3",
+    "gtype": "wave",
+    "title": "Humedad suelo",
+    "label": "%",
+    "format": "{{value}}",
+    "min": 0,
+    "max": "100",
+    "colors": [
+      "#ca3838",
+      "#e6e600",
+      "#00b500"
+    ],
+    "seg1": "30",
+    "seg2": "60",
+    "diff": false,
+    "className": "",
+    "x": 660,
+    "y": 180,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_chart",
+    "type": "ui_chart",
+    "name": "Histórico",
+    "group": "l13_gsens_sebastian",
+    "order": 4,
+    "width": "8",
+    "height": "4",
+    "label": "Histórico (últimos 30 min)",
+    "chartType": "line",
+    "legend": "true",
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "Esperando lecturas del ESP32",
+    "dot": true,
+    "ymin": "0",
+    "ymax": "100",
+    "removeOlder": "30",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "60",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#d62728",
+      "#1f77b4",
+      "#2ca02c",
+      "#ff7f0e",
+      "#9467bd",
+      "#8c564b",
+      "#e377c2",
+      "#7f7f7f",
+      "#bcbd22"
+    ],
+    "outputs": 1,
+    "useDifferentColor": false,
+    "className": "",
+    "x": 880,
+    "y": 140,
+    "wires": [
+      []
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_txt_cultivo",
+    "type": "ui_text",
+    "name": "Cultivo",
+    "group": "l13_gsens_sebastian",
+    "order": 5,
+    "width": "8",
+    "height": "1",
+    "label": "Cultivo · hora",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": "",
+    "color": "#000000",
+    "x": 650,
+    "y": 220,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_lo_val",
+    "type": "link out",
+    "name": "→ Gemini",
+    "l": true,
+    "mode": "link",
+    "links": [
+      "l13_li_gemini"
+    ],
+    "x": 635,
+    "y": 260,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_c_ia",
+    "type": "comment",
+    "name": "Actividad 1 · Consulta a Gemini (function → HTTP POST generateContent → extraer texto)",
+    "info": "Entradas: nueva lectura del ESP32, botón del dashboard, /recomendacion de Telegram y la página web.",
+    "x": 400,
+    "y": 340,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_btn_ia",
+    "type": "ui_button",
+    "name": "Consultar Gemini",
+    "group": "l13_gia_sebastian",
+    "order": 1,
+    "width": "8",
+    "height": "1",
+    "passthru": false,
+    "label": "🤖 Consultar recomendación IA",
+    "tooltip": "Usa la última lectura del ESP32",
+    "color": "",
+    "bgcolor": "#1b5e20",
+    "className": "",
+    "icon": "",
+    "payload": "",
+    "payloadType": "date",
+    "topic": "",
+    "topicType": "str",
+    "x": 160,
+    "y": 440,
+    "wires": [
+      [
+        "l13_gemini"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_gemini",
+    "type": "function",
+    "name": "Construir petición Gemini",
+    "func": "// Construye la petición HTTP POST a la API de Gemini (generateContent) con la última lectura.\n// Entra desde: el ESP32 (nueva lectura), el dashboard, la página web /agro o el comando /recomendacion.\nconst l = msg.lectura || flow.get('lectura');\nif (!l) {\n    node.status({ fill: 'yellow', shape: 'ring', text: 'sin lecturas aún' });\n    msg.statusCode = 409;\n    msg.payload = { ok: false, error: 'Aún no hay lecturas del ESP32. Ingresa los datos en el Monitor Serie.' };\n    return [null, msg];\n}\nconst modelo = env.get('GEMINI_MODEL') || 'gemini-2.5-flash';\n\nconst prompt =\n`Eres un ingeniero agrónomo experto en cultivos de la costa del Perú.\nUn nodo IoT (ESP32) acaba de medir estos datos del cultivo:\n- Cultivo: ${l.cultivo}\n- Temperatura ambiente: ${l.temp} °C\n- Humedad ambiental: ${l.hum_amb} %\n- Humedad de suelo: ${l.hum_suelo} %\n\nResponde en español, en texto plano sin markdown ni asteriscos, en máximo 90 palabras y con este formato:\nDiagnóstico: <estado del cultivo con estos valores>\nRiego (servomotor): <ACTIVAR o NO ACTIVAR> - <motivo corto>\nVentilación (LED): <ACTIVAR o NO ACTIVAR> - <motivo corto>\nConsejo: <una acción concreta para hoy>`;\n\nconst generado = new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' });\nflow.set('prompt', { texto: prompt, lectura: l, generado, modelo });\n\nconst clave = env.get('GEMINI_API_KEY');\nif (!clave) {\n    node.status({ fill: 'red', shape: 'ring', text: 'falta GEMINI_API_KEY' });\n    msg.statusCode = 503;\n    msg.payload = { ok: false, error: 'Falta la variable GEMINI_API_KEY (propiedades de la pestaña Lab 13).' };\n    return [null, msg];\n}\n\n// Endpoint de la consigna: .../models/gemini-2.5-flash:generateContent?key=TU_API_KEY\n// La clave se envía en la cabecera x-goog-api-key (equivalente a ?key=, pero no queda en la URL ni en logs).\nmsg.url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`;\nmsg.method = 'POST';\nmsg.headers = { 'Content-Type': 'application/json', 'x-goog-api-key': clave };\nmsg.payload = {\n    contents: [{ role: 'user', parts: [{ text: prompt }] }],\n    generationConfig: { temperature: 0.4, maxOutputTokens: 512, thinkingConfig: { thinkingBudget: 0 } },\n};\nmsg.lectura = l;\nmsg.prompt = prompt;\nmsg.t0 = Date.now();\nnode.status({ fill: 'blue', shape: 'dot', text: `consultando ${modelo}…` });\nreturn [msg, null];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 420,
+    "wires": [
+      [
+        "l13_http_gemini"
+      ],
+      [
+        "l13_switch_web_err"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_http_gemini",
+    "type": "http request",
+    "name": "POST Gemini generateContent",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 650,
+    "y": 400,
+    "wires": [
+      [
+        "l13_extraer"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_extraer",
+    "type": "function",
+    "name": "Extraer recomendación",
+    "func": "// Lee la respuesta de Gemini y la reparte: dashboard, Telegram, ESP32 (Monitor Serie) y la web.\nconst r = msg.payload || {};\nconst partes = (((r.candidates || [])[0] || {}).content || {}).parts || [];\nconst texto = partes.map(p => p.text || '').join('').replace(/\\*\\*/g, '').trim();\nconst ms = Date.now() - (msg.t0 || Date.now());\nconst l = msg.lectura || {};\nconst hora = new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' });\n\nif (msg.statusCode !== 200 || !texto) {\n    const error = (r.error && r.error.message) || `HTTP ${msg.statusCode}: respuesta sin texto`;\n    node.status({ fill: 'red', shape: 'ring', text: error.slice(0, 60) });\n    node.warn('Gemini: ' + error);\n    const web = msg.res ? Object.assign({}, msg, { statusCode: 502, headers: {}, payload: { ok: false, error } }) : null;\n    return [{ payload: 'Error de Gemini: ' + error }, null, null, web];\n}\n\nconst reco = { texto, lectura: l, hora, ms, modelo: (flow.get('prompt') || {}).modelo };\nflow.set('recomendacion', reco);\nnode.status({ fill: 'green', shape: 'dot', text: `OK en ${ms} ms (${texto.length} car.)` });\n\nconst aTelegram = {\n    telegram: { text: `🌱 Recomendación Gemini IA — ${l.cultivo}\\n` +\n        `🌡 ${l.temp} °C · 💨 ${l.hum_amb} % amb · 🟫 ${l.hum_suelo} % suelo\\n\\n${texto}\\n\\n` +\n        `Comandos: /abrir_servo /cerrar_servo /estado` },\n};\nconst aEsp32 = { payload: texto.replace(/\\s+/g, ' ').slice(0, 900) };\n// headers: {} -> no reenviar al navegador las cabeceras de la respuesta de Google\nconst web = msg.res ? Object.assign({}, msg, { statusCode: 200, headers: {}, payload: { ok: true, ...reco } }) : null;\nreturn [{ payload: `${texto}\\n\\n(${hora} · ${ms} ms)` }, aTelegram, aEsp32, web];\n",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 900,
+    "y": 400,
+    "wires": [
+      [
+        "l13_ui_reco",
+        "l13_dbg_reco"
+      ],
+      [
+        "l13_lo_tg"
+      ],
+      [
+        "l13_mq_ia"
+      ],
+      [
+        "l13_lo_web1"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_switch_web_err",
+    "type": "switch",
+    "name": "¿vino de la web?",
+    "property": "res",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "nnull"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 640,
+    "y": 460,
+    "wires": [
+      [
+        "l13_lo_web2"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_lo_web2",
+    "type": "link out",
+    "name": "→ web (error)",
+    "l": true,
+    "mode": "link",
+    "links": [
+      "l13_li_web"
+    ],
+    "x": 795,
+    "y": 460,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_dbg_reco",
+    "type": "debug",
+    "name": "Recomendación Gemini",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 1170,
+    "y": 360,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_ui_reco",
+    "type": "ui_template",
+    "name": "Recomendación",
+    "group": "l13_gia_sebastian",
+    "order": 2,
+    "width": "8",
+    "height": "6",
+    "format": "<div style=\"white-space:pre-wrap;line-height:1.45;font-size:14px;padding:4px 2px\">{{msg.payload}}</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1160,
+    "y": 400,
+    "wires": [
+      []
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_lo_tg",
+    "type": "link out",
+    "name": "→ Telegram",
+    "l": true,
+    "mode": "link",
+    "links": [
+      "l13_li_tg"
+    ],
+    "x": 1105,
+    "y": 440,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_mq_ia",
+    "type": "mqtt out",
+    "name": "agro/sebastian/ia → ESP32",
+    "topic": "agro/sebastian/ia",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 1180,
+    "y": 480,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_lo_web1",
+    "type": "link out",
+    "name": "→ web",
+    "l": true,
+    "mode": "link",
+    "links": [
+      "l13_li_web"
+    ],
+    "x": 1105,
+    "y": 520,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_c_prompt",
+    "type": "comment",
+    "name": "Actividad 1 · Endpoint GET /prompt (http in + template): el prompt exacto enviado a Gemini",
+    "info": "",
+    "x": 400,
+    "y": 580,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_in_prompt",
+    "type": "http in",
+    "name": "GET /prompt",
+    "url": "/prompt",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 120,
+    "y": 620,
+    "wires": [
+      [
+        "l13_fn_prompt"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_fn_prompt",
+    "type": "function",
+    "name": "Último prompt",
+    "func": "// GET /prompt: entrega al template el texto exacto del último prompt enviado a Gemini.\nconst p = flow.get('prompt');\nmsg.payload = p ? {\n    hay: true, texto: p.texto, generado: p.generado, modelo: p.modelo,\n    l: p.lectura,\n} : { hay: false };\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 310,
+    "y": 620,
+    "wires": [
+      [
+        "l13_tpl_prompt"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_tpl_prompt",
+    "type": "template",
+    "name": "Vista del prompt",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "mustache",
+    "template": "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta http-equiv=\"refresh\" content=\"15\">\n<title>Prompt Gemini · Lab 13</title>\n<style>\n  :root { --fondo:#f4f7f2; --tarjeta:#fff; --texto:#1d2a1f; --suave:#5d6b60; --borde:#d9e2d6; --verde:#2e7d32; --codigo:#0f1a12; --codigo-txt:#d7f5d9; }\n  @media (prefers-color-scheme: dark) { :root { --fondo:#0f1511; --tarjeta:#172019; --texto:#e4eee5; --suave:#9aac9d; --borde:#2a3a2d; --codigo:#070b08; } }\n  * { box-sizing: border-box; }\n  body { margin:0; font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; background:var(--fondo); color:var(--texto); }\n  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 40px; }\n  h1 { font-size: 1.35rem; margin: 0 0 4px; }\n  p.sub { margin: 0 0 20px; color: var(--suave); font-size: .92rem; }\n  .datos { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:10px; margin-bottom:18px; }\n  .dato { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:10px 12px; }\n  .dato b { display:block; font-size:1.25rem; font-variant-numeric: tabular-nums; }\n  .dato span { color:var(--suave); font-size:.8rem; }\n  pre { background:var(--codigo); color:var(--codigo-txt); padding:18px; border-radius:12px; white-space:pre-wrap; word-break:break-word;\n        font: 14px/1.55 ui-monospace, \"Cascadia Code\", Consolas, monospace; margin:0; }\n  .meta { margin-top:10px; color:var(--suave); font-size:.82rem; }\n  .vacio { background:var(--tarjeta); border:1px dashed var(--borde); padding:24px; border-radius:12px; color:var(--suave); }\n  code { font-family: ui-monospace, Consolas, monospace; }\n</style>\n</head>\n<body>\n<main>\n  <h1>🌱 Prompt enviado a Gemini</h1>\n  <p class=\"sub\">Endpoint <code>GET /prompt</code> de Node-RED (nodos <code>http in</code> + <code>template</code>). Se actualiza cada 15 s.</p>\n  {{#payload.hay}}\n  <div class=\"datos\">\n    <div class=\"dato\"><span>Cultivo</span><b>{{payload.l.cultivo}}</b></div>\n    <div class=\"dato\"><span>Temperatura</span><b>{{payload.l.temp}} °C</b></div>\n    <div class=\"dato\"><span>Humedad ambiental</span><b>{{payload.l.hum_amb}} %</b></div>\n    <div class=\"dato\"><span>Humedad de suelo</span><b>{{payload.l.hum_suelo}} %</b></div>\n  </div>\n  <pre>{{payload.texto}}</pre>\n  <p class=\"meta\">Modelo <code>{{payload.modelo}}</code> · generado el {{payload.generado}} (hora de Lima)</p>\n  {{/payload.hay}}\n  {{^payload.hay}}\n  <div class=\"vacio\">Todavía no hay prompt: ingresa los datos en el Monitor Serie del ESP32 (o usa un nodo inject de prueba).</div>\n  {{/payload.hay}}\n</main>\n</body>\n</html>\n",
+    "output": "str",
+    "x": 500,
+    "y": 620,
+    "wires": [
+      [
+        "l13_resp_prompt"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_resp_prompt",
+    "type": "http response",
+    "name": "HTML",
+    "statusCode": "",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "x": 670,
+    "y": 620,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_c_ctrl",
+    "type": "comment",
+    "name": "Actividad 1 · Dashboard: botones de ventilación (LED) y riego (servo) + confirmación del ESP32",
+    "info": "",
+    "x": 410,
+    "y": 680,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_btn_led",
+    "type": "ui_button",
+    "name": "Ventilación",
+    "group": "l13_gctrl_sebastian",
+    "order": 1,
+    "width": "3",
+    "height": "2",
+    "passthru": false,
+    "label": "💨 Ventilación",
+    "tooltip": "Enciende / apaga el LED de ventilación",
+    "color": "",
+    "bgcolor": "#0277bd",
+    "className": "",
+    "icon": "",
+    "payload": "TOGGLE",
+    "payloadType": "str",
+    "topic": "led",
+    "topicType": "str",
+    "x": 130,
+    "y": 720,
+    "wires": [
+      [
+        "l13_fn_boton"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_btn_servo",
+    "type": "ui_button",
+    "name": "Riego",
+    "group": "l13_gctrl_sebastian",
+    "order": 2,
+    "width": "3",
+    "height": "2",
+    "passthru": false,
+    "label": "💧 Riego",
+    "tooltip": "Abre / cierra la válvula de riego",
+    "color": "",
+    "bgcolor": "#2e7d32",
+    "className": "",
+    "icon": "",
+    "payload": "TOGGLE",
+    "payloadType": "str",
+    "topic": "servo",
+    "topicType": "str",
+    "x": 110,
+    "y": 760,
+    "wires": [
+      [
+        "l13_fn_boton"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_fn_boton",
+    "type": "function",
+    "name": "Orden al ESP32",
+    "func": "// Botones del dashboard: msg.topic = 'led' | 'servo', payload TOGGLE -> orden al ESP32 por MQTT\nmsg.topic = `agro/sebastian/${msg.topic}`;\nmsg.payload = String(msg.payload || 'TOGGLE').toUpperCase();\nnode.status({ fill: 'blue', shape: 'dot', text: `${msg.topic} ← ${msg.payload}` });\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 320,
+    "y": 740,
+    "wires": [
+      [
+        "l13_mq_orden"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_mq_orden",
+    "type": "mqtt out",
+    "name": "led / servo → ESP32",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 560,
+    "y": 740,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_mq_estado",
+    "type": "mqtt in",
+    "name": "agro/sebastian/+ (estado y status)",
+    "topic": "agro/sebastian/+",
+    "qos": "1",
+    "datatype": "auto-detect",
+    "broker": "broker_sebastian",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 820,
+    "wires": [
+      [
+        "l13_sw_estado"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_sw_estado",
+    "type": "switch",
+    "name": "estado | status",
+    "property": "topic",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "regex",
+        "v": "/(estado|status)$",
+        "vt": "str",
+        "case": false
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 420,
+    "y": 820,
+    "wires": [
+      [
+        "l13_fn_estado"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_fn_estado",
+    "type": "function",
+    "name": "Estado de actuadores",
+    "func": "// Confirmación del ESP32: {\"led\":\"ON\",\"servo\":90} en agro/<usuario>/estado (y ONLINE/OFFLINE en status)\nconst a = Object.assign({ led: '—', servo: null, esp32: '—' }, flow.get('actuadores') || {});\nif (msg.topic.endsWith('/status')) a.esp32 = String(msg.payload).toUpperCase();\nelse if (msg.payload && typeof msg.payload === 'object') {\n    if (msg.payload.led) a.led = String(msg.payload.led).toUpperCase();\n    if (msg.payload.servo !== undefined) a.servo = Number(msg.payload.servo);\n}\na.hora = new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' });\nflow.set('actuadores', a);\nconst riego = a.servo === null ? '—' : (a.servo >= 90 ? `ABIERTO (${a.servo}°)` : `CERRADO (${a.servo}°)`);\nnode.status({ fill: a.esp32 === 'ONLINE' ? 'green' : 'grey', shape: 'dot', text: `LED ${a.led} · servo ${riego}` });\nreturn { payload: `ESP32 ${a.esp32} · Ventilación ${a.led} · Riego ${riego}` };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 630,
+    "y": 820,
+    "wires": [
+      [
+        "l13_txt_estado"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_txt_estado",
+    "type": "ui_text",
+    "name": "Estado",
+    "group": "l13_gctrl_sebastian",
+    "order": 3,
+    "width": "6",
+    "height": "2",
+    "label": "Confirmado por el ESP32:",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": "",
+    "color": "#000000",
+    "x": 850,
+    "y": 820,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_c2",
+    "type": "comment",
+    "name": "Actividad 2 · Telegram: recomendación de Gemini al chat + telecontrol del servo",
+    "info": "HTTP request a https://api.telegram.org/bot<TOKEN>/... (sin paquetes extra).\ngetUpdates cada 2 s lee los comandos /abrir_servo, /cerrar_servo, /estado, /recomendacion.",
+    "x": 370,
+    "y": 880,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_inj_tg",
+    "type": "inject",
+    "name": "cada 2 s",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "2",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 110,
+    "y": 920,
+    "wires": [
+      [
+        "l13_tg_poll"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_tg_poll",
+    "type": "function",
+    "name": "getUpdates",
+    "func": "// Cada 2 s consulta getUpdates (long polling corto) para leer los comandos que llegan al bot.\nconst token = env.get('TELEGRAM_TOKEN');\nif (!token) { node.status({ fill: 'yellow', shape: 'ring', text: 'falta TELEGRAM_TOKEN' }); return null; }\nif (flow.get('tgOcupado') && Date.now() - flow.get('tgOcupado') < 20000) return null;  // una consulta a la vez\nflow.set('tgOcupado', Date.now());\nconst offset = flow.get('tgOffset') || 0;\nmsg.url = `https://api.telegram.org/bot${token}/getUpdates?timeout=10&offset=${offset}` +\n          '&allowed_updates=' + encodeURIComponent('[\"message\"]');\nmsg.method = 'GET';\nmsg.requestTimeout = 15000;\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 270,
+    "y": 920,
+    "wires": [
+      [
+        "l13_http_tg_poll"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_http_tg_poll",
+    "type": "http request",
+    "name": "GET getUpdates",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 440,
+    "y": 920,
+    "wires": [
+      [
+        "l13_tg_cmd"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_tg_cmd",
+    "type": "function",
+    "name": "Interpretar comandos",
+    "func": "// Interpreta los mensajes del chat. Salidas: 1) orden MQTT al ESP32  2) respuesta al chat  3) pedir recomendación a Gemini\nflow.set('tgOcupado', 0);\nconst r = msg.payload;\nif (!r || !r.ok) {\n    node.status({ fill: 'red', shape: 'ring', text: (r && r.description) || ('HTTP ' + msg.statusCode) });\n    return null;\n}\nconst permitido = String(env.get('TELEGRAM_CHAT_ID') || '');\nconst base = 'agro/sebastian';\nconst salidaMqtt = [], salidaChat = [], salidaIa = [];\nconst responder = (chat_id, text) => salidaChat.push({ telegram: { chat_id, text } });\n\nfor (const u of r.result || []) {\n    flow.set('tgOffset', u.update_id + 1);\n    const m = u.message;\n    if (!m || !m.text) continue;\n    const chat = String(m.chat.id);\n    if (permitido && chat !== permitido) { responder(chat, '⛔ Este bot solo atiende al chat autorizado.'); continue; }\n    if (!permitido && !flow.get('tgChat')) flow.set('tgChat', chat);   // sin TELEGRAM_CHAT_ID: el primer chat queda registrado\n    const cmd = m.text.trim().split(/\\s+/)[0].split('@')[0].toLowerCase();\n    const quien = m.from && m.from.first_name ? m.from.first_name : 'usuario';\n    node.status({ fill: 'blue', shape: 'dot', text: `${quien}: ${cmd}` });\n\n    if (cmd === '/abrir_servo') {\n        salidaMqtt.push({ topic: base + '/servo', payload: 'ABRIR' });\n        responder(chat, '💧 Orden enviada al ESP32: ABRIR servo de riego (90°).');\n    } else if (cmd === '/cerrar_servo') {\n        salidaMqtt.push({ topic: base + '/servo', payload: 'CERRAR' });\n        responder(chat, '🚫 Orden enviada al ESP32: CERRAR servo de riego (0°).');\n    } else if (cmd === '/ventilacion_on' || cmd === '/ventilacion_off') {\n        const on = cmd.endsWith('_on');\n        salidaMqtt.push({ topic: base + '/led', payload: on ? 'ON' : 'OFF' });\n        responder(chat, `💨 Orden enviada al ESP32: ventilación ${on ? 'ENCENDIDA' : 'APAGADA'}.`);\n    } else if (cmd === '/estado') {\n        const l = flow.get('lectura'), a = flow.get('actuadores') || {};\n        responder(chat, l ? `📊 Última lectura (${l.hora})\\nCultivo: ${l.cultivo}\\n🌡 ${l.temp} °C · 💨 ${l.hum_amb} % · 🟫 ${l.hum_suelo} % suelo\\n` +\n            `ESP32: ${a.esp32 || '—'} · Ventilación: ${a.led || '—'} · Servo: ${a.servo === undefined || a.servo === null ? '—' : a.servo + '°'}`\n            : 'Aún no hay lecturas del ESP32.');\n    } else if (cmd === '/recomendacion') {\n        responder(chat, '🤖 Consultando a Gemini con la última lectura…');\n        salidaIa.push({ origen: 'telegram' });\n    } else {\n        responder(chat, `Hola ${quien} 👋 Soy el bot Agro-IoT del Lab 13.\\n` +\n            '/abrir_servo – abrir válvula de riego\\n/cerrar_servo – cerrar válvula de riego\\n' +\n            '/ventilacion_on · /ventilacion_off – LED de ventilación\\n/estado – última lectura\\n' +\n            '/recomendacion – pedir diagnóstico a Gemini');\n    }\n}\nreturn [salidaMqtt, salidaChat, salidaIa];\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 660,
+    "y": 920,
+    "wires": [
+      [
+        "l13_mq_orden_tg",
+        "l13_dbg_tg_cmd"
+      ],
+      [
+        "l13_tg_send"
+      ],
+      [
+        "l13_lo_tg_gem"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_mq_orden_tg",
+    "type": "mqtt out",
+    "name": "servo / led → ESP32",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 920,
+    "y": 880,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_dbg_tg_cmd",
+    "type": "debug",
+    "name": "Orden desde Telegram",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 1150,
+    "y": 880,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_lo_tg_gem",
+    "type": "link out",
+    "name": "→ Gemini",
+    "l": true,
+    "mode": "link",
+    "links": [
+      "l13_li_gemini"
+    ],
+    "x": 875,
+    "y": 1000,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_tg_send",
+    "type": "function",
+    "name": "sendMessage",
+    "func": "// Arma la llamada POST https://api.telegram.org/bot<TOKEN>/sendMessage\n// Entrada: msg.telegram = { text, chat_id? }  (sin chat_id usa TELEGRAM_CHAT_ID o el último chat que escribió)\nconst token = env.get('TELEGRAM_TOKEN');\nconst chat = (msg.telegram && msg.telegram.chat_id) || env.get('TELEGRAM_CHAT_ID') || flow.get('tgChat');\nif (!token || !chat) {\n    node.status({ fill: 'yellow', shape: 'ring', text: !token ? 'falta TELEGRAM_TOKEN' : 'escribe /start al bot' });\n    return null;\n}\nmsg.url = `https://api.telegram.org/bot${token}/sendMessage`;\nmsg.method = 'POST';\nmsg.headers = { 'Content-Type': 'application/json' };\nmsg.payload = { chat_id: chat, text: String(msg.telegram.text).slice(0, 4000), disable_web_page_preview: true };\ndelete msg.res; delete msg.req;\nnode.status({ fill: 'blue', shape: 'dot', text: `→ chat ${chat}` });\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 920,
+    "y": 960,
+    "wires": [
+      [
+        "l13_http_tg_send"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_http_tg_send",
+    "type": "http request",
+    "name": "POST sendMessage",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 1110,
+    "y": 960,
+    "wires": [
+      [
+        "l13_tg_result"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_tg_result",
+    "type": "function",
+    "name": "Resultado Telegram",
+    "func": "const ok = msg.payload && msg.payload.ok;\nnode.status(ok ? { fill: 'green', shape: 'dot', text: 'enviado ' + new Date().toLocaleTimeString('es-PE', { timeZone: 'America/Lima' }) }\n               : { fill: 'red', shape: 'ring', text: (msg.payload && msg.payload.description) || ('HTTP ' + msg.statusCode) });\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1310,
+    "y": 960,
+    "wires": [
+      []
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_c3",
+    "type": "comment",
+    "name": "Actividad 3 · Página web /agro (template) + API con fetch: recomendación IA y servo",
+    "info": "",
+    "x": 370,
+    "y": 1060,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_in_agro",
+    "type": "http in",
+    "name": "GET /agro",
+    "url": "/agro",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 110,
+    "y": 1100,
+    "wires": [
+      [
+        "l13_tpl_agro"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_tpl_agro",
+    "type": "template",
+    "name": "Página Agro-IoT",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Agro-IoT · Lab 13</title>\n<style>\n  :root { --fondo:#eef3ec; --tarjeta:#ffffff; --texto:#1b261d; --suave:#5f6f62; --borde:#d6e0d3; --verde:#2e7d32; --verde2:#1b5e20;\n          --azul:#0277bd; --rojo:#c62828; --ambar:#b26a00; --sombra:0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05); }\n  @media (prefers-color-scheme: dark) { :root { --fondo:#0e1410; --tarjeta:#162019; --texto:#e3ede4; --suave:#97a99a; --borde:#273629; --sombra:none; } }\n  * { box-sizing: border-box; }\n  body { margin:0; font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; background:var(--fondo); color:var(--texto); }\n  header { background: linear-gradient(120deg, #1b5e20, #2e7d32 60%, #558b2f); color:#fff; padding: 22px 16px; }\n  header .in { max-width: 1000px; margin: 0 auto; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }\n  header h1 { margin:0; font-size:1.35rem; }\n  header p { margin:2px 0 0; opacity:.85; font-size:.88rem; }\n  .pill { background: rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); padding:5px 10px; border-radius:999px; font-size:.82rem; }\n  main { max-width: 1000px; margin: 0 auto; padding: 18px 16px 40px; display:grid; gap:16px; }\n  .card { background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; padding:16px; box-shadow:var(--sombra); }\n  .card h2 { margin:0 0 12px; font-size:1rem; }\n  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:12px; }\n  .kpi { border:1px solid var(--borde); border-radius:12px; padding:12px; }\n  .kpi span { color:var(--suave); font-size:.8rem; }\n  .kpi b { display:block; font-size:1.6rem; font-variant-numeric: tabular-nums; margin-top:2px; }\n  .barra { height:6px; background:var(--borde); border-radius:4px; margin-top:8px; overflow:hidden; }\n  .barra i { display:block; height:100%; width:0; background:var(--verde); transition: width .4s; }\n  .fila { display:grid; grid-template-columns: 1.4fr 1fr; gap:16px; }\n  @media (max-width: 760px) { .fila { grid-template-columns: 1fr; } }\n  button { font: inherit; font-weight:600; border:0; border-radius:10px; padding:12px 16px; cursor:pointer; color:#fff; min-height:44px; }\n  button:disabled { opacity:.6; cursor: progress; }\n  .b-ia { background: var(--verde2); width:100%; }\n  .b-servo { background: var(--azul); }\n  .b-sec { background: transparent; color: var(--texto); border:1px solid var(--borde); }\n  .acciones { display:flex; gap:10px; flex-wrap:wrap; }\n  #reco { white-space: pre-wrap; line-height:1.5; margin-top:12px; min-height: 120px; padding:12px; border-radius:10px;\n          background: color-mix(in srgb, var(--verde) 7%, transparent); border:1px solid color-mix(in srgb, var(--verde) 25%, transparent); }\n  #reco.err { background: color-mix(in srgb, var(--rojo) 8%, transparent); border-color: color-mix(in srgb, var(--rojo) 35%, transparent); }\n  .meta { color:var(--suave); font-size:.8rem; margin-top:8px; }\n  .estado { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:12px 0; }\n  .estado div { border:1px solid var(--borde); border-radius:10px; padding:10px; }\n  .estado span { color:var(--suave); font-size:.78rem; display:block; }\n  .estado b { font-size:1.05rem; }\n  .servo { width: 92px; height: 92px; margin: 6px auto 0; position:relative; border-radius:50%; border:2px solid var(--borde); }\n  .servo i { position:absolute; left:50%; top:50%; width:40px; height:8px; margin-top:-4px; background:var(--azul); border-radius:4px;\n             transform-origin: 0 50%; transform: rotate(180deg); transition: transform .6s; }\n  #log { font: 12px/1.5 ui-monospace, Consolas, monospace; max-height: 160px; overflow:auto; color: var(--suave); margin:0; padding:0; list-style:none; }\n  #log li { border-bottom:1px dashed var(--borde); padding:3px 0; }\n  .ok { color: var(--verde); } .mal { color: var(--rojo); }\n  @keyframes gira { to { transform: rotate(360deg); } }\n  .spin { display:inline-block; width:14px; height:14px; border:2px solid #fff; border-right-color: transparent; border-radius:50%; animation: gira .8s linear infinite; vertical-align:-2px; margin-right:6px; }\n</style>\n</head>\n<body>\n<header>\n  <div class=\"in\">\n    <div>\n      <h1>🌱 Agro-IoT · Diagnóstico con Gemini IA</h1>\n      <p>Laboratorio 13 · Página servida por Node-RED (http in + template) · fetch a la API del flujo</p>\n    </div>\n    <span class=\"pill\" id=\"esp\">ESP32: —</span>\n  </div>\n</header>\n<main>\n  <section class=\"card\">\n    <h2>Lectura actual del cultivo <span class=\"meta\" id=\"hora\"></span></h2>\n    <div class=\"kpis\">\n      <div class=\"kpi\"><span>Cultivo</span><b id=\"cultivo\">—</b></div>\n      <div class=\"kpi\"><span>Temperatura</span><b id=\"temp\">—</b><div class=\"barra\"><i id=\"btemp\"></i></div></div>\n      <div class=\"kpi\"><span>Humedad ambiental</span><b id=\"hamb\">—</b><div class=\"barra\"><i id=\"bhamb\"></i></div></div>\n      <div class=\"kpi\"><span>Humedad de suelo</span><b id=\"hsuelo\">—</b><div class=\"barra\"><i id=\"bhsuelo\"></i></div></div>\n    </div>\n  </section>\n\n  <div class=\"fila\">\n    <section class=\"card\">\n      <h2>🤖 Recomendación agronómica</h2>\n      <button class=\"b-ia\" id=\"btnIa\">Consultar Recomendación IA</button>\n      <div id=\"reco\">Pulsa el botón para pedir a Gemini un diagnóstico con la última lectura del ESP32.</div>\n      <div class=\"meta\" id=\"recoMeta\"></div>\n    </section>\n\n    <section class=\"card\">\n      <h2>💧 Riego y ventilación</h2>\n      <div class=\"servo\" title=\"Posición del servo\"><i id=\"aguja\"></i></div>\n      <div class=\"estado\">\n        <div><span>Servo de riego</span><b id=\"servo\">—</b></div>\n        <div><span>Ventilación (LED)</span><b id=\"led\">—</b></div>\n      </div>\n      <div class=\"acciones\">\n        <button class=\"b-servo\" id=\"btnServo\">Activar Servomotor</button>\n        <button class=\"b-sec\" id=\"btnVent\">Ventilación ON/OFF</button>\n      </div>\n      <ul id=\"log\"></ul>\n    </section>\n  </div>\n</main>\n<script>\nconst API = '/api/agro';\nconst $ = (id) => document.getElementById(id);\nconst anota = (texto, clase) => {\n  const li = document.createElement('li');\n  li.innerHTML = `<span>${new Date().toLocaleTimeString('es-PE')}</span> · <span class=\"${clase || ''}\"></span>`;\n  li.lastChild.textContent = texto;\n  $('log').prepend(li);\n};\nconst pinta = (id, v, unidad, max) => {\n  $(id).textContent = v === null || v === undefined ? '—' : `${v} ${unidad}`;\n  const b = $('b' + id); if (b && typeof v === 'number') b.style.width = Math.max(0, Math.min(100, v / max * 100)) + '%';\n};\nlet servoAbierto = false;\n\nfunction mostrarReco(r) {\n  if (!r) return;\n  $('reco').classList.remove('err');\n  $('reco').textContent = r.texto;\n  $('recoMeta').textContent = `${r.modelo || 'Gemini'} · ${r.hora}${r.ms ? ' · ' + r.ms + ' ms' : ''} · cultivo ${r.lectura ? r.lectura.cultivo : ''}`;\n}\n\nasync function refrescar() {\n  try {\n    const r = await fetch(`${API}/estado`, { cache: 'no-store' });\n    const d = await r.json();\n    const l = d.lectura;\n    if (l) {\n      $('cultivo').textContent = l.cultivo;\n      pinta('temp', l.temp, '°C', 50); pinta('hamb', l.hum_amb, '%', 100); pinta('hsuelo', l.hum_suelo, '%', 100);\n      $('hora').textContent = '· ' + l.hora;\n    }\n    const a = d.actuadores || {};\n    $('esp').textContent = 'ESP32: ' + (a.esp32 || '—');\n    $('led').textContent = a.led || '—';\n    if (typeof a.servo === 'number') {\n      servoAbierto = a.servo >= 90;\n      $('servo').textContent = `${servoAbierto ? 'ABIERTO' : 'CERRADO'} (${a.servo}°)`;\n      $('aguja').style.transform = `rotate(${180 + a.servo}deg)`;\n      $('btnServo').textContent = servoAbierto ? 'Cerrar Servomotor' : 'Activar Servomotor';\n    }\n    if (d.recomendacion && !$('btnIa').disabled && !$('reco').dataset.vista) { mostrarReco(d.recomendacion); $('reco').dataset.vista = 1; }\n  } catch (e) { $('esp').textContent = 'Sin conexión con Node-RED'; }\n}\n\n$('btnIa').onclick = async () => {\n  const b = $('btnIa');\n  b.disabled = true; b.innerHTML = '<span class=\"spin\"></span>Consultando a Gemini…';\n  $('reco').textContent = 'Node-RED está enviando el prompt a Gemini (HTTP POST)…';\n  try {\n    const r = await fetch(`${API}/recomendacion`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });\n    const d = await r.json();\n    if (!d.ok) throw new Error(d.error || ('HTTP ' + r.status));\n    mostrarReco(d);\n    anota('Recomendación recibida de Gemini', 'ok');\n  } catch (e) {\n    $('reco').classList.add('err'); $('reco').textContent = '⚠ ' + e.message; $('recoMeta').textContent = '';\n    anota('Error IA: ' + e.message, 'mal');\n  } finally { b.disabled = false; b.textContent = 'Consultar Recomendación IA'; }\n};\n\nasync function ordenar(ruta, accion, boton) {\n  boton.disabled = true;\n  try {\n    const r = await fetch(`${API}/${ruta}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion }) });\n    const d = await r.json();\n    if (!d.ok) throw new Error(d.error);\n    anota(`${d.topic} ← ${d.orden} (HTTP ${r.status})`, 'ok');\n    setTimeout(refrescar, 700);\n  } catch (e) { anota('Error: ' + e.message, 'mal'); }\n  finally { boton.disabled = false; }\n}\n$('btnServo').onclick = () => ordenar('servo', servoAbierto ? 'cerrar' : 'abrir', $('btnServo'));\n$('btnVent').onclick = () => ordenar('ventilacion', 'toggle', $('btnVent'));\n\nrefrescar();\nsetInterval(refrescar, 2000);\n</script>\n</body>\n</html>\n",
+    "output": "str",
+    "x": 310,
+    "y": 1100,
+    "wires": [
+      [
+        "l13_resp_agro"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_resp_agro",
+    "type": "http response",
+    "name": "HTML",
+    "statusCode": "",
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "x": 490,
+    "y": 1100,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_in_estado",
+    "type": "http in",
+    "name": "GET /api/agro/estado",
+    "url": "/api/agro/estado",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 1150,
+    "wires": [
+      [
+        "l13_fn_api_estado"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_fn_api_estado",
+    "type": "function",
+    "name": "Estado (JSON)",
+    "func": "// GET /api/agro/estado -> todo lo que muestra la página web\nmsg.payload = {\n    lectura: flow.get('lectura') || null,\n    actuadores: flow.get('actuadores') || null,\n    recomendacion: flow.get('recomendacion') || null,\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 1150,
+    "wires": [
+      [
+        "l13_resp_api"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_in_reco",
+    "type": "http in",
+    "name": "POST /api/agro/recomendacion",
+    "url": "/api/agro/recomendacion",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1200,
+    "wires": [
+      [
+        "l13_lo_web_gem"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_lo_web_gem",
+    "type": "link out",
+    "name": "→ Gemini",
+    "l": true,
+    "mode": "link",
+    "links": [
+      "l13_li_gemini"
+    ],
+    "x": 415,
+    "y": 1200,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_in_servo",
+    "type": "http in",
+    "name": "POST /api/agro/servo",
+    "url": "/api/agro/servo",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 1260,
+    "wires": [
+      [
+        "l13_fn_actuar"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_in_vent",
+    "type": "http in",
+    "name": "POST /api/agro/ventilacion",
+    "url": "/api/agro/ventilacion",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 170,
+    "y": 1300,
+    "wires": [
+      [
+        "l13_fn_actuar"
+      ]
+    ],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_fn_actuar",
+    "type": "function",
+    "name": "Orden desde la web",
+    "func": "// POST /api/agro/servo  {\"accion\":\"abrir\"|\"cerrar\"|\"toggle\"}   y   POST /api/agro/ventilacion {\"accion\":\"on\"|\"off\"|\"toggle\"}\nconst esServo = msg.req.path.endsWith('/servo');\nconst accion = String((msg.payload && msg.payload.accion) || 'toggle').toLowerCase();\nconst validas = esServo ? { abrir: 'ABRIR', cerrar: 'CERRAR', toggle: 'TOGGLE' } : { on: 'ON', off: 'OFF', toggle: 'TOGGLE' };\nif (!validas[accion]) {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: `acción no válida: ${accion}` };\n    return [null, msg];\n}\nconst orden = { topic: `agro/sebastian/${esServo ? 'servo' : 'led'}`, payload: validas[accion] };\nmsg.statusCode = 202;\nmsg.payload = { ok: true, topic: orden.topic, orden: orden.payload, enviado: new Date().toISOString() };\nnode.status({ fill: 'blue', shape: 'dot', text: `${orden.topic} ← ${orden.payload}` });\nreturn [orden, msg];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 1280,
+    "wires": [
+      [
+        "l13_mq_orden_web"
+      ],
+      [
+        "l13_resp_api"
+      ]
+    ],
+    "info": "",
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_mq_orden_web",
+    "type": "mqtt out",
+    "name": "servo / led → ESP32",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_sebastian",
+    "x": 680,
+    "y": 1300,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  },
+  {
+    "id": "l13_resp_api",
+    "type": "http response",
+    "name": "Respuesta JSON",
+    "statusCode": "",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store"
+    },
+    "x": 920,
+    "y": 1200,
+    "wires": [],
+    "z": "tab_lab13_sebastian"
+  }
+]
