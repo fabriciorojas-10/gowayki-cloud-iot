@@ -202,27 +202,21 @@ imagen(c, "07-wokwi-led-servo-desde-dashboard.jpg",
        "Fig. 8. Al pulsar los botones del dashboard, el ESP32 enciende el LED y mueve el servo a 90°.")
 
 comentarios(tablas[0], [
-    "**Ingesta (Serie → MQTT):** el ESP32 pide los 4 datos uno por uno, sin bloquear el loop, y valida cada valor "
-    "(rango y número). Si un dato está mal, lo vuelve a pedir. Con los 4 datos publica el JSON en agro/sebastian/datos "
-    "y lo imprime con el prefijo «JSON:», así también sirve por el puerto Serie.",
-    "**Validación en Node-RED:** «Validar lectura» descarta lecturas fuera de rango antes de gastar una consulta a la IA. "
-    "Guarda la última lectura en el contexto del flujo y reparte cada valor a su gauge y al histórico.",
-    "**Gemini por HTTP POST:** el function arma el cuerpo {contents:[{parts:[{text: prompt}]}]} y la URL "
-    ".../models/gemini-2.5-flash:generateContent. La API key se envía en la cabecera x-goog-api-key, que equivale a ?key= "
-    "pero no deja la clave en la URL ni en los logs. La clave se guarda cifrada como variable de la pestaña (tipo credencial), "
-    "no en el código. Se usa thinkingBudget 0 y temperature 0.4 para respuestas cortas y estables.",
-    "**Prompt estructurado:** se pide un formato fijo (Diagnóstico / Riego / Ventilación / Consejo) en texto plano. Así la respuesta "
-    "cabe en el dashboard, en Telegram y en el Monitor Serie del ESP32, que la recibe por agro/sebastian/ia.",
-    "**/prompt:** http in + function + template (Mustache). Mustache escapa el HTML, así que el texto se muestra exactamente como se envió.",
-    "**Control bidireccional:** los botones publican TOGGLE en agro/sebastian/led y agro/sebastian/servo. El ESP32 responde "
-    "con su estado real en agro/sebastian/estado (retenido), y el dashboard muestra lo que confirmó la placa, no solo lo que se pidió.",
-    "**Capturas reales en la VM:** las capturas de Gemini (Fig. 6 y 14) y de Telegram son del Agro-IA que ya estaba desplegado en "
-    "el Node-RED de la VM (rutas /agro/ y /ui/, tópicos gowayki/agro/...). Hace lo mismo que este flujo y usa la misma API key. "
-    "Usa gemini-3-flash-preview porque gemini-2.5-flash ya no está disponible para claves nuevas. Por eso GEMINI_MODEL es "
-    "configurable en el flujo.",
-    "**Simulación:** por no tener el circuito físico, el ESP32 se simuló en Wokwi con el mismo firmware (lab13-agro-iot-ia/wokwi/). "
-    "Wokwi no llega al bróker MQTTS del curso, así que el simulador usa un bróker público de pruebas (public.cloud.shiftr.io) "
-    "con los mismos tópicos. Para el ESP32 real solo cambia secrets.h.",
+    "El ESP32 pide los 4 datos uno por uno por el Monitor Serie. Si escribo un valor fuera de rango o una letra donde va un número, "
+    "lo vuelve a pedir. Al final arma el JSON y lo manda por MQTT a agro/sebastian/datos.",
+    "En Node-RED primero valido la lectura para no gastar consultas de Gemini con datos malos. Después mando cada valor a su gauge "
+    "y al gráfico.",
+    "Para Gemini armé el JSON con el prompt en un nodo function y lo envié con un http request (POST). La API key la mandé en la "
+    "cabecera x-goog-api-key en lugar de ?key= en la URL, funciona igual pero así la clave no aparece en la dirección.",
+    "Le pedí a Gemini que responda siempre con el mismo formato y sin markdown, porque al principio salían asteriscos y el texto "
+    "se veía mal en Telegram y en el Monitor Serie.",
+    "En /prompt usé http in + template para mostrar el prompt tal cual se envió. Me sirvió para revisar qué datos le llegaban a la IA.",
+    "Los botones del dashboard mandan la orden por MQTT y el ESP32 contesta con su estado real. Así sé si de verdad se encendió el "
+    "LED o se movió el servo.",
+    "No tenía el circuito, así que lo simulé en Wokwi con el mismo código. Wokwi no se conecta al bróker del curso, por eso en la "
+    "simulación usé un bróker público de prueba con los mismos tópicos.",
+    "Las capturas con la respuesta real de Gemini y las de Telegram las saqué del Agro-IA que ya tenía funcionando en la VM. "
+    "Hace lo mismo que este flujo y usa la misma API key, pero con el modelo Gemini 3 Flash.",
 ])
 
 # --- Actividad 2 ------------------------------------------------------------------------------
@@ -264,16 +258,12 @@ imagen(c, "09-claves-variables-pestana.jpg",
        "Fig. 12. Claves como variables de entorno de la pestaña: la API key y el token son de tipo credencial (se guardan cifrados).")
 
 comentarios(tablas[1], [
-    "**Sin paquetes extra:** la API de Telegram es HTTP puro, así que se usaron los mismos http request que con Gemini. "
-    "sendMessage es un POST con {chat_id, text}. getUpdates se consulta cada 2 s con offset = último update_id + 1, "
-    "así cada mensaje se procesa una sola vez.",
-    "**Telecontrol:** /abrir_servo publica ABRIR y /cerrar_servo publica CERRAR en agro/sebastian/servo. El ESP32 mueve el servo "
-    "(90° / 0°) y confirma el estado. Se agregaron /ventilacion_on, /ventilacion_off, /estado y /recomendacion (pide un diagnóstico "
-    "a Gemini en el momento).",
-    "**Seguridad:** si se define TELEGRAM_CHAT_ID, el bot solo obedece a ese chat y rechaza a los demás. Sin esto, cualquiera que "
-    "encuentre el bot podría mover el actuador. El token nunca aparece en el flujo exportado ni en el repositorio.",
-    "**Notificación de IA:** cada lectura nueva del ESP32 dispara la consulta a Gemini, y la recomendación llega al chat con los valores "
-    "medidos y la lista de comandos.",
+    "No instalé node-red-contrib-telegrambot. Usé nodos http request porque la API de Telegram funciona con peticiones "
+    "HTTP normales: sendMessage para enviar y getUpdates para leer los mensajes cada 2 segundos.",
+    "Con /abrir_servo y /cerrar_servo el flujo publica ABRIR o CERRAR en agro/sebastian/servo y el ESP32 mueve el servo a 90° "
+    "o 0°. También agregué /estado y /recomendacion para probar más cosas.",
+    "Si alguien encuentra el bot podría mover el servo, por eso puse TELEGRAM_CHAT_ID: el bot solo le hace caso a mi chat.",
+    "Cada vez que el ESP32 manda una lectura nueva, la recomendación de Gemini me llega al Telegram con los valores medidos.",
 ])
 
 # --- Actividad 3 ------------------------------------------------------------------------------
@@ -299,31 +289,30 @@ imagen(c, "12-wokwi-servo-desde-web.jpg",
        "Fig. 16. En el ESP32 (Wokwi), el servo pasa a 90° (válvula abierta) por la orden enviada desde la página web.")
 
 comentarios(tablas[2], [
-    "**Independiente del dashboard:** es HTML + CSS + JS dentro de un nodo template (sintaxis plain, para que Mustache no toque "
-    "las llaves de JavaScript). No necesita librerías externas y se adapta a móvil y a modo oscuro.",
-    "**Asíncrono:** los botones usan fetch y la página nunca se recarga. Mientras Gemini responde, el botón se deshabilita y muestra un "
-    "spinner. El historial de la tarjeta muestra el tópico MQTT y el código HTTP de cada orden.",
-    "**Un solo camino a la IA:** POST /api/agro/recomendacion entra al mismo function que usan el ESP32, el dashboard y Telegram. "
-    "Como el mensaje lleva msg.res, al final un switch lo devuelve como JSON al navegador (200 con el texto, o 502/503 con el error).",
-    "**Validación en el servidor:** la API solo acepta abrir/cerrar/toggle (servo) y on/off/toggle (LED). Cualquier otra cosa recibe "
-    "un 400 y no llega al ESP32.",
+    "La página está hecha solo con HTML, CSS y JavaScript dentro de un nodo template. Lo puse en modo plain para que "
+    "Node-RED no confunda las llaves del JavaScript con Mustache.",
+    "Los botones usan fetch, así que la página no se recarga. Mientras Gemini responde el botón se desactiva para que no "
+    "lo pulsen dos veces.",
+    "El botón de la IA usa el mismo nodo function que el ESP32, el dashboard y Telegram, así no repetí código. Al final un "
+    "switch revisa si la consulta vino de la web y le devuelve la respuesta en JSON.",
+    "En Node-RED también valido lo que llega: el servo solo acepta abrir, cerrar o toggle. Si llega otra cosa responde "
+    "error 400 y no le manda nada al ESP32.",
 ])
 
 # --- Conclusiones -----------------------------------------------------------------------------
 CONCLUSIONES = [
-    "Node-RED sirvió como integrador: con nodos estándar (mqtt, function, http request, http in, template) se unieron "
-    "el ESP32, un modelo de IA en la nube, Telegram y dos interfaces web, sin servidor propio ni paquetes extra.",
-    "Consumir Gemini por HTTP es solo un POST con JSON bien armado. La calidad depende sobre todo del prompt: dar contexto "
-    "(rol de agrónomo, valores medidos) y un formato de salida fijo hizo que la respuesta sirva tal cual en el dashboard, en Telegram "
-    "y en el Monitor Serie.",
-    "Separar el control en tópicos de orden (led, servo) y de confirmación (estado, retenido) hace el sistema bidireccional y confiable: "
-    "el usuario ve lo que el ESP32 realmente hizo, venga la orden del dashboard, de la web o del chat.",
-    "Las claves (API key de Gemini y token de Telegram) no deben ir en el código ni en el flujo exportado. Como variables de tipo "
-    "credencial quedan cifradas y el flujo se puede compartir en Git sin exponerlas. Restringir el bot a un chat_id evita que un "
-    "tercero mueva los actuadores.",
-    "Validar los datos en el borde (ESP32) y en el servidor (Node-RED) evita consultas inútiles a la IA y órdenes inválidas al hardware.",
-    "La simulación en Wokwi permitió probar el firmware, el circuito y toda la integración sin el hardware. El mismo código "
-    "corre en el ESP32 físico cambiando solo secrets.h.",
+    "Con Node-RED pude unir todo sin programar un servidor aparte: el ESP32, Gemini, Telegram y las páginas web "
+    "se conectan solo con nodos mqtt, function, http request, http in y template.",
+    "Usar Gemini fue más fácil de lo que pensaba, es solo un POST con un JSON. Lo que más cambió el resultado fue el prompt: "
+    "cuando le pedí un formato fijo (diagnóstico, riego, ventilación y consejo) las respuestas salían ordenadas y cortas.",
+    "Me di cuenta de que no basta con mandar la orden al servo, hay que ver si el ESP32 la cumplió. Por eso el ESP32 "
+    "devuelve su estado y eso es lo que muestro en el dashboard.",
+    "Las claves de Gemini y del bot no deben quedar en el código ni en el flujo que se sube a GitHub. Las dejé como variables "
+    "de entorno y en el bot puse un chat_id para que solo mi chat pueda mover el servo.",
+    "Como no tenía el circuito armado, Wokwi me sirvió bastante para probar el código. Además, para pasarlo al ESP32 real "
+    "solo hay que cambiar el archivo secrets.h.",
+    "Tuve un problema con el modelo: gemini-2.5-flash ya no funciona con claves nuevas, así que en la VM tuve que usar "
+    "gemini-3-flash-preview. Por eso dejé el modelo como una variable que se puede cambiar.",
 ]
 for i, p in enumerate(doc.paragraphs):
     if p.text.startswith("Indicar las conclusiones"):
