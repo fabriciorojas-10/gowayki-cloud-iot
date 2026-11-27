@@ -202,22 +202,16 @@ imagen(c, "07-wokwi-led-servo-desde-dashboard.jpg",
        "Fig. 8. Al pulsar los botones del dashboard, el ESP32 enciende el LED y mueve el servo a 90°.")
 
 comentarios(tablas[0], [
-    "El ESP32 pide los 4 datos uno por uno por el Monitor Serie. Si escribo un valor fuera de rango o una letra donde va un número, "
-    "lo vuelve a pedir. Al final arma el JSON y lo manda por MQTT a agro/sebastian/datos.",
-    "En Node-RED primero valido la lectura para no gastar consultas de Gemini con datos malos. Después mando cada valor a su gauge "
-    "y al gráfico.",
-    "Para Gemini armé el JSON con el prompt en un nodo function y lo envié con un http request (POST). La API key la mandé en la "
-    "cabecera x-goog-api-key en lugar de ?key= en la URL, funciona igual pero así la clave no aparece en la dirección.",
-    "Le pedí a Gemini que responda siempre con el mismo formato y sin markdown, porque al principio salían asteriscos y el texto "
-    "se veía mal en Telegram y en el Monitor Serie.",
-    "En /prompt usé http in + template para mostrar el prompt tal cual se envió. Me sirvió para revisar qué datos le llegaban a la IA.",
-    "Los botones del dashboard mandan la orden por MQTT y el ESP32 contesta con su estado real. Así sé si de verdad se encendió el "
-    "LED o se movió el servo.",
-    "No tenía el circuito, así que lo simulé en Wokwi con el mismo código. Wokwi no se conecta al bróker del curso, por eso en la "
-    "simulación usé un bróker público de prueba con los mismos tópicos.",
-    "Las capturas con la respuesta real de Gemini y las de Telegram las saqué del Agro-IA que ya tenía funcionando en la VM. "
-    "Hace lo mismo que este flujo y usa la misma API key, pero con el modelo Gemini 3 Flash.",
+    "El ESP32 me pide los datos uno por uno en el Monitor Serie. Si pongo algo mal, como una letra o un valor muy alto, me lo vuelve a pedir. Cuando tengo los 4, los manda en JSON por MQTT.",
+    "En Node-RED primero reviso que los datos estén bien y recién ahí los mando a los gauges, al gráfico y a Gemini.",
+    "La consulta a Gemini la hice con un nodo function que arma el JSON y un http request en POST. La API key la puse en la cabecera x-goog-api-key y no en la URL, para que no se vea.",
+    "Al principio Gemini respondía con asteriscos y textos largos, así que en el prompt le pedí un formato fijo y sin markdown. Así se lee mejor en todos lados.",
+    "La ruta /prompt me ayudó a ver qué le estaba mandando exactamente a la IA.",
+    "Cuando aprieto un botón del dashboard, el ESP32 responde con su estado. Así sé si de verdad prendió el LED o movió el servo.",
+    "No tenía el circuito, así que usé Wokwi. Como Wokwi no entra al bróker del curso, en la simulación usé un bróker público con los mismos tópicos.",
+    "Las capturas de Gemini y de Telegram las saqué del Agro-IA que ya tenía funcionando en la VM. Hace lo mismo y usa la misma API key.",
 ])
+
 
 # --- Actividad 2 ------------------------------------------------------------------------------
 c = tablas[1].rows[0].cells[1]
@@ -258,13 +252,12 @@ imagen(c, "09-claves-variables-pestana.jpg",
        "Fig. 12. Claves como variables de entorno de la pestaña: la API key y el token son de tipo credencial (se guardan cifrados).")
 
 comentarios(tablas[1], [
-    "No instalé node-red-contrib-telegrambot. Usé nodos http request porque la API de Telegram funciona con peticiones "
-    "HTTP normales: sendMessage para enviar y getUpdates para leer los mensajes cada 2 segundos.",
-    "Con /abrir_servo y /cerrar_servo el flujo publica ABRIR o CERRAR en agro/sebastian/servo y el ESP32 mueve el servo a 90° "
-    "o 0°. También agregué /estado y /recomendacion para probar más cosas.",
-    "Si alguien encuentra el bot podría mover el servo, por eso puse TELEGRAM_CHAT_ID: el bot solo le hace caso a mi chat.",
-    "Cada vez que el ESP32 manda una lectura nueva, la recomendación de Gemini me llega al Telegram con los valores medidos.",
+    "Para Telegram no instalé ningún paquete. Usé http request nomás: sendMessage para mandar mensajes y getUpdates para leer lo que le escribo al bot.",
+    "Cuando escribo /abrir_servo o /cerrar_servo, Node-RED le manda la orden al ESP32 por MQTT y el servo se mueve a 90° o a 0°.",
+    "Le puse el chat_id para que el bot solo me haga caso a mí y no cualquiera pueda mover el servo.",
+    "Cada vez que mando datos desde el ESP32 me llega al Telegram lo que recomienda Gemini.",
 ])
+
 
 # --- Actividad 3 ------------------------------------------------------------------------------
 c = tablas[2].rows[0].cells[1]
@@ -289,31 +282,23 @@ imagen(c, "12-wokwi-servo-desde-web.jpg",
        "Fig. 16. En el ESP32 (Wokwi), el servo pasa a 90° (válvula abierta) por la orden enviada desde la página web.")
 
 comentarios(tablas[2], [
-    "La página está hecha solo con HTML, CSS y JavaScript dentro de un nodo template. Lo puse en modo plain para que "
-    "Node-RED no confunda las llaves del JavaScript con Mustache.",
-    "Los botones usan fetch, así que la página no se recarga. Mientras Gemini responde el botón se desactiva para que no "
-    "lo pulsen dos veces.",
-    "El botón de la IA usa el mismo nodo function que el ESP32, el dashboard y Telegram, así no repetí código. Al final un "
-    "switch revisa si la consulta vino de la web y le devuelve la respuesta en JSON.",
-    "En Node-RED también valido lo que llega: el servo solo acepta abrir, cerrar o toggle. Si llega otra cosa responde "
-    "error 400 y no le manda nada al ESP32.",
+    "La página la hice con HTML, CSS y JavaScript dentro de un nodo template, sin librerías.",
+    "Los botones funcionan con fetch, así que la página no se recarga cuando consulto a la IA o muevo el servo.",
+    "El botón de la IA usa el mismo nodo que arma la consulta a Gemini, no tuve que repetir código.",
+    "Si a la API le llega una orden rara, responde con error y no le manda nada al ESP32.",
 ])
+
 
 # --- Conclusiones -----------------------------------------------------------------------------
 CONCLUSIONES = [
-    "Con Node-RED pude unir todo sin programar un servidor aparte: el ESP32, Gemini, Telegram y las páginas web "
-    "se conectan solo con nodos mqtt, function, http request, http in y template.",
-    "Usar Gemini fue más fácil de lo que pensaba, es solo un POST con un JSON. Lo que más cambió el resultado fue el prompt: "
-    "cuando le pedí un formato fijo (diagnóstico, riego, ventilación y consejo) las respuestas salían ordenadas y cortas.",
-    "Me di cuenta de que no basta con mandar la orden al servo, hay que ver si el ESP32 la cumplió. Por eso el ESP32 "
-    "devuelve su estado y eso es lo que muestro en el dashboard.",
-    "Las claves de Gemini y del bot no deben quedar en el código ni en el flujo que se sube a GitHub. Las dejé como variables "
-    "de entorno y en el bot puse un chat_id para que solo mi chat pueda mover el servo.",
-    "Como no tenía el circuito armado, Wokwi me sirvió bastante para probar el código. Además, para pasarlo al ESP32 real "
-    "solo hay que cambiar el archivo secrets.h.",
-    "Tuve un problema con el modelo: gemini-2.5-flash ya no funciona con claves nuevas, así que en la VM tuve que usar "
-    "gemini-3-flash-preview. Por eso dejé el modelo como una variable que se puede cambiar.",
+    "Node-RED me pareció muy práctico porque con pocos nodos pude conectar el ESP32, Gemini, Telegram y una página web.",
+    "Conectar Gemini fue más fácil de lo que pensé. Lo más importante fue escribir bien el prompt, porque de eso depende que la respuesta salga clara.",
+    "Aprendí que no basta con mandar una orden al servo, también hay que confirmar que el ESP32 la hizo.",
+    "Las claves de Gemini y del bot no se deben poner en el código ni subir a GitHub. Por eso las dejé como variables de entorno.",
+    "Wokwi me salvó porque no tenía el circuito armado y pude probar todo igual. Para el ESP32 real solo cambio el archivo secrets.h.",
+    "Me pasó que gemini-2.5-flash ya no funcionaba con la clave nueva y tuve que cambiar de modelo, así que es bueno dejarlo configurable.",
 ]
+
 for i, p in enumerate(doc.paragraphs):
     if p.text.startswith("Indicar las conclusiones"):
         ancla = p
