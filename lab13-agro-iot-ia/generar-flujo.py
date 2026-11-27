@@ -260,7 +260,7 @@ return msg;
 F_TG_SEND = r"""
 // Arma la llamada POST https://api.telegram.org/bot<TOKEN>/sendMessage
 // Entrada: msg.telegram = { text, chat_id? }  (sin chat_id usa TELEGRAM_CHAT_ID o el último chat que escribió)
-const token = env.get('TELEGRAM_TOKEN');
+const token = (env.get('TELEGRAM_TOKEN') || env.get('TELEGRAM_BOT_TOKEN'));
 const chat = (msg.telegram && msg.telegram.chat_id) || env.get('TELEGRAM_CHAT_ID') || flow.get('tgChat');
 if (!token || !chat) {
     node.status({ fill: 'yellow', shape: 'ring', text: !token ? 'falta TELEGRAM_TOKEN' : 'escribe /start al bot' });
@@ -284,7 +284,7 @@ return msg;
 
 F_TG_POLL = r"""
 // Cada 2 s consulta getUpdates (long polling corto) para leer los comandos que llegan al bot.
-const token = env.get('TELEGRAM_TOKEN');
+const token = (env.get('TELEGRAM_TOKEN') || env.get('TELEGRAM_BOT_TOKEN'));
 if (!token) { node.status({ fill: 'yellow', shape: 'ring', text: 'falta TELEGRAM_TOKEN' }); return null; }
 if (flow.get('tgOcupado') && Date.now() - flow.get('tgOcupado') < 20000) return null;  // una consulta a la vez
 flow.set('tgOcupado', Date.now());
@@ -391,12 +391,9 @@ UI_RECO = r"""<div style="white-space:pre-wrap;line-height:1.45;font-size:14px;p
 add(id=TAB, type="tab", z=None, label=f"Lab 13 - Agro IoT + Gemini + Telegram ({NOMBRE})", disabled=False,
     info=f"ESP32 (Monitor Serie) -> MQTT {T}/datos -> Gemini (HTTP POST) -> dashboard /ui, /prompt, /agro y Telegram.\n"
          "Claves en Propiedades de la pestaña (env): GEMINI_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID.",
-    env=[
-        {"name": "GEMINI_API_KEY", "value": "", "type": "cred"},
-        {"name": "GEMINI_MODEL", "value": "gemini-2.5-flash", "type": "str"},
-        {"name": "TELEGRAM_TOKEN", "value": "", "type": "cred"},
-        {"name": "TELEGRAM_CHAT_ID", "value": "", "type": "str"},
-    ])
+    # Solo GEMINI_MODEL: si la pestaña definiera las claves vacías, taparían las variables de PM2
+    # (GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) que ya tiene el Node-RED de la VM.
+    env=[{"name": "GEMINI_MODEL", "value": "gemini-2.5-flash", "type": "str"}])
 nodes[-1].pop("z")
 
 add(id=BROKER, type="mqtt-broker", z=None, name=f"Bróker MQTTS ({U})", broker="172-214-154-175.sslip.io",

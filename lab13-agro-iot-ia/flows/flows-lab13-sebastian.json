@@ -7,23 +7,8 @@
     "info": "ESP32 (Monitor Serie) -> MQTT agro/sebastian/datos -> Gemini (HTTP POST) -> dashboard /ui, /prompt, /agro y Telegram.\nClaves en Propiedades de la pestaña (env): GEMINI_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID.",
     "env": [
       {
-        "name": "GEMINI_API_KEY",
-        "value": "",
-        "type": "cred"
-      },
-      {
         "name": "GEMINI_MODEL",
         "value": "gemini-2.5-flash",
-        "type": "str"
-      },
-      {
-        "name": "TELEGRAM_TOKEN",
-        "value": "",
-        "type": "cred"
-      },
-      {
-        "name": "TELEGRAM_CHAT_ID",
-        "value": "",
         "type": "str"
       }
     ]
@@ -1013,7 +998,7 @@
     "id": "l13_tg_poll",
     "type": "function",
     "name": "getUpdates",
-    "func": "// Cada 2 s consulta getUpdates (long polling corto) para leer los comandos que llegan al bot.\nconst token = env.get('TELEGRAM_TOKEN');\nif (!token) { node.status({ fill: 'yellow', shape: 'ring', text: 'falta TELEGRAM_TOKEN' }); return null; }\nif (flow.get('tgOcupado') && Date.now() - flow.get('tgOcupado') < 20000) return null;  // una consulta a la vez\nflow.set('tgOcupado', Date.now());\nconst offset = flow.get('tgOffset') || 0;\nmsg.url = `https://api.telegram.org/bot${token}/getUpdates?timeout=10&offset=${offset}` +\n          '&allowed_updates=' + encodeURIComponent('[\"message\"]');\nmsg.method = 'GET';\nmsg.requestTimeout = 15000;\nreturn msg;\n",
+    "func": "// Cada 2 s consulta getUpdates (long polling corto) para leer los comandos que llegan al bot.\nconst token = (env.get('TELEGRAM_TOKEN') || env.get('TELEGRAM_BOT_TOKEN'));\nif (!token) { node.status({ fill: 'yellow', shape: 'ring', text: 'falta TELEGRAM_TOKEN' }); return null; }\nif (flow.get('tgOcupado') && Date.now() - flow.get('tgOcupado') < 20000) return null;  // una consulta a la vez\nflow.set('tgOcupado', Date.now());\nconst offset = flow.get('tgOffset') || 0;\nmsg.url = `https://api.telegram.org/bot${token}/getUpdates?timeout=10&offset=${offset}` +\n          '&allowed_updates=' + encodeURIComponent('[\"message\"]');\nmsg.method = 'GET';\nmsg.requestTimeout = 15000;\nreturn msg;\n",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
@@ -1135,7 +1120,7 @@
     "id": "l13_tg_send",
     "type": "function",
     "name": "sendMessage",
-    "func": "// Arma la llamada POST https://api.telegram.org/bot<TOKEN>/sendMessage\n// Entrada: msg.telegram = { text, chat_id? }  (sin chat_id usa TELEGRAM_CHAT_ID o el último chat que escribió)\nconst token = env.get('TELEGRAM_TOKEN');\nconst chat = (msg.telegram && msg.telegram.chat_id) || env.get('TELEGRAM_CHAT_ID') || flow.get('tgChat');\nif (!token || !chat) {\n    node.status({ fill: 'yellow', shape: 'ring', text: !token ? 'falta TELEGRAM_TOKEN' : 'escribe /start al bot' });\n    return null;\n}\nmsg.url = `https://api.telegram.org/bot${token}/sendMessage`;\nmsg.method = 'POST';\nmsg.headers = { 'Content-Type': 'application/json' };\nmsg.payload = { chat_id: chat, text: String(msg.telegram.text).slice(0, 4000), disable_web_page_preview: true };\ndelete msg.res; delete msg.req;\nnode.status({ fill: 'blue', shape: 'dot', text: `→ chat ${chat}` });\nreturn msg;\n",
+    "func": "// Arma la llamada POST https://api.telegram.org/bot<TOKEN>/sendMessage\n// Entrada: msg.telegram = { text, chat_id? }  (sin chat_id usa TELEGRAM_CHAT_ID o el último chat que escribió)\nconst token = (env.get('TELEGRAM_TOKEN') || env.get('TELEGRAM_BOT_TOKEN'));\nconst chat = (msg.telegram && msg.telegram.chat_id) || env.get('TELEGRAM_CHAT_ID') || flow.get('tgChat');\nif (!token || !chat) {\n    node.status({ fill: 'yellow', shape: 'ring', text: !token ? 'falta TELEGRAM_TOKEN' : 'escribe /start al bot' });\n    return null;\n}\nmsg.url = `https://api.telegram.org/bot${token}/sendMessage`;\nmsg.method = 'POST';\nmsg.headers = { 'Content-Type': 'application/json' };\nmsg.payload = { chat_id: chat, text: String(msg.telegram.text).slice(0, 4000), disable_web_page_preview: true };\ndelete msg.res; delete msg.req;\nnode.status({ fill: 'blue', shape: 'dot', text: `→ chat ${chat}` });\nreturn msg;\n",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,

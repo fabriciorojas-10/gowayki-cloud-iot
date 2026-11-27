@@ -71,7 +71,7 @@ async function api(metodo, ruta, cuerpo, extra = {}) {
     process.exit(1);
   }
 
-  console.log('\nClaves (Enter = dejar la que ya está guardada):');
+  console.log('\nClaves (Enter = dejar la guardada o usar la de PM2: GEMINI_API_KEY, TELEGRAM_BOT_TOKEN):');
   const gemini = await preguntar('  API key de Gemini (aistudio.google.com/apikey): ', true);
   const tgToken = await preguntar('  Token del bot de Telegram (de @BotFather): ', true);
   const tgChat = await preguntar('  chat_id de Telegram (vacío = el primer chat que escriba /start): ');
@@ -85,13 +85,12 @@ async function api(metodo, ruta, cuerpo, extra = {}) {
   // Variables de la pestaña: las nuevas claves, o las que ya había (Node-RED devuelve "__PWRD__" para las credenciales)
   const tab = nuevos.find((n) => n.id === TAB);
   const valores = { GEMINI_API_KEY: gemini, TELEGRAM_TOKEN: tgToken, TELEGRAM_CHAT_ID: tgChat };
-  tab.env = tab.env.map((e) => {
-    const antes = tabAnterior && (tabAnterior.env || []).find((x) => x.name === e.name);
-    const v = valores[e.name];
-    if (v) return { ...e, value: v };
-    if (antes) return { ...e, value: antes.value };
-    return e;
-  });
+  const TIPOS = { GEMINI_API_KEY: 'cred', TELEGRAM_TOKEN: 'cred', TELEGRAM_CHAT_ID: 'str' };
+  for (const [name, type] of Object.entries(TIPOS)) {
+    const antes = tabAnterior && (tabAnterior.env || []).find((x) => x.name === name && x.value);
+    const value = valores[name] || (antes && antes.value);
+    if (value) tab.env.push({ name, value, type });  // vacío = usa la variable de PM2 (si existe)
+  }
 
   const idsNuevos = new Set(nuevos.map((n) => n.id));
   const quedan = actuales.filter((n) => n.id !== TAB && n.z !== TAB && !idsNuevos.has(n.id) || n.id === BROKER);

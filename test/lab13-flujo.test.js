@@ -29,7 +29,7 @@ test('el flujo es JSON válido, todos los cables apuntan a nodos existentes y no
   const ids = new Set(FLUJO.map((n) => n.id));
   for (const n of FLUJO) for (const w of n.wires || []) for (const t of w) assert.ok(ids.has(t), `${n.id} -> ${t}`);
   const tab = FLUJO.find((n) => n.type === 'tab');
-  for (const e of tab.env) if (e.type === 'cred') assert.equal(e.value, '', `${e.name} no debe venir con valor`);
+  assert.ok(!tab.env.some((e) => e.type === 'cred'), 'las claves no van en el flujo');
   assert.ok(!JSON.stringify(FLUJO).match(/AIza[0-9A-Za-z_-]{20,}|\d{8,10}:[A-Za-z0-9_-]{30,}/), 'hay algo con forma de clave');
 });
 
