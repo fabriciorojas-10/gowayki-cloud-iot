@@ -1,0 +1,15 @@
+digraph E1 {
+  rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.6; ranksep=1.1;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, penwidth=1.6, margin="0.25,0.15"];
+  edge [fontname="Helvetica", fontsize=11, penwidth=1.4];
+  ini [shape=point, width=0.18, label=""];
+  L [label="LAVADO\nLED verde = 1\nazul = 0 · rojo = 0", fillcolor="#d8f5d0", color="#2e7d32"];
+  E [label="ENJUAGUE\nLED azul = 1\nverde = 0 · rojo = 0", fillcolor="#d6e4ff", color="#1d4ed8"];
+  C [label="CENTRIFUGADO\nLED rojo = 1\nverde = 0 · azul = 0", fillcolor="#ffd9d6", color="#c62828"];
+  ini -> L [label="  encendido  "];
+  L -> E [label="  pulsar CICLO  "];
+  E -> C [label="  pulsar CICLO  "];
+  C -> L [label="  pulsar CICLO  ", constraint=false];
+  labelloc="t"; fontname="Helvetica"; fontsize=15;
+  label="Ejercicio 1 · Máquina de estados (evento: flanco de bajada del botón CICLO, leído por polling en tareaBoton)";
+}

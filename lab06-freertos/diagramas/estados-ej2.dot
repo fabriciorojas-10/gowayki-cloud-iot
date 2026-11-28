@@ -1,0 +1,19 @@
+digraph E2 {
+  rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.7; ranksep=1.0; compound=true;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, penwidth=1.6, margin="0.25,0.15"];
+  edge [fontname="Helvetica", fontsize=11, penwidth=1.4];
+  ini [shape=point, width=0.18, label=""];
+  subgraph cluster_normal {
+    label="Funcionamiento normal (tareaLavadora, prioridad 2)"; style="rounded,dashed"; color="#888888"; fontname="Helvetica"; fontsize=12;
+    L [label="LAVADO\nverde = 1", fillcolor="#d8f5d0", color="#2e7d32"];
+    E [label="ENJUAGUE\nazul = 1", fillcolor="#d6e4ff", color="#1d4ed8"];
+    C [label="CENTRIFUGADO\nrojo = 1", fillcolor="#ffd9d6", color="#c62828"];
+  }
+  P [label="PAUSA / EMERGENCIA\nverde = 1 · azul = 1 · rojo = 1\n(se guarda el estado anterior;\nCICLO se ignora)", fillcolor="#fff3c4", color="#b26a00", penwidth=2.4];
+  ini -> L;
+  L -> E [label=" CICLO "]; E -> C [label=" CICLO "]; C -> L [label=" CICLO ", constraint=false];
+  E -> P [ltail=cluster_normal, label="  ⚡ INTERRUPCIÓN GPIO 33 (flanco de bajada)\n  ISR -> notificación -> tareaEmergencia (prioridad 3)  ", color="#b26a00", fontcolor="#b26a00", style=bold];
+  P -> E [lhead=cluster_normal, label="  soltar EMERGENCIA (flanco de subida)\n  vuelve al estado guardado  ", color="#b26a00", fontcolor="#b26a00", style=dashed];
+  labelloc="t"; fontname="Helvetica"; fontsize=15;
+  label="Ejercicio 2 · Estados con pausa de emergencia por interrupción";
+}

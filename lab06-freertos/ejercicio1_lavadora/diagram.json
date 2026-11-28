@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "author": "GoWayki - Lab 6",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledv",
+      "top": -140,
+      "left": -10,
+      "attrs": {
+        "color": "limegreen",
+        "label": "Lavado"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rledv",
+      "top": -62,
+      "left": -29,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "leda",
+      "top": -140,
+      "left": 65,
+      "attrs": {
+        "color": "blue",
+        "label": "Enjuague"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rleda",
+      "top": -62,
+      "left": 46,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledr",
+      "top": -140,
+      "left": 140,
+      "attrs": {
+        "color": "red",
+        "label": "Centrifugado"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rledr",
+      "top": -62,
+      "left": 121,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnCiclo",
+      "top": 40,
+      "left": 200,
+      "attrs": {
+        "color": "green",
+        "label": "CICLO",
+        "key": "c"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:25",
+      "ledv:A",
+      "green",
+      []
+    ],
+    [
+      "ledv:C",
+      "rledv:1",
+      "black",
+      []
+    ],
+    [
+      "rledv:2",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:26",
+      "leda:A",
+      "blue",
+      []
+    ],
+    [
+      "leda:C",
+      "rleda:1",
+      "black",
+      []
+    ],
+    [
+      "rleda:2",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:27",
+      "ledr:A",
+      "red",
+      []
+    ],
+    [
+      "ledr:C",
+      "rledr:1",
+      "black",
+      []
+    ],
+    [
+      "rledr:2",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btnCiclo:1.l",
+      "esp:32",
+      "green",
+      []
+    ],
+    [
+      "btnCiclo:2.r",
+      "esp:GND.2",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

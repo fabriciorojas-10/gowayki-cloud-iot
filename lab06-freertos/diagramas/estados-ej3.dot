@@ -1,0 +1,29 @@
+digraph E3 {
+  rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.5; ranksep=0.9; compound=true;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, penwidth=1.6, margin="0.22,0.12"];
+  edge [fontname="Helvetica", fontsize=10.5, penwidth=1.4];
+  ini [shape=point, width=0.18, label=""];
+  A [label="APAGADO\nLEDs = 0 0 0", fillcolor="#eeeeee", color="#555555"];
+  subgraph cluster_c1 {
+    label="CICLO I (botón CICLO I)"; style="rounded"; color="#2e7d32"; fontname="Helvetica";
+    L1 [label="LAVADO\nverde · 5 s", fillcolor="#d8f5d0", color="#2e7d32"];
+    E1 [label="ENJUAGUE\nazul · 3 s", fillcolor="#d6e4ff", color="#1d4ed8"];
+    C1 [label="CENTRIFUGADO\nrojo · 4 s", fillcolor="#ffd9d6", color="#c62828"];
+  }
+  subgraph cluster_c2 {
+    label="CICLO II (botón CICLO II)"; style="rounded"; color="#1d4ed8"; fontname="Helvetica";
+    L2 [label="LAVADO\nverde · 10 s", fillcolor="#d8f5d0", color="#2e7d32"];
+    E2 [label="ENJUAGUE\nazul · 4 s", fillcolor="#d6e4ff", color="#1d4ed8"];
+    C2 [label="CENTRIFUGADO\nrojo · 8 s", fillcolor="#ffd9d6", color="#c62828"];
+  }
+  F [label="APAGADO\nLEDs = 0 0 0\n(ciclo terminado:\nespera CICLO I o II)", fillcolor="#eeeeee", color="#555555"];
+  P [label="PAUSA / EMERGENCIA\nLEDs = 1 1 1\ntiempo congelado", fillcolor="#fff3c4", color="#b26a00", penwidth=2.4];
+  ini -> A;
+  A -> L1 [label=" CICLO I "]; L1 -> E1 [label=" 5 s "]; E1 -> C1 [label=" 3 s "]; C1 -> F [label=" 4 s "];
+  A -> L2 [label=" CICLO II "]; L2 -> E2 [label=" 10 s "]; E2 -> C2 [label=" 4 s "]; C2 -> F [label=" 8 s "];
+  E1 -> P [ltail=cluster_c1, label=" ⚡ INT GPIO 33 ", color="#b26a00", fontcolor="#b26a00", style=bold];
+  E2 -> P [ltail=cluster_c2, label=" ⚡ INT GPIO 33 ", color="#b26a00", fontcolor="#b26a00", style=bold];
+  P -> E1 [lhead=cluster_c1, label=" soltar: misma fase,\n tiempo restante ", color="#b26a00", fontcolor="#b26a00", style=dashed];
+  labelloc="t"; fontname="Helvetica"; fontsize=15;
+  label="Ejercicio 3 · Ciclos de lavado temporizados (tareaCiclo) con pausa de emergencia";
+}
