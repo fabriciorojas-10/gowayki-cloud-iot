@@ -188,7 +188,7 @@ b.codigo(dedent("""server {
 b.imagen("05-vm-phpmyadmin-subdominio.jpg",
          "Fig. 5. phpMyAdmin de la VM respondiendo en https://db-sebastian.172-214-154-175.sslip.io/.")
 b.imagen("06-vm-certificado-ssl.jpg",
-         "Fig. 6. Navegador en https://db-sebastian.172-214-154-175.sslip.io/ con el candado y el certificado de Let's Encrypt.",
+         "Fig. 6. Chrome en https://db-sebastian.172-214-154-175.sslip.io/: al hacer clic en el candado dice «La conexión es segura», o sea que el certificado SSL es válido.",
          pendiente="captura del navegador con el candado y el certificado del subdominio db-sebastian")
 b.insertar()
 
