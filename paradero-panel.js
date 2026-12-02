@@ -62,6 +62,12 @@ module.exports = function paraderoPanel({ app, requireAuth }) {
     return { ...playlist, rutas, dispositivos };
   }));
 
+  // Historial de PIR y luces guardado en la base de datos (más reciente primero)
+  app.get('/api/pd/dispositivos/:id/eventos', requireAuth, ruta((req) => {
+    const limite = Math.max(1, Math.min(500, Number.parseInt(req.query.limite, 10) || 50));
+    return django(`/api/dispositivos/${idDe(req)}/eventos/?limite=${limite}`);
+  }));
+
   app.post('/api/pd/pines', requireAuth, ruta((req) => django('/api/pines/', { method: 'POST', body: req.body })));
   app.delete('/api/pd/pines/:id', requireAuth, ruta((req) => django(`/api/pines/${idDe(req)}/`, { method: 'DELETE' })));
   app.post('/api/pd/pines/:id/cambiar', requireAuth,

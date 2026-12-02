@@ -105,6 +105,48 @@
           </div>
         </div>
       </div>
+      <div class="card pd-flujo" id="rpi-flujo">
+        <div class="card-header"><h2>El viaje del dato · del sensor a la nube</h2><span class="pin-badge" id="flujo-badge">esperando…</span></div>
+        <p class="pd-nota">Pasa la mano frente a un sensor: el dato sale del PIR, la Raspberry lo envía por internet y llega a nuestro servidor en Azure. Cada punto verde es un dato que llega (cada pocos segundos); naranja cuando hay movimiento.</p>
+        <div class="pd-flujo-cadena" id="flujo-cadena">
+          <div class="pd-flujo-nodo" style="--n:0"><span class="pd-flujo-ico">👋</span><b>Sensor PIR</b><small id="flujo-n-pir">GPIO17 · GPIO27</small></div>
+          <div class="pd-flujo-enlace" style="--n:0"><i></i><small>señal digital<br>3,3 V · GPIO</small></div>
+          <div class="pd-flujo-nodo" style="--n:1"><span class="pd-flujo-ico">🍓</span><b>Raspberry Pi</b><small>agente Python<br>arma el JSON</small></div>
+          <div class="pd-flujo-enlace" style="--n:1"><i></i><small>Wi-Fi · IP<br>TCP 443</small></div>
+          <div class="pd-flujo-nodo" style="--n:2"><span class="pd-flujo-ico">🌐</span><b>Internet</b><small>cifrado TLS<br>(HTTPS)</small></div>
+          <div class="pd-flujo-enlace" style="--n:2"><i></i><small>POST<br>/api/kiosco/latido/</small></div>
+          <div class="pd-flujo-nodo" style="--n:3"><span class="pd-flujo-ico">☁️</span><b>Servidor Azure</b><small>NGINX → Django<br>guarda en PostgreSQL</small></div>
+          <div class="pd-flujo-enlace" style="--n:3"><i></i><small>API JSON</small></div>
+          <div class="pd-flujo-nodo" style="--n:4"><span class="pd-flujo-ico">🖥️</span><b>Este panel</b><small id="flujo-n-panel">lo muestra</small></div>
+        </div>
+        <div class="pd-flujo-detalle">
+          <div id="flujo-ultimo" class="pd-flujo-ultimo">Esperando el primer dato de la Raspberry…</div>
+          <div><p class="pd-subtitulo">Dato que llegó al servidor</p><pre id="flujo-json" class="pd-flujo-json">—</pre></div>
+        </div>
+        <p class="pd-subtitulo">Datos recibidos</p>
+        <ol class="pd-flujo-log" id="flujo-log"></ol>
+      </div>
+      <div class="card pd-historial" id="rpi-historial">
+        <div class="card-header"><h2>Historial de sensores y luces · base de datos</h2><span class="pin-badge" id="hist-badge">—</span></div>
+        <p class="pd-nota">Cada vez que un PIR detecta o deja de detectar, cambia el brillo de las luces o alguien cambia un LED o el modo desde el panel, queda guardado en PostgreSQL (tabla <code>dispositivos_eventosensor</code>) con fecha y hora.</p>
+        <div class="pd-hist-acciones">
+          <div class="pd-hist-filtros" id="hist-filtros">
+            <button type="button" class="pd-chip activo" data-f="">Todo</button>
+            <button type="button" class="pd-chip" data-f="presencia">Sensores PIR</button>
+            <button type="button" class="pd-chip" data-f="luces">Luces</button>
+            <button type="button" class="pd-chip" data-f="led">LED manual</button>
+            <button type="button" class="pd-chip" data-f="modo">Modo</button>
+          </div>
+          <div>
+            <button type="button" class="pd-btn" id="hist-csv">Descargar CSV</button>
+            <a class="pd-btn" id="hist-admin" target="_blank" rel="noopener">Ver en el admin de Django</a>
+          </div>
+        </div>
+        <div class="pd-hist-tabla"><table>
+          <thead><tr><th>Fecha</th><th>Hora</th><th>Qué pasó</th><th>Sensor / luz</th><th>Valor</th><th>Origen</th></tr></thead>
+          <tbody id="hist-filas"><tr><td colspan="6" class="pd-vacio">Cargando…</td></tr></tbody>
+        </table></div>
+      </div>
       <div class="grid-12 pd-grid">
         <div class="card col-4" id="rpi-estado"></div>
         <div class="card col-4 pd-header-card">
@@ -254,6 +296,8 @@
     el('rpi-header').querySelectorAll('.pd-pin.libre').forEach((b) => b.onclick = () => prellenar({ pin_fisico: Number(b.dataset.fisico), gpio_bcm: bcm[b.dataset.fisico] }));
 
     pintarSmart(pi);
+    pintarFlujo(pi);
+    pintarHistorial(pi);
 
     // Lista de pines en uso
     el('rpi-lista').innerHTML = `
@@ -279,6 +323,108 @@
         <b>${esc(s.nombre)}</b><small>GPIO${s.gpio_bcm} · pin ${s.pin_fisico} · ${MODOS[s.modo]}</small><span>${esc(s.descripcion)}</span>
       </button>`).join('') : '<div class="pd-vacio">Ya están todos los sugeridos.</div>';
     el('rpi-sugeridos').querySelectorAll('[data-sug]').forEach((b) => b.onclick = () => prellenar(libres[Number(b.dataset.sug)]));
+  }
+
+  // ------------------------------------------------------------------ El viaje del dato
+  const flujoPrevio = {};  // id de la Raspberry → último estado visto
+  const flujoLog = {};     // id de la Raspberry → últimos eventos
+  const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  function pintarFlujo(pi) {
+    if (!el('flujo-cadena') || !window.FlujoDato) return;
+    const evento = window.FlujoDato.eventoDe(flujoPrevio[pi.id], pi);
+    flujoPrevio[pi.id] = pi;
+    const log = flujoLog[pi.id] || (flujoLog[pi.id] = []);
+    if (!pi.en_linea) {
+      el('flujo-badge').textContent = 'SIN CONEXIÓN';
+      el('flujo-badge').className = 'pin-badge';
+      el('flujo-ultimo').textContent = `La Raspberry no envía datos (último latido ${hace(pi.ultimo_latido)}).`;
+      return;
+    }
+    if (!evento) return;
+    const pirs = Object.entries(evento.pir);
+    const nombres = pirs.map(([b, v]) => `${nombrePin(pi, Number(b))}: ${v ? 'MOVIMIENTO' : 'quieto'}`).join(' · ');
+    const textos = {
+      movimiento: `👋 Movimiento detectado → LEDs al ${evento.brillo ?? '—'} %`,
+      vacio: `Sin gente → LEDs en ahorro (${evento.brillo ?? '—'} %)`,
+      latido: `Latido recibido${evento.hayGente ? ' · hay gente' : ''}`,
+    };
+    log.unshift({ hora: evento.hora, tipo: evento.tipo, texto: textos[evento.tipo], pirs: nombres });
+    log.splice(12);
+
+    el('flujo-badge').textContent = evento.tipo === 'movimiento' ? 'MOVIMIENTO' : 'DATOS LLEGANDO';
+    el('flujo-badge').className = 'pin-badge ' + (evento.tipo === 'movimiento' ? 'pd-flujo-badge-mov' : 'pd-flujo-badge-ok');
+    el('flujo-n-panel').innerHTML = `lo muestra<br>${esc(horaDe(evento.hora))}`;
+    el('flujo-ultimo').innerHTML = `
+      <b class="${evento.tipo === 'movimiento' ? 'pd-flujo-mov' : ''}">${esc(textos[evento.tipo])}</b>
+      <span>${esc(nombres || 'Sin sensores PIR configurados')}</span>
+      <small>Llegó al servidor a las ${esc(horaDe(evento.hora))} (${esc(hace(evento.hora))}) desde la IP ${esc(pi.ip || '—')}</small>`;
+    el('flujo-json').textContent = JSON.stringify({
+      dispositivo: pi.nombre, recibido: evento.hora,
+      presencia: { hay_gente: evento.hayGente, brillo: evento.brillo, pir: evento.pir },
+    }, null, 2);
+    el('flujo-log').innerHTML = log.map((e) => `
+      <li class="${e.tipo}"><time>${esc(horaDe(e.hora))}</time><b>${esc(e.texto)}</b><small>${esc(e.pirs)}</small></li>`).join('');
+
+    if (evento.tipo !== 'latido') pintarHistorial(pi, true);  // el cambio ya está en la base de datos
+
+    // Reinicia la animación del punto que viaja por la cadena
+    const cadena = el('flujo-cadena');
+    cadena.classList.remove('viaja', 'mov');
+    void cadena.offsetWidth;
+    cadena.classList.add('viaja');
+    if (evento.tipo === 'movimiento') cadena.classList.add('mov');
+  }
+
+  // ------------------------------------------------------------------ Historial (base de datos)
+  let histEventos = [];
+  let histFiltro = '';
+  let histPi = null;
+  let histPedido = 0;  // ms del último pedido: se consulta cada 5 s como máximo
+  const ORIGEN = { raspberry: 'Raspberry (latido)', panel: 'Panel' };
+  const fechaDe = (iso) => new Date(iso).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  function filasHistorial() {
+    const lista = histEventos.filter((e) => !histFiltro || e.tipo === histFiltro);
+    el('hist-badge').textContent = `${histEventos.length} registros`;
+    el('hist-filas').innerHTML = lista.length ? lista.map((e) => `
+      <tr class="${esc(e.tipo)} ${e.valor === 'movimiento' ? 'mov' : ''}">
+        <td>${esc(fechaDe(e.fecha))}</td><td class="pd-hist-hora">${esc(horaDe(e.fecha))}</td>
+        <td>${esc(e.tipo_display)}</td><td>${esc(e.nombre)}</td><td><b>${esc(e.valor)}</b></td><td>${esc(ORIGEN[e.origen] || e.origen)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="pd-vacio">Todavía no hay registros. Pasa la mano frente a un PIR.</td></tr>';
+  }
+
+  async function pintarHistorial(pi, forzar = false) {
+    if (!el('hist-filas')) return;
+    if (!el('hist-filtros').dataset.listo) {
+      el('hist-filtros').dataset.listo = '1';
+      el('hist-filtros').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => {
+        histFiltro = b.dataset.f;
+        el('hist-filtros').querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('activo', x === b));
+        filasHistorial();
+      });
+      el('hist-csv').onclick = () => {
+        const filas = [['fecha', 'hora', 'tipo', 'sensor_o_luz', 'gpio', 'valor', 'origen'],
+          ...histEventos.map((e) => [fechaDe(e.fecha), horaDe(e.fecha), e.tipo_display, e.nombre, e.gpio ?? '', e.valor, ORIGEN[e.origen] || e.origen])];
+        const csv = '\ufeff' + filas.map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = `historial-${(histPi && histPi.nombre) || 'raspberry'}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+    }
+    if (estado.enlaces && estado.enlaces.admin) el('hist-admin').href = `${estado.enlaces.admin}dispositivos/eventosensor/?dispositivo__id__exact=${pi.id}`;
+    const cambioPi = !histPi || histPi.id !== pi.id;
+    histPi = pi;
+    if (!forzar && !cambioPi && Date.now() - histPedido < 5000) return;
+    histPedido = Date.now();
+    try {
+      histEventos = await api('GET', `/api/pd/dispositivos/${pi.id}/eventos?limite=200`);
+      filasHistorial();
+    } catch (err) {
+      el('hist-filas').innerHTML = `<tr><td colspan="6" class="pd-vacio">✖ ${esc(err.message)}</td></tr>`;
+    }
   }
 
   // ------------------------------------------------------------------ Paradero smart
@@ -605,7 +751,7 @@
         refresco = setInterval(async () => {
           if (el('tab-raspberry').hidden) return;
           try { await cargarEstado(); pintarRaspberry(); } catch { /* reintenta en el próximo ciclo */ }
-        }, 3000);
+        }, 2000);  // cada 2 s: el "viaje del dato" se ve casi al instante
       } else {
         await pintarParadero();
       }

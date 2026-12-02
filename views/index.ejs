@@ -1862,10 +1862,15 @@
           const css = document.createElement('link');
           css.rel = 'stylesheet'; css.href = '/css/paradero-panel.css';
           document.head.appendChild(css);
-          const js = document.createElement('script');
-          js.src = '/js/paradero-panel.js'; js.onload = resolve;
-          js.onerror = () => { pdCargando = null; reject(new Error('No se pudo cargar el módulo')); };
-          document.head.appendChild(js);
+          const falla = () => { pdCargando = null; reject(new Error('No se pudo cargar el módulo')); };
+          const flujo = document.createElement('script');  // "El viaje del dato" (lo usa paradero-panel.js)
+          flujo.src = '/js/flujo-dato.js'; flujo.onerror = falla;
+          flujo.onload = () => {
+            const js = document.createElement('script');
+            js.src = '/js/paradero-panel.js'; js.onload = resolve; js.onerror = falla;
+            document.head.appendChild(js);
+          };
+          document.head.appendChild(flujo);
         });
       }
       return pdCargando;

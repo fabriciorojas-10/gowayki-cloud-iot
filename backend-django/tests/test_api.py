@@ -7,7 +7,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from cuentas.models import Usuario
-from dispositivos.models import Dispositivo, PinGPIO
+from dispositivos.models import Dispositivo, EventoSensor, PinGPIO
 from publicidad.models import Anuncio, Campania, EventoAnuncio, Plan
 from transporte.models import Operador, Paradero, Ruta, RutaParadero
 from ventas.models import Orden
@@ -372,6 +372,75 @@ class DispositivosTests(BaseAPITest):
         self.assertEqual(r.status_code, 400)
         r = self.client.post('/api/pines/', {'dispositivo': pi.id, 'gpio_bcm': 17, 'pin_fisico': 11, 'nombre': 'LED'})
         self.assertEqual(r.status_code, 201)
+
+
+@override_settings(PANEL_IOT_TOKEN='panel-secreto')
+class HistorialSensoresTests(BaseAPITest):
+    """Cada cambio de los PIR y de las luces queda guardado en la base de datos con fecha y hora."""
+
+    def setUp(self):
+        super().setUp()
+        self.pi = Dispositivo.objects.create(nombre='Pi', tipo='raspberry', paradero=self.p1)
+        self.client.force_authenticate(None)
+        self.client.post(f'/api/dispositivos/{self.pi.id}/plantilla-paradero-smart/', HTTP_X_PANEL_TOKEN='panel-secreto')
+        self.token = self.pi.vincular()
+
+    def latido(self, pir17, pir27=False, brillo=15, gente=None):
+        presencia = {'modo': 'auto', 'pir': {'17': pir17, '27': pir27}, 'brillo': brillo,
+                     'hay_gente': pir17 or pir27 if gente is None else gente}
+        r = self.client.post('/api/kiosco/latido/', {'info': {'presencia': presencia}}, format='json',
+                             HTTP_AUTHORIZATION=f'Bearer {self.token}')
+        self.assertEqual(r.status_code, 200)
+
+    def eventos(self):
+        return [(e.tipo, e.gpio, e.valor) for e in EventoSensor.objects.filter(dispositivo=self.pi).order_by('id')]
+
+    def test_guarda_solo_los_cambios_de_pir_y_luces(self):
+        self.latido(False, brillo=15)                    # estado inicial: luces en ahorro
+        self.latido(True, brillo=100)                    # alguien llega
+        self.latido(True, brillo=100)                    # sigue ahí: no se repite
+        self.latido(False, brillo=100, gente=True)       # el PIR vuelve a quieto, la luz espera
+        self.latido(False, brillo=15, gente=False)       # pasa la espera: ahorro
+        self.assertEqual(self.eventos(), [
+            ('luces', None, '15 %'),
+            ('presencia', 17, 'movimiento'), ('luces', None, '100 %'),
+            ('presencia', 17, 'quieto'),
+            ('luces', None, '15 %'),
+        ])
+        primero = EventoSensor.objects.filter(dispositivo=self.pi).first()
+        self.assertIsNotNone(primero.creado)
+        self.assertEqual(primero.origen, 'raspberry')
+
+    def test_el_panel_registra_el_led_manual_y_el_cambio_de_modo(self):
+        led = self.pi.pines.get(gpio_bcm=22)
+        self.client.post(f'/api/dispositivos/{self.pi.id}/automatizacion/', {'modo': 'manual'}, format='json',
+                         HTTP_X_PANEL_TOKEN='panel-secreto')
+        self.client.post(f'/api/pines/{led.id}/cambiar/', {'estado': 'ON'}, HTTP_X_PANEL_TOKEN='panel-secreto')
+        self.assertEqual(self.eventos()[-2:], [('modo', None, 'manual'), ('led', 22, 'ON')])
+        self.assertEqual(EventoSensor.objects.last().origen, 'panel')
+
+    def test_api_de_historial_mas_reciente_primero_y_protegida(self):
+        self.latido(False)
+        self.latido(True, brillo=100)
+        url = f'/api/dispositivos/{self.pi.id}/eventos/'
+        self.assertEqual(self.client.get(url).status_code, 401)
+        r = self.client.get(url + '?limite=2', HTTP_X_PANEL_TOKEN='panel-secreto')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.data), 2)
+        self.assertEqual(r.data[0]['tipo'], 'luces')
+        self.assertEqual(r.data[1]['nombre'], 'PIR 1 (HC-SR501)')
+        self.assertIn('fecha', r.data[0])
+        self.assertEqual(r.data[1]['descripcion'], 'PIR 1 (HC-SR501): movimiento')
+        self.login(self.sharon)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_el_admin_de_django_muestra_la_tabla(self):
+        self.latido(True, brillo=100)
+        jefe = Usuario.objects.create_superuser('jefe', password='Clave-segura-1')
+        self.client.force_login(jefe)
+        r = self.client.get('/admin/dispositivos/eventosensor/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'movimiento')
 
 
 @override_settings(PANEL_IOT_TOKEN='panel-secreto')
