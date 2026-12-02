@@ -6,7 +6,7 @@
 //              pero NO reiniciar ni desvincular la Pi, crear códigos, cambiar tablets, publicar en
 //              cualquier tópico ni compilar/cargar firmware. Se controla aquí, en el servidor.
 // - integrante (el resto): todo, como antes.
-const SIN_ACCESO = 'paradero-pi,gowayki-pi';
+const SIN_ACCESO = 'paradero-pi,gowayki-pi,gowayki-iot';
 const INVITADOS = 'profe-demo';
 
 const lista = (valor) => new Set(String(valor).split(',').map((u) => u.trim().toLowerCase()).filter(Boolean));

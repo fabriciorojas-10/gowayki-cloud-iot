@@ -5,6 +5,7 @@ const { rolDe, puedeEntrarAlPanel, permitidoParaInvitado, guardiaPanel, cabecera
 test('la cuenta de la Raspberry no entra al panel; el profe entra como invitado', () => {
   assert.equal(rolDe('paradero-pi', {}), 'bloqueado');
   assert.equal(rolDe('gowayki-pi', {}), 'bloqueado', 'cuenta MQTT del agente antiguo de la Pi');
+  assert.equal(rolDe('gowayki-iot', {}), 'bloqueado', 'cuenta de servicio de /iot');
   assert.equal(puedeEntrarAlPanel('paradero-pi', {}), false);
   assert.equal(rolDe('profe-demo', {}), 'invitado');
   assert.equal(rolDe(' Profe-Demo ', {}), 'invitado');
