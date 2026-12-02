@@ -1,0 +1,398 @@
+{
+  "info": {
+    "name": "GoWayki · Microservicios Spring Boot",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pagos (8081), boletas (8082) y agente (8083) del Paradero Digital.\n\nVariables: `base_pagos` apunta al servidor publicado; para probar en tu PC cámbiala a `http://localhost:8081/api/pagos`. `token_interno` es el PAGOS_INTERNAL_TOKEN (en local, `dev-token-pagos`); no lo guardes en el repo. `orden_codigo` es el código (UUID) de una orden creada en el portal (admin de Django → Publicidad → Órdenes).\n\nModo simulado: token `sim_4111111111111111` = aprobada, `sim_4000000000000002` = rechazada."
+  },
+  "variable": [
+    {
+      "key": "base_pagos",
+      "value": "https://paradero.172-214-154-175.sslip.io/api/pagos"
+    },
+    {
+      "key": "base_boletas",
+      "value": "http://localhost:8082/api/boletas"
+    },
+    {
+      "key": "base_agente",
+      "value": "http://localhost:8083/api/agente"
+    },
+    {
+      "key": "token_interno",
+      "value": ""
+    },
+    {
+      "key": "orden_codigo",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pago_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Pagos (API pública)",
+      "item": [
+        {
+          "name": "Configuración de la pasarela",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_pagos}}/config",
+            "description": "Modo de cobro (culqi o simulado) y llave pública. La usa el portal antes de mostrar el checkout."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('dice el modo de cobro', () => pm.expect(pm.response.json().modo).to.be.oneOf(['simulado','culqi']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cobrar · tarjeta aprobada (simulado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_pagos}}/cobrar",
+            "description": "Cobra una orden. 201 = aprobado (genera la boleta), 402 = rechazado, 404 = la orden no existe.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordenCodigo\": \"{{orden_codigo}}\",\n  \"token\": \"sim_4111111111111111\",\n  \"email\": \"demo@ejemplo.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('aprobado (201) o la orden no existe (404) / Django no disponible (502)', () => pm.expect(pm.response.code).to.be.oneOf([201,404,409,502]));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('pago_id', pm.response.json().id); pm.test('estado APROBADO', () => pm.expect(pm.response.json().estado).to.eql('APROBADO')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cobrar · tarjeta rechazada (simulado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_pagos}}/cobrar",
+            "description": "Tarjeta sin fondos: responde 402 con el motivo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordenCodigo\": \"{{orden_codigo}}\",\n  \"token\": \"sim_4000000000000002\",\n  \"email\": \"demo@ejemplo.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rechazado (402) o la orden no existe (404) / Django no disponible (502)', () => pm.expect(pm.response.code).to.be.oneOf([402,404,409,502]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cobrar · datos inválidos (validación)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_pagos}}/cobrar",
+            "description": "Sin orden ni correo válido: la API valida y responde 400 con el mensaje.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordenCodigo\": null,\n  \"token\": \"\",\n  \"email\": \"no-es-correo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Boleta PDF de una orden",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_pagos}}/ordenes/{{orden_codigo}}/boleta.pdf",
+            "description": "Boleta electrónica en PDF de la orden pagada (la genera boletas-service)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PDF (200) o la orden no tiene pago (404)', () => pm.expect(pm.response.code).to.be.oneOf([200,404]));",
+                  "if (pm.response.code === 200) pm.test('es un PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('pdf'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Pagos (interno, con X-Internal-Token)",
+      "item": [
+        {
+          "name": "Sin token: acceso denegado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_pagos}}/reporte",
+            "description": "Las rutas internas exigen X-Internal-Token: sin él, 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pagos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{token_interno}}"
+              }
+            ],
+            "url": "{{base_pagos}}",
+            "description": "Todos los pagos (opcional ?orden=<uuid>)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reporte de ventas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{token_interno}}"
+              }
+            ],
+            "url": "{{base_pagos}}/reporte",
+            "description": "Totales por estado y marca de tarjeta (lo usa el backoffice MVC)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagos pendientes de sincronizar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{token_interno}}"
+              }
+            ],
+            "url": "{{base_pagos}}/pendientes-sync",
+            "description": "Lo que percibe el agente: pagos aprobados que Django todavía no marcó como pagados."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sincronizar un pago con Django",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "{{token_interno}}"
+              }
+            ],
+            "url": "{{base_pagos}}/{{pago_id}}/sincronizar",
+            "description": "Avisa a Django que la orden está pagada (lo hace el agente solo, cada ciclo)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, o 404 si el pago no existe', () => pm.expect(pm.response.code).to.be.oneOf([200,404,502]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Boletas (microservicio PDF, 8082)",
+      "item": [
+        {
+          "name": "Salud",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_boletas}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('servicio boletas', () => pm.expect(pm.response.json().servicio).to.eql('boletas'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generar boleta PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_boletas}}/generar",
+            "description": "Genera el PDF a partir de los datos del pago.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"B001-00000123\",\n  \"serie\": \"B001\",\n  \"numero\": 123,\n  \"subtotal\": 84.75,\n  \"igv\": 15.25,\n  \"total\": 100.0,\n  \"moneda\": \"PEN\",\n  \"email\": \"demo@ejemplo.com\",\n  \"ruc\": \"20123456789\",\n  \"razonSocial\": \"Empresa de demostración\",\n  \"descripcion\": \"Plan Paradero · 1 semana\",\n  \"referencia\": \"sim_demo\",\n  \"marcaTarjeta\": \"Visa\",\n  \"ultimos4\": \"1111\",\n  \"emitido\": \"2026-11-25T10:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es un PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('pdf'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 · Agente (programación orientada a agentes, 8083)",
+      "item": [
+        {
+          "name": "Estado del agente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_agente}}/estado",
+            "description": "Ciclos ejecutados y pagos que sincronizó el agente @Scheduled."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('cuenta ciclos', () => pm.expect(pm.response.json().ciclos).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

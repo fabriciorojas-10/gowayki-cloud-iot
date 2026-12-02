@@ -4,7 +4,7 @@ import com.lowagie.text.*;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import pe.gowayki.pagos.application.port.out.BoletaPdfPort;
@@ -22,7 +22,9 @@ import java.time.format.DateTimeFormatter;
  * contra el microservicio boletas-service.
  */
 @Component
-@ConditionalOnProperty(name = "gowayki.boletas-url", havingValue = "", matchIfMissing = true)
+// Solo sin BOLETAS_URL. (Con @ConditionalOnProperty(havingValue = "") también se activaba con una URL
+// y convivía con BoletasHttpAdapter: pagos-service no arrancaba.)
+@ConditionalOnExpression("'${gowayki.boletas-url:}'.isBlank()")
 public class LocalBoletaPdfAdapter implements BoletaPdfPort {
 
     private static final Color NARANJA = new Color(0xFF, 0x6B, 0x00);

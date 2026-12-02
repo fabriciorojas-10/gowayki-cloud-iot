@@ -60,7 +60,8 @@
 .k-dest-cab { position: relative; display: flex; align-items: center; gap: 1vw; padding: 1.8vh 1.4vw 1.6vh; background: linear-gradient(120deg, color-mix(in srgb, var(--c) 34%, #0b0f19) 0%, #0b0f19 70%); border-bottom: 0.6vh solid var(--a); animation: aparecer .5s ease; }
 .k-dest-micro { flex: none; width: 15vw; height: 16vh; object-fit: contain; filter: drop-shadow(0 1vh 1vh rgba(0,0,0,.25)); animation: llegar .9s cubic-bezier(.2,.8,.2,1); }
 .micro-silueta { display: inline-flex; align-items: center; justify-content: center; }
-.micro-silueta svg { width: 100%; height: 100%; }
+/* Pictograma centrado y más chico, no estirado (rutas sin ilustración) */
+.micro-silueta svg { height: 82%; width: auto; max-width: 100%; }
 @keyframes llegar { from { opacity: 0; transform: translateX(-6vw); } }
 .k-dest-info { flex: 1; min-width: 0; }
 .k-dest-linea { display: flex; align-items: center; gap: 0.8vw; font-size: 1.6vh; font-weight: 800; color: color-mix(in srgb, var(--a) 50%, #fff); text-transform: uppercase; letter-spacing: 0.05vh; }
@@ -132,3 +133,50 @@
   .k-qr { font-size: 1.6vw; }
   .k-pie { font-size: 1.8vw; }
 }
+
+/* Modo tablet (?pantalla=tablet): solo rutas; los anuncios salen a pantalla completa tras unos
+   segundos sin que nadie toque la pantalla, y un toque vuelve a las rutas */
+.k-modo-tablet .k-izquierda { grid-template-rows: auto; }
+.k-pantalla-anuncio {
+  position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  background: #000; animation: k-aparece 0.5s ease both;
+}
+.k-pantalla-anuncio .k-anuncio { position: relative; min-height: 0; height: 100%; border: 0; }
+.k-pantalla-anuncio .k-anuncio {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 107, 0, 0.18), transparent 60%), #050608;
+}
+/* El anuncio completo (contain): las imágenes 9:16 y los videos 10:16 se ven enteros, sin cortar logo ni botón */
+.k-pantalla-anuncio .k-anuncio > img, .k-pantalla-anuncio .k-anuncio > video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;
+}
+.k-anuncio-fondo {
+  position: absolute; inset: -6%; background-size: cover; background-position: center;
+  filter: blur(28px) brightness(0.45) saturate(1.2);
+}
+/* Etiqueta "Publicidad" abajo a la izquierda (arriba tapaba el logo del anuncio) */
+.k-pantalla-anuncio .k-patrocinado { top: auto; bottom: 3.2vh; left: 3vw; z-index: 2; }
+.k-pantalla-anuncio .k-qr { position: absolute; right: 3vw; top: 3vh; bottom: auto; z-index: 2; }
+.k-pantalla-anuncio .k-progreso { z-index: 2; }
+.k-volver {
+  margin: 0; padding: 2vh 3vw; text-align: center; font-weight: 700; font-size: max(1.6vh, 14px);
+  color: rgba(255, 255, 255, 0.85); background: #0a0c12; border-top: 3px solid #FF6B00;
+}
+@keyframes k-aparece { from { opacity: 0; } to { opacity: 1; } }
+@media (orientation: portrait) {
+  /* Tablet: la fila de micros con alto fijo para que el mapa de la ruta tenga su espacio */
+  .k-modo-tablet .k-izquierda { grid-template-rows: 25vh; }
+  .k-modo-tablet .k-tarjeta-micro { min-height: 0; }
+  .k-pantalla-anuncio .k-qr svg { width: 11vh; height: 11vh; }
+}
+
+/* Tablet interactiva: tocar un micro lo destaca; flechas para pasar de página */
+.k-modo-tablet .k-tarjeta { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.k-modo-tablet .k-tarjeta:active { transform: scale(0.97); }
+.k-paginador { display: flex; align-items: center; gap: 1.6vw; }
+.k-paginador span { font-size: max(1.5vh, 13px); color: #9ca3af; font-variant-numeric: tabular-nums; }
+.k-paginador button {
+  width: max(4.2vh, 44px); height: max(4.2vh, 44px); border-radius: 50%; border: 1px solid rgba(255, 107, 0, 0.5);
+  background: rgba(255, 107, 0, 0.12); color: #FF7F07; font-size: max(3vh, 26px); line-height: 1; font-weight: 800;
+  display: grid; place-items: center; cursor: pointer; padding: 0 0 0.3vh; -webkit-tap-highlight-color: transparent;
+}
+.k-paginador button:active { background: #FF6B00; color: #fff; transform: scale(0.94); }

@@ -180,3 +180,17 @@ test('si una consulta falla por token y otra por red, se muestra el error del to
   assert.equal(r.estado, 401);
   assert.match(r.datos.error, /Token del panel inválido/);
 });
+
+test('historial: pide a Django los eventos de PIR y luces, con un límite sano', async (t) => {
+  const dj = await djangoFalso();
+  dj.respuestas['GET /api/dispositivos/7/eventos/?limite=30'] = [200, [{ id: 1, tipo: 'presencia', gpio: 17, valor: 'movimiento' }]];
+  const p = await panel({ djangoUrl: dj.url });
+  t.after(() => { dj.servidor.close(); p.servidor.close(); });
+
+  const r = await p.pedir('GET', '/api/pd/dispositivos/7/eventos?limite=30');
+  assert.equal(r.estado, 200);
+  assert.equal(r.datos[0].valor, 'movimiento');
+  await p.pedir('GET', '/api/pd/dispositivos/7/eventos?limite=99999');
+  assert.equal(dj.pedidos.at(-1).ruta, '/api/dispositivos/7/eventos/?limite=500');
+  assert.equal((await p.pedir('GET', '/api/pd/dispositivos/abc/eventos')).estado, 400);
+});

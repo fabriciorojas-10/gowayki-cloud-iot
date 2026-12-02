@@ -8,7 +8,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from cuentas.permisos import EsAdmin
 
-from .models import Dispositivo, PinGPIO
+from .models import Dispositivo, EventoSensor, PinGPIO
 from .serializers import AutomatizacionSerializer, DispositivoSerializer, LatidoSerializer, PIN_FISICO_A_BCM, PinGPIOSerializer, VincularSerializer
 
 
@@ -59,9 +59,30 @@ class DispositivoViewSet(viewsets.ModelViewSet):
             return Response(d.config_automatizacion())
         ser = AutomatizacionSerializer(data={**d.config_automatizacion(), **request.data}, context={'dispositivo': d})
         ser.is_valid(raise_exception=True)
+        modo_antes = d.config_automatizacion()['modo']
         d.automatizacion = ser.validated_data
         d.save(update_fields=['automatizacion'])
+        if d.config_automatizacion()['modo'] != modo_antes:
+            EventoSensor.objects.create(dispositivo=d, tipo=EventoSensor.Tipo.MODO, valor=d.config_automatizacion()['modo'],
+                                        origen=EventoSensor.Origen.PANEL)
         return Response(d.config_automatizacion())
+
+    @action(detail=True)
+    def eventos(self, request, pk=None):
+        """GET /api/dispositivos/{id}/eventos/?limite=50 — historial de PIR y luces (más reciente primero)."""
+        d = self.get_object()
+        try:
+            limite = max(1, min(500, int(request.query_params.get('limite', 50))))
+        except ValueError:
+            limite = 50
+        nombres = {p.gpio_bcm: p.nombre for p in d.pines.all()}
+        eventos = d.eventos.all()[:limite]
+        return Response([{
+            'id': e.id, 'fecha': e.creado, 'tipo': e.tipo, 'tipo_display': e.get_tipo_display(), 'gpio': e.gpio,
+            'nombre': nombres.get(e.gpio, f'GPIO{e.gpio}') if e.gpio is not None else e.nombre(),
+            'valor': e.valor, 'origen': e.origen,
+            'descripcion': f"{nombres.get(e.gpio, f'GPIO{e.gpio}') if e.gpio is not None else e.nombre()}: {e.valor}",
+        } for e in eventos])
 
     @action(detail=True, methods=['post'], url_path='plantilla-paradero-smart')
     def plantilla_paradero_smart(self, request, pk=None):
@@ -98,8 +119,12 @@ class PinGPIOViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Solo se pueden cambiar pines de salida.'}, status=status.HTTP_400_BAD_REQUEST)
         if estado not in {'ON', 'OFF'}:
             return Response({'estado': 'Usa ON u OFF.'}, status=status.HTTP_400_BAD_REQUEST)
+        cambio = pin.estado != estado
         pin.estado = estado
         pin.save(update_fields=['estado', 'actualizado'])
+        if cambio:
+            EventoSensor.objects.create(dispositivo=pin.dispositivo, tipo=EventoSensor.Tipo.LED, gpio=pin.gpio_bcm,
+                                        valor=estado, origen=EventoSensor.Origen.PANEL)
         return Response(PinGPIOSerializer(pin).data)
 
 
@@ -153,6 +178,15 @@ def latido(request):
     d.ip = request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR')
     d.version_agente = datos.get('version', d.version_agente)
     d.temperatura_cpu = datos.get('temperatura_cpu', d.temperatura_cpu)
+    # Historial: solo lo que cambió respecto del latido anterior (PIR y brillo de las luces)
+    presencia_antes = (d.info or {}).get('presencia') or {}
+    presencia = dict((datos.get('info') or {}).get('presencia') or {})
+    if not presencia.get('pir') and datos.get('pines'):
+        # Modo manual: el agente no manda «pir»; se toman las lecturas de los PIR (pines de entrada)
+        entradas = {str(p.gpio_bcm): p.estado for p in d.pines.filter(modo=PinGPIO.Modo.ENTRADA)}
+        presencia['pir'] = {b: str(v) == '1' for b, v in datos['pines'].items() if str(b) in entradas}
+        presencia_antes = {**presencia_antes, 'pir': presencia_antes.get('pir') or {b: v == '1' for b, v in entradas.items()}}
+    EventoSensor.registrar_latido(d, presencia_antes, presencia)
     if 'info' in datos:
         d.info = datos['info']
     comando = d.comando_pendiente

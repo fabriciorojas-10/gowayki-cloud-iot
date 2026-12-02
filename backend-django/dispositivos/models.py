@@ -123,3 +123,64 @@ class PinGPIO(models.Model):
 
     def __str__(self):
         return f'GPIO{self.gpio_bcm} (pin {self.pin_fisico}) · {self.nombre}'
+
+
+class EventoSensor(models.Model):
+    """Historial de la Raspberry: cada cambio de un PIR, de las luces o del modo, con fecha y hora.
+
+    Solo se guardan los CAMBIOS (no cada latido): así la tabla cuenta lo que pasó en el paradero sin crecer de más.
+    """
+
+    class Tipo(models.TextChoices):
+        PRESENCIA = 'presencia', 'Sensor PIR'
+        LUCES = 'luces', 'Brillo de las luces'
+        LED = 'led', 'LED manual'
+        MODO = 'modo', 'Modo de las luces'
+
+    class Origen(models.TextChoices):
+        RASPBERRY = 'raspberry', 'Raspberry Pi (latido)'
+        PANEL = 'panel', 'Panel / administrador'
+
+    dispositivo = models.ForeignKey(Dispositivo, on_delete=models.CASCADE, related_name='eventos')
+    creado = models.DateTimeField('fecha y hora', auto_now_add=True, db_index=True)
+    tipo = models.CharField(max_length=10, choices=Tipo.choices)
+    gpio = models.PositiveSmallIntegerField('GPIO', null=True, blank=True)
+    valor = models.CharField(max_length=30)
+    origen = models.CharField(max_length=10, choices=Origen.choices, default=Origen.RASPBERRY)
+
+    class Meta:
+        ordering = ['-creado', '-id']
+        verbose_name = 'evento de sensor o luz'
+        verbose_name_plural = 'historial de sensores y luces'
+        indexes = [models.Index(fields=['dispositivo', '-creado'])]
+
+    def nombre(self):
+        if self.gpio is None:
+            return {'luces': 'Luces (LED 1-3)', 'modo': 'Modo de las luces'}.get(self.tipo, '')
+        pin = self.dispositivo.pines.filter(gpio_bcm=self.gpio).first()
+        return pin.nombre if pin else f'GPIO{self.gpio}'
+
+    def descripcion(self):
+        return f'{self.nombre()}: {self.valor}'
+
+    def __str__(self):
+        return f'{self.creado:%d/%m/%Y %H:%M:%S} · {self.dispositivo.nombre} · {self.descripcion()}'
+
+    @classmethod
+    def registrar_latido(cls, dispositivo, anterior, presencia):
+        """Compara la presencia del latido con la anterior y guarda solo lo que cambió."""
+        if not isinstance(presencia, dict):
+            return []
+        anterior = anterior if isinstance(anterior, dict) else {}
+        nuevos = []
+        pir_antes = anterior.get('pir') or {}
+        for bcm, valor in sorted((presencia.get('pir') or {}).items(), key=lambda kv: int(kv[0])):
+            if not str(bcm).isdigit():
+                continue
+            if bool(valor) != bool(pir_antes.get(str(bcm), False)):  # sin dato previo cuenta como «quieto»
+                nuevos.append(cls(dispositivo=dispositivo, tipo=cls.Tipo.PRESENCIA, gpio=int(bcm),
+                                  valor='movimiento' if valor else 'quieto'))
+        brillo = presencia.get('brillo')
+        if isinstance(brillo, (int, float)) and brillo != anterior.get('brillo'):
+            nuevos.append(cls(dispositivo=dispositivo, tipo=cls.Tipo.LUCES, valor=f'{int(brillo)} %'))
+        return cls.objects.bulk_create(nuevos) if nuevos else []

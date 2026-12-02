@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { acentoRuta, colorRuta } from '../../utils/espacio'
 
-// Silueta de micro con los colores de la empresa, para las rutas que aún no tienen ilustración
+// Pictograma de bus visto de frente, con los colores de la empresa, para las rutas que aún no tienen ilustración
 function MicroSilueta({ color, acento }) {
   return (
-    <svg viewBox="0 0 220 120" role="img" aria-hidden="true">
-      <rect x="8" y="14" width="196" height="78" rx="16" fill={color} stroke={acento} strokeWidth="4" />
-      <rect x="8" y="62" width="196" height="12" fill={acento} />
-      <rect x="20" y="24" width="120" height="30" rx="6" fill="#0b0f19" opacity=".85" />
-      <rect x="150" y="24" width="44" height="46" rx="6" fill="#0b0f19" opacity=".85" />
-      <circle cx="52" cy="96" r="15" fill="#1e293b" stroke="#475569" strokeWidth="2" /><circle cx="52" cy="96" r="6" fill="#9ca3af" />
-      <circle cx="162" cy="96" r="15" fill="#1e293b" stroke="#475569" strokeWidth="2" /><circle cx="162" cy="96" r="6" fill="#9ca3af" />
+    <svg viewBox="0 0 120 120" role="img" aria-hidden="true">
+      <rect x="26" y="12" width="68" height="84" rx="14" fill={color} stroke={acento} strokeWidth="3" />
+      <rect x="34" y="20" width="52" height="8" rx="4" fill="#0b0f19" opacity=".75" />
+      <rect x="33" y="33" width="54" height="30" rx="6" fill="#0b0f19" opacity=".85" />
+      <rect x="33" y="68" width="54" height="5" rx="2.5" fill={acento} />
+      <circle cx="40" cy="83" r="5" fill="#fef3c7" /><circle cx="80" cy="83" r="5" fill="#fef3c7" />
+      <rect x="31" y="96" width="12" height="12" rx="3" fill="#1e293b" /><rect x="77" y="96" width="12" height="12" rx="3" fill="#1e293b" />
     </svg>
   )
 }
