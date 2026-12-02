@@ -178,9 +178,16 @@ def latido(request):
     d.ip = request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR')
     d.version_agente = datos.get('version', d.version_agente)
     d.temperatura_cpu = datos.get('temperatura_cpu', d.temperatura_cpu)
+    # Historial: solo lo que cambió respecto del latido anterior (PIR y brillo de las luces)
+    presencia_antes = (d.info or {}).get('presencia') or {}
+    presencia = dict((datos.get('info') or {}).get('presencia') or {})
+    if not presencia.get('pir') and datos.get('pines'):
+        # Modo manual: el agente no manda «pir»; se toman las lecturas de los PIR (pines de entrada)
+        entradas = {str(p.gpio_bcm): p.estado for p in d.pines.filter(modo=PinGPIO.Modo.ENTRADA)}
+        presencia['pir'] = {b: str(v) == '1' for b, v in datos['pines'].items() if str(b) in entradas}
+        presencia_antes = {**presencia_antes, 'pir': presencia_antes.get('pir') or {b: v == '1' for b, v in entradas.items()}}
+    EventoSensor.registrar_latido(d, presencia_antes, presencia)
     if 'info' in datos:
-        # Historial: solo lo que cambió respecto del latido anterior (PIR y brillo de las luces)
-        EventoSensor.registrar_latido(d, (d.info or {}).get('presencia'), (datos['info'] or {}).get('presencia'))
         d.info = datos['info']
     comando = d.comando_pendiente
     d.comando_pendiente = ''

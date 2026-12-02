@@ -411,6 +411,17 @@ class HistorialSensoresTests(BaseAPITest):
         self.assertIsNotNone(primero.creado)
         self.assertEqual(primero.origen, 'raspberry')
 
+    def test_en_modo_manual_registra_los_pir_desde_las_lecturas_de_los_pines(self):
+        def latido_manual(valor):
+            r = self.client.post('/api/kiosco/latido/', {'pines': {'17': valor, '27': '0'}, 'info': {'presencia': {'modo': 'manual'}}},
+                                 format='json', HTTP_AUTHORIZATION=f'Bearer {self.token}')
+            self.assertEqual(r.status_code, 200)
+        latido_manual('0')
+        latido_manual('1')
+        latido_manual('1')
+        latido_manual('0')
+        self.assertEqual(self.eventos(), [('presencia', 17, 'movimiento'), ('presencia', 17, 'quieto')])
+
     def test_el_panel_registra_el_led_manual_y_el_cambio_de_modo(self):
         led = self.pi.pines.get(gpio_bcm=22)
         self.client.post(f'/api/dispositivos/{self.pi.id}/automatizacion/', {'modo': 'manual'}, format='json',
