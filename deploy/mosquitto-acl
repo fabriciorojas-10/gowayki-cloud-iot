@@ -1,0 +1,36 @@
+# /etc/mosquitto/acl — permisos por usuario del bróker GoWayki
+#
+# Con un acl_file activo, un usuario que NO aparece aquí no puede publicar ni suscribirse a nada.
+# Antes de activarlo, revisa que estén todos los usuarios de /etc/mosquitto/passwd:
+#     sudo cut -d: -f1 /etc/mosquitto/passwd
+# y agrega los que falten al bloque "Integrantes y servicios".
+
+# ---------------------------------------------------------------- Integrantes y servicios
+# Conservan exactamente el acceso que tenían antes de la ACL (todo).
+user sebastian
+topic readwrite #
+user nicolas
+topic readwrite #
+user leonardo
+topic readwrite #
+user avril
+topic readwrite #
+user sharon
+topic readwrite #
+user gowayki-iot
+topic readwrite #
+
+# ---------------------------------------------------------------- Raspberry del paradero
+# Solo escucha sus órdenes y publica su propio estado.
+user paradero-pi
+topic read gowayki/paradero/pi4/luces/set
+topic write gowayki/paradero/pi4/estado
+topic write gowayki/paradero/pi4/online
+
+# ---------------------------------------------------------------- Cuenta de demostración (profesor)
+# Solo manda órdenes a las luces del paradero y ve su estado. No ve ni toca nada más.
+# El panel web tampoco la deja entrar (PANEL_SIN_ACCESO). Bórrala después de la demo.
+user profe-demo
+topic write gowayki/paradero/pi4/luces/set
+topic read gowayki/paradero/pi4/estado
+topic read gowayki/paradero/pi4/online

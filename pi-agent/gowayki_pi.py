@@ -11,8 +11,11 @@ Agente GoWayki para la Raspberry Pi del paradero.
   (presencia → brillo alto; vacío → ahorro). Lo hace aquí mismo, así sigue funcionando sin internet;
   el panel solo cambia la configuración (modo, brillos, tiempo de espera).
 
-Solo usa la biblioteca estándar de Python; el GPIO real usa gpiozero (+ lgpio en Bookworm) y,
-si está instalado, adafruit_dht para el DHT22. Con MOCK_GPIO=1 (o sin GPIO) simula los pines.
+- Opcional (MQTT_HOST en agent.env): recibe órdenes de luces por MQTT con TLS y publica su estado
+  (docs/demo-mqtt.md). Si no está configurado o falla, todo sigue funcionando por HTTPS.
+
+Usa la biblioteca estándar de Python; el GPIO real usa gpiozero (+ lgpio en Bookworm), paho-mqtt solo si
+se activa MQTT, y adafruit_dht para el DHT22 si está instalado. Con MOCK_GPIO=1 (o sin GPIO) simula los pines.
 """
 import json
 import os
@@ -27,7 +30,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-VERSION = 'gowayki-pi 1.3.1'
+VERSION = 'gowayki-pi 1.4.0'
 
 
 # ----------------------------------------------------------------------------- configuración
@@ -58,6 +61,8 @@ KIOSK_USER = os.environ.get('KIOSK_USER', '')
 CONFIG_CACHE = SESSION_FILE.parent / 'config.json'
 # Cada cuánto se leen los PIR (segundos)
 LECTURA_PIR = float(os.environ.get('LECTURA_PIR', '0.2'))
+# Cuánto dura una orden de luces recibida por MQTT antes de volver a lo que dice el panel (segundos)
+MQTT_FORZADO_SEG = max(10, int(os.environ.get('MQTT_FORZADO_SEG', '120')))
 
 
 def log(msg):
@@ -418,7 +423,26 @@ class Automatizacion(threading.Thread):
         self.hay_gente = False
         self.brillo_actual = None
         self.pir_estado = {}
+        self.forzado = None  # orden recibida por MQTT: {'orden', 'hasta'}; vence sola
         self.corriendo = True
+
+    def forzar(self, orden, segundos=None):
+        """Orden por MQTT: 'encendido' | 'ahorro' | 'apagado' | 0-100 (brillo) | 'auto' (devuelve el control al panel).
+
+        Dura `segundos` (MQTT_FORZADO_SEG, 120 por defecto) y luego vuelve sola a lo que dice el panel.
+        """
+        if orden == 'auto':
+            self.forzado = None
+        else:
+            self.forzado = {'orden': orden, 'hasta': self.reloj() + (segundos or MQTT_FORZADO_SEG)}
+            log(f'Orden MQTT: luces en {orden}{" %" if isinstance(orden, int) else ""}')
+        self.brillo_actual = None
+
+    def _orden_vigente(self):
+        if self.forzado and self.reloj() >= self.forzado['hasta']:
+            log('La orden MQTT venció: las luces vuelven a lo que dice el panel')
+            self.forzado, self.brillo_actual = None, None
+        return self.forzado['orden'] if self.forzado else None
 
     def configurar(self, cfg):
         cfg = dict(cfg or {'modo': 'manual'})
@@ -429,11 +453,16 @@ class Automatizacion(threading.Thread):
             self.brillo_actual = None  # vuelve a aplicar el brillo con la nueva configuración
 
     def leds(self):
-        return [] if self.cfg.get('modo', 'manual') == 'manual' else [int(b) for b in self.cfg.get('leds') or []]
+        if self.cfg.get('modo', 'manual') == 'manual' and not self.forzado:
+            return []
+        return [int(b) for b in self.cfg.get('leds') or []]
 
     def paso(self):
         cfg = self.cfg
+        orden = self._orden_vigente()
         modo = cfg.get('modo', 'manual')
+        if orden is not None:
+            modo = 'fijo' if isinstance(orden, int) else orden
         if modo == 'manual':
             self.hay_gente, self.pir_estado, self.brillo_actual = False, {}, None
             return
@@ -451,7 +480,8 @@ class Automatizacion(threading.Thread):
         espera = int(cfg.get('espera_seg') or 30)
         gente = bool(self.ultimo_movimiento and ahora - self.ultimo_movimiento < espera)
         activo, ahorro = int(cfg.get('brillo_activo', 100)), int(cfg.get('brillo_ahorro', 15))
-        objetivo = {'auto': activo if gente else ahorro, 'encendido': activo, 'ahorro': ahorro}.get(modo, 0)
+        objetivo = {'auto': activo if gente else ahorro, 'encendido': activo, 'ahorro': ahorro,
+                    'fijo': orden if isinstance(orden, int) else 0}.get(modo, 0)
         cambio = gente != self.hay_gente
         if cambio:
             self.hay_gente = gente
@@ -472,11 +502,15 @@ class Automatizacion(threading.Thread):
     def estado(self):
         """Lo que ve el panel: va en el latido (info.presencia)."""
         modo = self.cfg.get('modo', 'manual')
-        if modo == 'manual':
+        if modo == 'manual' and not self.forzado:
             return {'modo': 'manual'}
         hace = round(self.reloj() - self.ultimo_movimiento) if self.ultimo_movimiento else None
-        return {'modo': modo, 'hay_gente': self.hay_gente, 'brillo': self.brillo_actual,
-                'pir': {str(b): v for b, v in self.pir_estado.items()}, 'ultimo_movimiento_s': hace}
+        estado = {'modo': modo, 'hay_gente': self.hay_gente, 'brillo': self.brillo_actual,
+                  'pir': {str(b): v for b, v in self.pir_estado.items()}, 'ultimo_movimiento_s': hace}
+        if self.forzado:
+            estado['mqtt'] = {'orden': self.forzado['orden'],
+                              'quedan_s': max(0, round(self.forzado['hasta'] - self.reloj()))}
+        return estado
 
     def run(self):
         while self.corriendo:
@@ -586,15 +620,151 @@ class Kiosco:
 
 # ----------------------------------------------------------------------------- agente
 
+# ----------------------------------------------------------------------------- MQTT (opcional)
+
+ORDENES_MQTT = ('encendido', 'ahorro', 'apagado', 'auto')
+
+
+def interpretar_orden(payload):
+    """Solo acepta un modo conocido o un brillo entero de 0 a 100; cualquier otra cosa → None."""
+    if not isinstance(payload, (bytes, bytearray)) or len(payload) > 16:
+        return None
+    try:
+        texto = payload.decode('ascii').strip().lower()
+    except UnicodeDecodeError:
+        return None
+    if texto in ORDENES_MQTT:
+        return texto
+    if texto.isdigit() and 0 <= int(texto) <= 100:
+        return int(texto)
+    return None
+
+
+class PuenteMQTT:
+    """Control de las luces por MQTT con TLS (además del latido HTTPS, que sigue igual).
+
+    Se suscribe SOLO a <base>/luces/set y publica <base>/estado (JSON, retenido) y <base>/online (1/0,
+    retenido; el 0 lo publica el bróker si la Pi se desconecta de golpe: última voluntad).
+    Las órdenes duran MQTT_FORZADO_SEG y luego las luces vuelven solas a lo que dice el panel.
+    """
+
+    PAUSA_ENTRE_ORDENES = 0.5  # segundos: descarta ráfagas de mensajes
+
+    def __init__(self, auto, base, crear_cliente, reloj=time.time):
+        self.auto = auto
+        self.t_orden = f'{base}/luces/set'
+        self.t_estado = f'{base}/estado'
+        self.t_online = f'{base}/online'
+        self.crear_cliente = crear_cliente
+        self.reloj = reloj
+        self.cliente = None
+        self.ultima_orden = None
+        self.ultimo_estado = None
+        self.lock = threading.Lock()
+
+    def conectar(self):
+        self.cliente = self.crear_cliente()
+        self.cliente.will_set(self.t_online, '0', qos=1, retain=True)
+        self.cliente.on_connect = self.al_conectar
+        self.cliente.on_message = self.al_mensaje
+        self.cliente.connect_async(MQTT_HOST_, MQTT_PORT_, keepalive=30)
+        self.cliente.loop_start()  # hilo propio de paho: reconecta solo si se cae la red
+
+    def al_conectar(self, cliente, _datos, _flags, rc, *_):
+        if (getattr(rc, 'value', rc)) != 0:
+            log(f'MQTT: el bróker rechazó la conexión ({rc})')
+            return
+        log(f'MQTT: conectado; escucho órdenes en {self.t_orden}')
+        cliente.subscribe(self.t_orden, qos=1)
+        cliente.publish(self.t_online, '1', qos=1, retain=True)
+        self.ultimo_estado = None
+        self.publicar_estado()
+
+    def al_mensaje(self, _cliente, _datos, msg):
+        if msg.topic != self.t_orden:
+            return
+        ahora = self.reloj()
+        if self.ultima_orden is not None and ahora - self.ultima_orden < self.PAUSA_ENTRE_ORDENES:
+            log('MQTT: orden descartada (llegaron demasiado seguidas)')
+            return
+        orden = interpretar_orden(msg.payload)
+        if orden is None:
+            log(f'MQTT: orden no válida ignorada ({msg.payload[:16]!r})')
+            return
+        self.ultima_orden = ahora
+        self.auto.forzar(orden)
+        self.publicar_estado()
+
+    def publicar_estado(self):
+        if not self.cliente:
+            return
+        estado = json.dumps(self.auto.estado(), sort_keys=True)
+        with self.lock:
+            if estado == self.ultimo_estado:
+                return
+            self.ultimo_estado = estado
+        self.cliente.publish(self.t_estado, estado, qos=0, retain=True)
+
+    def cerrar(self):
+        if self.cliente:
+            self.cliente.publish(self.t_online, '0', qos=1, retain=True)
+            self.cliente.disconnect()
+            self.cliente.loop_stop()
+
+
+MQTT_HOST_, MQTT_PORT_ = '', 8883
+
+
+def crear_puente_mqtt(auto, env=None):
+    """Devuelve el puente si MQTT está configurado en agent.env; si no (o falta paho-mqtt), None."""
+    global MQTT_HOST_, MQTT_PORT_
+    env = os.environ if env is None else env
+    host, base = env.get('MQTT_HOST', '').strip(), env.get('MQTT_BASE', '').strip().strip('/')
+    usuario, clave = env.get('MQTT_USER', ''), env.get('MQTT_PASS', '')
+    if not host:
+        return None
+    if not base or '#' in base or '+' in base or not usuario or not clave:
+        log('MQTT: falta MQTT_BASE (sin comodines), MQTT_USER o MQTT_PASS en agent.env; sigo solo con HTTPS')
+        return None
+    try:
+        import paho.mqtt.client as mqtt
+    except ImportError:
+        log('MQTT: falta paho-mqtt (sudo apt install python3-paho-mqtt); sigo solo con HTTPS')
+        return None
+    MQTT_HOST_, MQTT_PORT_ = host, int(env.get('MQTT_PORT', '8883'))
+    usar_tls = env.get('MQTT_TLS', '1') == '1'
+    ca = env.get('MQTT_CA_FILE') or None  # vacío = CA del sistema (sirve con Let's Encrypt)
+
+    def crear_cliente():
+        cid = f'gowayki-pi-{socket.gethostname()}'
+        try:
+            cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=cid)
+        except AttributeError:  # paho-mqtt 1.x (apt de Bookworm)
+            cliente = mqtt.Client(client_id=cid)
+        cliente.username_pw_set(usuario, clave)
+        if usar_tls:
+            cliente.tls_set(ca_certs=ca)  # verifica el certificado del bróker (y su nombre)
+        cliente.reconnect_delay_set(1, 60)
+        return cliente
+
+    return PuenteMQTT(auto, base, crear_cliente)
+
+
 class Agente:
     def __init__(self, gpio=None):
         self.pines = Pines(gpio or crear_gpio())
         self.despertar = threading.Event()
-        self.auto = Automatizacion(self.pines, self.despertar.set)
+        self.auto = Automatizacion(self.pines, self._al_cambiar)
+        self.mqtt = crear_puente_mqtt(self.auto)
         self.kiosco = Kiosco()
         self.espera_red = 0
         self.ultimo_aviso_codigo = 0
         self.corriendo = True
+
+    def _al_cambiar(self):
+        self.despertar.set()  # latido HTTPS enseguida
+        if self.mqtt:
+            self.mqtt.publicar_estado()
 
     def vincular(self):
         codigo = leer_codigo()
@@ -692,6 +862,9 @@ class Agente:
         log(f'{VERSION} · servidor {API} · latido cada {INTERVALO} s')
         self.cargar_config_guardada()
         self.auto.start()
+        if self.mqtt:
+            log(f'MQTT: conectando a {MQTT_HOST_}:{MQTT_PORT_}')
+            self.mqtt.conectar()
         while self.corriendo:
             try:
                 sesion = cargar_sesion() or self.vincular()
@@ -717,6 +890,8 @@ class Agente:
         log('Deteniendo el agente')
         self.corriendo = False
         self.auto.corriendo = False
+        if self.mqtt:
+            self.mqtt.cerrar()
         self.kiosco.cerrar()
         self.pines.cerrar()
         sys.exit(0)

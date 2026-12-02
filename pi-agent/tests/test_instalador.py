@@ -61,7 +61,8 @@ class Instalador(unittest.TestCase):
         self.destino.mkdir(parents=True)
         (self.destino / 'main.py').write_text('# agente de /iot\n')
         self.conf.mkdir(parents=True)
-        (self.conf / 'agent.env').write_text('API_BASE_URL=https://paradero.ejemplo\nMQTT_HOST=vm\n')
+        (self.conf / 'agent.env').write_text('API_BASE_URL=https://paradero.ejemplo\nMQTT_HOST=vm\n'
+                                             'MQTT_PASSWORD=x\nMQTT_TOPIC_PREFIX=gowayki\n')
         (self.raiz / 'var/lib/gowayki').mkdir(parents=True)
         (self.raiz / 'var/lib/gowayki/session.json').write_text('{"kiosk_id": 7, "token": "de-iot"}')
 
@@ -93,7 +94,7 @@ class Instalador(unittest.TestCase):
         self.assertNotEqual(codigo, 0)
         self.assertIn('GOWAYKI_REEMPLAZAR=1', salida)
         self.assertFalse((self.destino / 'gowayki_pi.py').exists(), 'no debe copiar nada')
-        self.assertIn('MQTT_HOST', (self.conf / 'agent.env').read_text(), 'su configuración queda igual')
+        self.assertIn('MQTT_TOPIC_PREFIX', (self.conf / 'agent.env').read_text(), 'su configuración queda igual')
         self.assertNotIn('restart', self.systemctl())
 
     def test_no_pisa_gpio_monitor(self):
@@ -113,7 +114,7 @@ class Instalador(unittest.TestCase):
         self.assertTrue((respaldos[0] / 'main.py').exists(), 'el agente anterior queda en el respaldo')
         self.assertTrue((respaldos[0] / 'agent.env').exists())
         self.assertTrue((respaldos[0] / 'session.json').exists())
-        self.assertNotIn('MQTT_HOST', (self.conf / 'agent.env').read_text(), 'queda nuestra configuración')
+        self.assertNotIn('MQTT_TOPIC_PREFIX', (self.conf / 'agent.env').read_text(), 'queda nuestra configuración')
         self.assertFalse((self.raiz / 'var/lib/gowayki/session.json').exists(), 'su sesión no sirve aquí')
         for orden in ('stop gpio-monitor.service', 'disable gpio-monitor.service', 'restart gowayki-pi.service'):
             self.assertIn(orden, self.systemctl())

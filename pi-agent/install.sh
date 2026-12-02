@@ -33,7 +33,7 @@ obtener() {  # obtener <archivo> <destino>
 
 # ---------------------------------------------------------------- ¿hay otro programa usando la Raspberry?
 OTROS=()
-if [ -f "$DESTINO/main.py" ] || { [ -f "$CONF/agent.env" ] && grep -q '^MQTT_HOST=' "$CONF/agent.env"; }; then
+if [ -f "$DESTINO/main.py" ] || { [ -f "$CONF/agent.env" ] && grep -qE '^(MQTT_TOPIC_PREFIX|MQTT_PASSWORD|ENABLE_KIOSK_DISPLAY)=' "$CONF/agent.env"; }; then
   OTROS+=("el agente de /iot (main.py en $DESTINO)")
 fi
 GPIO_MONITOR=0
@@ -79,6 +79,7 @@ apt-get update -y
 apt-get install -y python3 python3-venv python3-pip python3-gpiozero python3-lgpio curl
 # Opcional: oculta el cursor en la pantalla del paradero (puede no existir en algunas versiones del sistema)
 apt-get install -y unclutter || echo "Aviso: no se instaló unclutter (opcional, solo oculta el cursor)"
+apt-get install -y python3-paho-mqtt || echo "Aviso: no se instaló paho-mqtt (opcional, solo para el control por MQTT)"
 apt-get install -y chromium-browser 2>/dev/null || apt-get install -y chromium || echo "Aviso: no se pudo instalar Chromium"
 
 echo "== Copiando el agente a $DESTINO"

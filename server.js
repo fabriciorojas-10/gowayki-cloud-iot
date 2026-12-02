@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 const arduinoIde = require('./arduino-ide');
 const paraderoPanel = require('./paradero-panel');
 const tabletsIot = require('./tablets-iot');
+const { puedeEntrarAlPanel } = require('./acceso-panel');
 
 // Variables de entorno desde .env (Node 20.12+). Sin .env se usan los valores por defecto.
 if (typeof process.loadEnvFile === 'function') {
@@ -289,6 +290,10 @@ app.post('/login', async (req, res) => {
   const pass = req.body.password || '';
   const fallo = (error) => res.render('login', { error, espacio });
   if (!user || !pass) return fallo('Ingresa tu usuario y clave MQTT.');
+  if (!puedeEntrarAlPanel(user)) {
+    console.warn(`[LOGIN DENEGADO] ${user} es una cuenta solo MQTT (desde ${req.ip})`);
+    return fallo('Esta cuenta solo puede usar MQTT; no tiene acceso al panel.');
+  }
   if (espacio && user !== espacio) return fallo(`Este es el espacio de ${espacio}. Entra con tu propio subdominio.`);
   const clave = claveLogin(req, user);
   const espera = loginBloqueado(clave);
