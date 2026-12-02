@@ -27,13 +27,13 @@ Una orden dura **120 s** (`MQTT_FORZADO_SEG`) y luego las luces vuelven solas a 
 | Alguien sin cuenta se conecta | `allow_anonymous false` | «not authorised» |
 | Clave adivinada o equivocada | contraseña aleatoria solo para la demo | «not authorised» |
 | Espiar o modificar el tráfico | TLS en el 8883 (certificado Let's Encrypt) | conexión sin TLS cortada |
-| El profe toca otra cosa (LED del ESP32, tablets, otros tópicos) | ACL: solo escribe `…/luces/set` y lee `…/estado` y `…/online` | publicaciones denegadas por el bróker |
-| El profe lee datos de otros | ACL: no puede leer fuera de esos dos tópicos | no recibe nada más |
+| El profe toca otra cosa (OTA del ESP32, escenas, otros tópicos) | ACL: solo escribe las luces (paradero y LED del ESP32) | publicaciones denegadas por el bróker |
+| El profe lee datos de otros | ACL: solo lee el paradero y `casa/#` del laboratorio | no recibe nada más |
 | Alguien finge ser la Raspberry | ACL: solo `paradero-pi` escribe `…/estado` | publicación denegada |
 | Mandar comandos peligrosos (reiniciar, etc.) | la Pi solo acepta 5 palabras o un número 0–100; lo demás se ignora | `reboot` ignorado |
 | Ráfagas de mensajes | la Pi descarta órdenes que llegan con menos de 0,5 s | prueba automática |
 | Dejar las luces mal para siempre | la orden vence a los 120 s | prueba automática |
-| Entrar al panel web con la cuenta del profe | `PANEL_SIN_ACCESO` (por defecto `paradero-pi,profe-demo`) | prueba automática |
+| La cuenta del profe en el panel web | entra como **invitado** (`PANEL_INVITADOS`): ve todo y controla luces, pero no reinicia, no vincula, no toca tablets, firmware ni publica | 403 probado contra el panel real |
 | La cuenta queda viva después | se borra al terminar la demo (paso 4) | — |
 
 Pruebas: `python3 -m unittest discover -s pi-agent/tests` (49) y `npm test` (22). Además se probó contra un

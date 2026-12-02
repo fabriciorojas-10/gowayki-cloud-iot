@@ -8,7 +8,7 @@ const { Server } = require('socket.io');
 const arduinoIde = require('./arduino-ide');
 const paraderoPanel = require('./paradero-panel');
 const tabletsIot = require('./tablets-iot');
-const { puedeEntrarAlPanel } = require('./acceso-panel');
+const { puedeEntrarAlPanel, guardiaPanel, cabecerasSeguras, rolDe } = require('./acceso-panel');
 
 // Variables de entorno desde .env (Node 20.12+). Sin .env se usan los valores por defecto.
 if (typeof process.loadEnvFile === 'function') {
@@ -61,6 +61,8 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(cabecerasSeguras());
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.json());
@@ -79,6 +81,7 @@ const sessionMiddleware = session({
   cookie: { maxAge: 8 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: 'auto' }
 });
 app.use(sessionMiddleware);
+app.use(guardiaPanel()); // cuentas de invitado: solo mirar y controlar luces
 io.engine.use(sessionMiddleware);
 
 // Una conexión MQTT por sesión: cada integrante entra al bróker con SU usuario,
@@ -327,6 +330,7 @@ app.get('/', requireAuth, (req, res) => {
     data: { ...req.link.state, subscribedTopics: req.link.topics },
     leds: LEDS,
     user: req.link.user,
+    rol: rolDe(req.link.user),
     host: req.hostname,
     broker: { host: broker.hostname, port: broker.port || (broker.protocol === 'mqtts:' ? 8883 : 1883), tls: broker.protocol === 'mqtts:' }
   });

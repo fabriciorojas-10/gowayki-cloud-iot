@@ -28,9 +28,21 @@ topic write gowayki/paradero/pi4/estado
 topic write gowayki/paradero/pi4/online
 
 # ---------------------------------------------------------------- Cuenta de demostración (profesor)
-# Solo manda órdenes a las luces del paradero y ve su estado. No ve ni toca nada más.
-# El panel web tampoco la deja entrar (PANEL_SIN_ACCESO). Bórrala después de la demo.
+# Manda órdenes a las luces (paradero y LED del ESP32) y ve su estado. No puede tocar OTA, escenas,
+# gas ni los tópicos de nadie más. En el panel web entra como invitado (PANEL_INVITADOS).
+# Bórrala después de la demo.
 user profe-demo
 topic write gowayki/paradero/pi4/luces/set
 topic read gowayki/paradero/pi4/estado
 topic read gowayki/paradero/pi4/online
+topic read casa/#
+topic write casa/led
+topic write casa/led2
+topic write casa/led3
+topic write casa/led4
+topic write casa/led5
+topic write casa/led/brillo
+topic write casa/led2/brillo
+topic write casa/led3/brillo
+topic write casa/led4/brillo
+topic write casa/led5/brillo

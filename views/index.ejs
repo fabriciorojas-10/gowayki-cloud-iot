@@ -777,6 +777,11 @@
   </style>
 </head>
 <body>
+<% if (typeof rol !== 'undefined' && rol === 'invitado') { %>
+  <div style="background:#7c2d12;color:#fff;text-align:center;padding:8px 12px;font-size:14px;">
+    Modo invitado: puedes ver todo y controlar las luces. Reiniciar, vincular, tablets, firmware y publicar en tópicos están bloqueados.
+  </div>
+<% } %>
 
   <!-- TOPBAR HEADER -->
   <header class="navbar">
